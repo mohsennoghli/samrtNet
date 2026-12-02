@@ -194,7 +194,7 @@ export default function EquipmentDetailPage({ equipmentId, onBack }: EquipmentDe
                       <td>{wo.type}</td>
                       <td>{wo.priority}</td>
                       <td>{wo.status}</td>
-                      <td>{wo.assignedTo ?? '—'}</td>
+                      <td>{wo.assignedToName ?? '—'}</td>
                       <td>{showDate(wo.openedAt)}</td>
                       <td>{showDate(wo.closedAt)}</td>
                     </tr>
@@ -262,7 +262,7 @@ export default function EquipmentDetailPage({ equipmentId, onBack }: EquipmentDe
                       <td>{plan.intervalValue ?? '—'}</td>
                       <td>{showDate(plan.nextDueDate)}</td>
                       <td>{plan.nextDueMeter ?? '—'}</td>
-                      <td>{plan.isActive ? 'بله' : 'خیر'}</td>
+                      <td>{plan.active ? 'بله' : 'خیر'}</td>
                     </tr>
                   ))}
                 </tbody>

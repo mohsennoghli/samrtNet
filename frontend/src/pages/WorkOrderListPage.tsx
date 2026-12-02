@@ -1,0 +1,167 @@
+import { useEffect, useState } from 'react';
+import { listWorkOrders, updateWorkOrderStatus } from '../api.ts';
+import type { WorkOrder } from '../types.ts';
+import {
+  WORK_ORDER_PRIORITY_LABELS,
+  WORK_ORDER_STATUSES,
+  WORK_ORDER_STATUS_LABELS,
+  WORK_ORDER_TYPE_LABELS,
+  showDate,
+} from '../labels.ts';
+
+type StatusFilter = 'ALL' | string;
+
+export default function WorkOrderListPage() {
+  const [orders, setOrders] = useState<WorkOrder[]>([]);
+  const [filter, setFilter] = useState<StatusFilter>('ALL');
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [updatingId, setUpdatingId] = useState<number | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
+
+  function load() {
+    setLoading(true);
+    setError(null);
+    listWorkOrders()
+      .then(setOrders)
+      .catch((err: unknown) => {
+        setError(err instanceof Error ? err.message : 'خطایی در دریافت دستورهای کار رخ داد.');
+      })
+      .finally(() => setLoading(false));
+  }
+
+  useEffect(load, []);
+
+  const visible = filter === 'ALL' ? orders : orders.filter((o) => o.status === filter);
+
+  async function handleStatusChange(order: WorkOrder, newStatus: string) {
+    if (newStatus === order.status) return;
+    setUpdatingId(order.id);
+    setNotice(null);
+    setError(null);
+    try {
+      const updated = await updateWorkOrderStatus(order.id, newStatus);
+      setOrders((prev) => prev.map((o) => (o.id === order.id ? updated : o)));
+      setNotice(`وضعیت دستور کار ${order.woNo} به «${WORK_ORDER_STATUS_LABELS[newStatus]}» تغییر کرد.`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'خطایی در تغییر وضعیت رخ داد.');
+    } finally {
+      setUpdatingId(null);
+    }
+  }
+
+  return (
+    <div>
+      <h1 className="page-title">دستورهای کار</h1>
+      <p className="page-subtitle">فهرست دستورهای کار و تغییر وضعیت آن‌ها — {orders.length} دستور کار</p>
+
+      <div className="chip-row" role="group" aria-label="فیلتر بر اساس وضعیت">
+        <button
+          type="button"
+          className={`chip${filter === 'ALL' ? ' active' : ''}`}
+          onClick={() => setFilter('ALL')}
+        >
+          همه
+        </button>
+        {WORK_ORDER_STATUSES.map((status) => (
+          <button
+            key={status}
+            type="button"
+            className={`chip${filter === status ? ' active' : ''}`}
+            onClick={() => setFilter(status)}
+          >
+            {WORK_ORDER_STATUS_LABELS[status]}
+          </button>
+        ))}
+      </div>
+
+      {notice && <p className="form-success">{notice}</p>}
+
+      {loading && <p className="loading">در حال دریافت دستورهای کار…</p>}
+
+      {error && (
+        <div className="error-box">
+          <p>{error}</p>
+          <button className="btn" onClick={load}>
+            تلاش دوباره
+          </button>
+        </div>
+      )}
+
+      {!loading && !error && visible.length === 0 && (
+        <p className="empty-state">دستور کاری با این وضعیت ثبت نشده است.</p>
+      )}
+
+      {!loading && !error && visible.length > 0 && (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>شماره</th>
+                <th>تجهیز</th>
+                <th>نوع</th>
+                <th>اولویت</th>
+                <th>وضعیت</th>
+                <th>مسئول</th>
+                <th>تاریخ باز شدن</th>
+                <th>تغییر وضعیت</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((order) => (
+                <tr key={order.id}>
+                  <td>{order.woNo}</td>
+                  <td>{order.equipmentName}</td>
+                  <td>{WORK_ORDER_TYPE_LABELS[order.type] ?? order.type}</td>
+                  <td>
+                    <span
+                      className={`status-badge ${
+                        order.priority === 'URGENT'
+                          ? 'status-STOPPED'
+                          : order.priority === 'HIGH'
+                            ? 'status-IN_REPAIR'
+                            : 'status-RESERVED'
+                      }`}
+                    >
+                      {WORK_ORDER_PRIORITY_LABELS[order.priority] ?? order.priority}
+                    </span>
+                  </td>
+                  <td>
+                    <span
+                      className={`status-badge ${
+                        order.status === 'CLOSED' || order.status === 'DONE'
+                          ? 'status-ACTIVE'
+                          : order.status === 'NEW'
+                            ? 'status-RESERVED'
+                            : 'status-IN_REPAIR'
+                      }`}
+                    >
+                      {WORK_ORDER_STATUS_LABELS[order.status] ?? order.status}
+                    </span>
+                  </td>
+                  <td>{order.assignedToName ?? '—'}</td>
+                  <td>{showDate(order.openedAt)}</td>
+                  <td>
+                    <select
+                      className="status-select"
+                      value={order.status}
+                      disabled={updatingId === order.id || order.status === 'CLOSED'}
+                      onChange={(e) => void handleStatusChange(order, e.target.value)}
+                      aria-label={`تغییر وضعیت دستور کار ${order.woNo}`}
+                    >
+                      {WORK_ORDER_STATUSES.map((status) => (
+                        <option key={status} value={status}>
+                          {WORK_ORDER_STATUS_LABELS[status]}
+                        </option>
+                      ))}
+                    </select>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

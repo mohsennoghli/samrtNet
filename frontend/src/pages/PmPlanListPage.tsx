@@ -1,0 +1,129 @@
+import { useEffect, useState } from 'react';
+import { listPmPlans } from '../api.ts';
+import type { PmPlanItem } from '../types.ts';
+import { PM_INTERVAL_LABELS, daysUntil, isOverdue, showDate } from '../labels.ts';
+
+interface PmPlanListPageProps {
+  onOpenEquipment: (id: number) => void;
+}
+
+export default function PmPlanListPage({ onOpenEquipment }: PmPlanListPageProps) {
+  const [plans, setPlans] = useState<PmPlanItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [onlyOverdue, setOnlyOverdue] = useState(false);
+
+  function load() {
+    setLoading(true);
+    setError(null);
+    listPmPlans()
+      .then(setPlans)
+      .catch((err: unknown) => {
+        setError(err instanceof Error ? err.message : 'خطایی در دریافت برنامه‌های PM رخ داد.');
+      })
+      .finally(() => setLoading(false));
+  }
+
+  useEffect(load, []);
+
+  const visible = onlyOverdue
+    ? plans.filter((p) => p.active && isOverdue(p.nextDueDate))
+    : plans;
+  const overdueCount = plans.filter((p) => p.active && isOverdue(p.nextDueDate)).length;
+
+  return (
+    <div>
+      <h1 className="page-title">برنامه‌های سرویس دوره‌ای (PM)</h1>
+      <p className="page-subtitle">
+        همه برنامه‌های سرویس دوره‌ای تجهیزات — {plans.length} برنامه
+        {overdueCount > 0 && `، ${overdueCount} مورد سررسید گذشته`}
+      </p>
+
+      <div className="chip-row" role="group" aria-label="فیلتر برنامه‌ها">
+        <button
+          type="button"
+          className={`chip${!onlyOverdue ? ' active' : ''}`}
+          onClick={() => setOnlyOverdue(false)}
+        >
+          همه برنامه‌ها
+        </button>
+        <button
+          type="button"
+          className={`chip${onlyOverdue ? ' active' : ''}`}
+          onClick={() => setOnlyOverdue(true)}
+        >
+          فقط سررسید گذشته ({overdueCount})
+        </button>
+      </div>
+
+      {loading && <p className="loading">در حال دریافت برنامه‌های PM…</p>}
+
+      {error && (
+        <div className="error-box">
+          <p>{error}</p>
+          <button className="btn" onClick={load}>
+            تلاش دوباره
+          </button>
+        </div>
+      )}
+
+      {!loading && !error && visible.length === 0 && (
+        <p className="empty-state">برنامه سرویس دوره‌ای ثبت نشده است.</p>
+      )}
+
+      {!loading && !error && visible.length > 0 && (
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>تجهیز</th>
+                <th>نوع بازه</th>
+                <th>مقدار بازه</th>
+                <th>سرویس بعدی (تاریخ)</th>
+                <th>سرویس بعدی (کارکرد)</th>
+                <th>وضعیت سررسید</th>
+                <th>فعال؟</th>
+              </tr>
+            </thead>
+            <tbody>
+              {visible.map((plan) => {
+                const overdue = plan.active && isOverdue(plan.nextDueDate);
+                const days = daysUntil(plan.nextDueDate);
+                return (
+                  <tr key={plan.id} className={overdue ? 'row-alert' : ''}>
+                    <td>
+                      <button
+                        type="button"
+                        className="link-button"
+                        onClick={() => onOpenEquipment(plan.equipmentId)}
+                      >
+                        {plan.equipmentName}
+                      </button>
+                      <div className="code">{plan.equipmentCode}</div>
+                    </td>
+                    <td>{PM_INTERVAL_LABELS[plan.intervalType] ?? plan.intervalType}</td>
+                    <td>{plan.intervalValue ?? '—'}</td>
+                    <td>{showDate(plan.nextDueDate)}</td>
+                    <td>{plan.nextDueMeter ?? '—'}</td>
+                    <td>
+                      {overdue ? (
+                        <span className="status-badge status-STOPPED">سررسید گذشته</span>
+                      ) : days !== null && days <= 30 ? (
+                        <span className="status-badge status-IN_REPAIR">
+                          {days === 0 ? 'سررسید امروز' : `${days} روز دیگر`}
+                        </span>
+                      ) : (
+                        <span className="status-badge status-ACTIVE">در موعد</span>
+                      )}
+                    </td>
+                    <td>{plan.active ? 'بله' : 'خیر'}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}

@@ -1,4 +1,5 @@
-// تایپ‌های مطابق قرارداد API بک‌اند (مایلستون ۱)
+// تایپ‌های مطابق قرارداد API بک‌اند
+// نام فیلدها دقیقاً با DTOهای بک‌اند هم‌خوان است (مثلاً active نه isActive).
 
 // وضعیت تجهیز
 export type EquipmentStatus =
@@ -29,10 +30,14 @@ export interface WorkOrder {
   id: number;
   woNo: string;
   equipmentId: number;
-  equipmentCode?: string;
+  equipmentName: string;
   requestId?: number;
   type: string;
-  assignedTo?: string;
+  assignedToId?: number;
+  assignedToName?: string;
+  supervisorId?: number;
+  failureModeId?: number;
+  failureCauseId?: number;
   priority: string;
   status: string;
   downtimeHours?: number;
@@ -56,7 +61,7 @@ export interface PmPlan {
   intervalValue?: number;
   nextDueDate?: string;
   nextDueMeter?: number;
-  isActive: boolean;
+  active: boolean;
 }
 
 export interface Equipment {
@@ -93,14 +98,30 @@ export interface RepairRequest {
   id: number;
   requestNo: string;
   equipmentId: number;
-  equipmentCode?: string;
+  equipmentName: string;
+  requesterId: number;
+  requesterName: string;
+  supervisorId?: number;
+  systemId?: number;
+  modeId?: number;
+  causeId?: number;
   severity: string;
   description: string;
   status: string;
+  rejectionReason?: string;
   createdAt: string;
 }
 
-export type RepairRequestCreateData = Omit<RepairRequest, 'id' | 'requestNo' | 'createdAt'>;
+export interface RepairRequestCreateData {
+  equipmentId: number;
+  requesterId: number;
+  supervisorId?: number;
+  systemId?: number;
+  modeId?: number;
+  causeId?: number;
+  severity: string;
+  description: string;
+}
 
 export interface FailureCause {
   id: number;
@@ -120,4 +141,56 @@ export interface FailureSystem {
   code: string;
   name: string;
   modes: FailureMode[];
+}
+
+// برنامه سرویس دوره‌ای (PM) با نام تجهیز — پاسخ GET /api/pm-plans
+export interface PmPlanItem {
+  id: number;
+  equipmentId: number;
+  equipmentName: string;
+  equipmentCode: string;
+  intervalType: string;
+  intervalValue?: number;
+  nextDueDate?: string;
+  nextDueMeter?: number;
+  active: boolean;
+}
+
+// آمار داشبورد — پاسخ GET /api/dashboard/stats
+export interface DashboardStats {
+  equipmentTotal: number;
+  openWorkOrders: number;
+  overduePmPlans: number;
+  calibrationsDueSoon: number;
+  newRepairRequests: number;
+}
+
+// کاربر واردشده — پاسخ POST /api/auth/login (بدون هیچ فیلد رمزی)
+export interface AuthUser {
+  id: number;
+  fullName: string;
+  mobile: string;
+  roleId?: number;
+  roleName?: string;
+}
+
+export interface RoleItem {
+  id: number;
+  name: string;
+}
+
+export interface UserItem {
+  id: number;
+  fullName: string;
+  mobile: string;
+  roleId?: number;
+  roleName?: string;
+  active: boolean;
+}
+
+export interface CreateUserData {
+  fullName: string;
+  mobile: string;
+  roleId: number;
+  password: string;
 }

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { searchEquipment } from '../api.ts';
-import type { Equipment } from '../types.ts';
+import { getDashboardStats, searchEquipment } from '../api.ts';
+import type { DashboardStats, Equipment } from '../types.ts';
 import EquipmentCard from '../components/EquipmentCard.tsx';
 
 interface HomePageProps {
@@ -17,7 +17,15 @@ export default function HomePage({ onOpenEquipment }: HomePageProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [searched, setSearched] = useState(false);
+  const [stats, setStats] = useState<DashboardStats | null>(null);
   const debounceTimer = useRef<number | undefined>(undefined);
+
+  // آمار داشبورد؛ اگر بک‌اند در دسترس نباشد، نوار آمار پنهان می‌ماند.
+  useEffect(() => {
+    getDashboardStats()
+      .then(setStats)
+      .catch(() => setStats(null));
+  }, []);
 
   async function runSearch(q: string) {
     const trimmed = q.trim();
@@ -95,6 +103,31 @@ export default function HomePage({ onOpenEquipment }: HomePageProps) {
           ))}
         </p>
       </section>
+
+      {stats && (
+        <section className="stats-strip" aria-label="آمار سامانه">
+          <div className="stat-card">
+            <span className="stat-value">{stats.equipmentTotal}</span>
+            <span className="stat-label">تجهیز ثبت‌شده</span>
+          </div>
+          <div className="stat-card">
+            <span className="stat-value">{stats.openWorkOrders}</span>
+            <span className="stat-label">دستور کار باز</span>
+          </div>
+          <div className="stat-card stat-alert">
+            <span className="stat-value">{stats.overduePmPlans}</span>
+            <span className="stat-label">سرویس دوره‌ای سررسید گذشته</span>
+          </div>
+          <div className="stat-card">
+            <span className="stat-value">{stats.calibrationsDueSoon}</span>
+            <span className="stat-label">کالیبراسیون در ۳۰ روز آینده</span>
+          </div>
+          <div className="stat-card">
+            <span className="stat-value">{stats.newRepairRequests}</span>
+            <span className="stat-label">درخواست تعمیر جدید</span>
+          </div>
+        </section>
+      )}
 
       {loading && <p className="loading">در حال جست‌وجو…</p>}
 

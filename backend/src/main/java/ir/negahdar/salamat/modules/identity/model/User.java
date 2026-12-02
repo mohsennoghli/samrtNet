@@ -30,6 +30,14 @@ public class User {
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 
+    /** هش SHA-256 رمز عبور؛ رمز هرگز به‌صورت متن ساده ذخیره نمی‌شود. */
+    @Column(name = "password_hash", length = 128)
+    private String passwordHash;
+
+    /** نمک تصادفی (hex) مخصوص همین کاربر؛ در هش استفاده می‌شود. */
+    @Column(name = "password_salt", length = 64)
+    private String passwordSalt;
+
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getFullName() { return fullName; }
@@ -40,4 +48,8 @@ public class User {
     public void setRole(Role role) { this.role = role; }
     public boolean isActive() { return active; }
     public void setActive(boolean active) { this.active = active; }
+    public String getPasswordHash() { return passwordHash; }
+    public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
+    public String getPasswordSalt() { return passwordSalt; }
+    public void setPasswordSalt(String passwordSalt) { this.passwordSalt = passwordSalt; }
 }

@@ -4,11 +4,17 @@
 // داخل داکر، فرانت‌اند از مسیر /api (پراکسی nginx) استفاده می‌کند.
 
 import type {
+  AuthUser,
+  CreateUserData,
+  DashboardStats,
   Equipment,
   EquipmentCreateData,
   FailureSystem,
+  PmPlanItem,
   RepairRequest,
   RepairRequestCreateData,
+  RoleItem,
+  UserItem,
   WorkOrder,
 } from './types.ts';
 
@@ -119,4 +125,47 @@ export function updateWorkOrderStatus(id: number, status: string): Promise<WorkO
 
 export function listFailureCatalog(): Promise<FailureSystem[]> {
   return request<FailureSystem[]>('/api/failure-catalog/systems');
+}
+
+// ---- برنامه‌های سرویس دوره‌ای (PM) ----
+
+export function listPmPlans(): Promise<PmPlanItem[]> {
+  return request<PmPlanItem[]>('/api/pm-plans');
+}
+
+// ---- داشبورد ----
+
+export function getDashboardStats(): Promise<DashboardStats> {
+  return request<DashboardStats>('/api/dashboard/stats');
+}
+
+// ---- ورود و مدیریت کاربران ----
+
+export function login(mobile: string, password: string): Promise<AuthUser> {
+  return request<AuthUser>('/api/auth/login', {
+    method: 'POST',
+    body: JSON.stringify({ mobile, password }),
+  });
+}
+
+export function listUsers(): Promise<UserItem[]> {
+  return request<UserItem[]>('/api/users');
+}
+
+export function listRoles(): Promise<RoleItem[]> {
+  return request<RoleItem[]>('/api/users/roles');
+}
+
+export function createUser(data: CreateUserData): Promise<UserItem> {
+  return request<UserItem>('/api/users', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export function setUserActive(id: number, active: boolean): Promise<UserItem> {
+  return request<UserItem>(`/api/users/${id}/active`, {
+    method: 'PATCH',
+    body: JSON.stringify({ active }),
+  });
 }

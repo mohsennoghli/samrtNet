@@ -2,6 +2,7 @@ package ir.negahdar.salamat.modules.unplanned.repository;
 
 import ir.negahdar.salamat.modules.unplanned.model.WorkOrder;
 import ir.negahdar.salamat.modules.unplanned.model.WorkOrderStatus;
+import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
 
@@ -10,4 +11,5 @@ public interface WorkOrderRepository extends JpaRepository<WorkOrder, Long> {
     List<WorkOrder> findByEquipmentId(Long equipmentId);
     List<WorkOrder> findByStatus(WorkOrderStatus status);
     boolean existsByEquipmentId(Long equipmentId);
+    long countByStatusIn(Collection<WorkOrderStatus> statuses);
 }
