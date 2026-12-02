@@ -1,0 +1,276 @@
+import { useEffect, useState } from 'react';
+import { getCompleteRecord } from '../api.ts';
+import type { CalibrationResult, Equipment, EquipmentStatus } from '../types.ts';
+
+interface EquipmentDetailPageProps {
+  equipmentId: number;
+  onBack: () => void;
+}
+
+const STATUS_LABELS: Record<EquipmentStatus, string> = {
+  ACTIVE: 'فعال',
+  IN_REPAIR: 'در حال تعمیر',
+  STOPPED: 'متوقف',
+  RESERVED: 'رزرو شده',
+  SCRAPPED: 'اسقاط شده',
+};
+
+const CALIBRATION_LABELS: Record<CalibrationResult, string> = {
+  GREEN: 'قبول',
+  YELLOW: 'مشروط',
+  RED: 'رد',
+};
+
+// نمایش ساده تاریخ (همان رشته‌ای که سرور می‌فرستد؛ بدون کتابخانه تاریخ)
+function showDate(value?: string): string {
+  return value ?? '—';
+}
+
+function Spec({ label, value }: { label: string; value?: string | number }) {
+  return (
+    <>
+      <dt>{label}</dt>
+      <dd>{value === undefined || value === '' ? '—' : String(value)}</dd>
+    </>
+  );
+}
+
+export default function EquipmentDetailPage({ equipmentId, onBack }: EquipmentDetailPageProps) {
+  const [equipment, setEquipment] = useState<Equipment | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  function load() {
+    setLoading(true);
+    setError(null);
+    getCompleteRecord(equipmentId)
+      .then(setEquipment)
+      .catch((err: unknown) => {
+        setError(err instanceof Error ? err.message : 'خطایی در دریافت پرونده تجهیز رخ داد.');
+      })
+      .finally(() => setLoading(false));
+  }
+
+  useEffect(load, [equipmentId]);
+
+  if (loading) return <p className="loading">در حال دریافت پرونده تجهیز…</p>;
+
+  if (error) {
+    return (
+      <div className="error-box">
+        <p>{error}</p>
+        <button className="btn" onClick={load}>
+          تلاش دوباره
+        </button>
+      </div>
+    );
+  }
+
+  if (!equipment) return <p className="empty-state">تجهیز پیدا نشد.</p>;
+
+  const documents = equipment.documents ?? [];
+  const statusHistory = equipment.statusHistory ?? [];
+  const workOrders = equipment.workOrders ?? [];
+  const calibrations = equipment.calibrations ?? [];
+  const pmPlans = equipment.pmPlans ?? [];
+
+  return (
+    <div>
+      <button type="button" className="back-link" onClick={onBack}>
+        ← بازگشت
+      </button>
+
+      <h1 className="page-title">{equipment.name}</h1>
+      <p className="page-subtitle">
+        کد: {equipment.code} —{' '}
+        <span className={`status-badge status-${equipment.status}`}>
+          {STATUS_LABELS[equipment.status]}
+        </span>
+      </p>
+
+      <div className="detail-sections">
+        {/* مشخصات و هویت تجهیز */}
+        <section className="detail-section">
+          <h2>مشخصات تجهیز</h2>
+          <dl className="spec-grid">
+            <Spec label="کد تجهیز" value={equipment.code} />
+            <Spec label="نام" value={equipment.name} />
+            <Spec label="دسته" value={equipment.categoryName} />
+            <Spec label="سازنده" value={equipment.manufacturerName} />
+            <Spec label="مدل" value={equipment.model} />
+            <Spec label="شماره سریال" value={equipment.serialNo} />
+            <Spec label="UDI" value={equipment.udi} />
+            <Spec label="محل استقرار" value={equipment.locationName} />
+            <Spec label="تاریخ خرید" value={showDate(equipment.purchaseDate)} />
+            <Spec label="پایان گارانتی" value={showDate(equipment.warrantyEnd)} />
+          </dl>
+        </section>
+
+        {/* اسناد */}
+        <section className="detail-section">
+          <h2>اسناد</h2>
+          {documents.length === 0 ? (
+            <p className="empty-note">سندی ثبت نشده است.</p>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>نوع سند</th>
+                    <th>مسیر فایل</th>
+                    <th>تاریخ انقضا</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {documents.map((doc) => (
+                    <tr key={doc.id}>
+                      <td>{doc.docType}</td>
+                      <td>{doc.filePath}</td>
+                      <td>{showDate(doc.expiryDate)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {/* تاریخچه وضعیت */}
+        <section className="detail-section">
+          <h2>تاریخچه وضعیت</h2>
+          {statusHistory.length === 0 ? (
+            <p className="empty-note">تاریخچه‌ای ثبت نشده است.</p>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>وضعیت</th>
+                    <th>تاریخ تغییر</th>
+                    <th>توضیح</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {statusHistory.map((item) => (
+                    <tr key={item.id}>
+                      <td>
+                        <span className={`status-badge status-${item.status}`}>
+                          {STATUS_LABELS[item.status]}
+                        </span>
+                      </td>
+                      <td>{showDate(item.changedAt)}</td>
+                      <td>{item.note ?? '—'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {/* دستورهای کار */}
+        <section className="detail-section">
+          <h2>دستورهای کار</h2>
+          {workOrders.length === 0 ? (
+            <p className="empty-note">دستور کاری ثبت نشده است.</p>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>شماره</th>
+                    <th>نوع</th>
+                    <th>اولویت</th>
+                    <th>وضعیت</th>
+                    <th>مسئول</th>
+                    <th>تاریخ باز شدن</th>
+                    <th>تاریخ بسته شدن</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {workOrders.map((wo) => (
+                    <tr key={wo.id}>
+                      <td>{wo.woNo}</td>
+                      <td>{wo.type}</td>
+                      <td>{wo.priority}</td>
+                      <td>{wo.status}</td>
+                      <td>{wo.assignedTo ?? '—'}</td>
+                      <td>{showDate(wo.openedAt)}</td>
+                      <td>{showDate(wo.closedAt)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {/* کالیبراسیون */}
+        <section className="detail-section">
+          <h2>کالیبراسیون</h2>
+          {calibrations.length === 0 ? (
+            <p className="empty-note">کالیبراسیونی ثبت نشده است.</p>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>تاریخ انجام</th>
+                    <th>نتیجه</th>
+                    <th>مقدار اندازه‌گیری‌شده</th>
+                    <th>تلرانس</th>
+                    <th>کالیبراسیون بعدی</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {calibrations.map((cal) => (
+                    <tr key={cal.id}>
+                      <td>{showDate(cal.performedAt)}</td>
+                      <td>{CALIBRATION_LABELS[cal.result]}</td>
+                      <td>{cal.measuredValue ?? '—'}</td>
+                      <td>{cal.tolerance ?? '—'}</td>
+                      <td>{showDate(cal.nextDueDate)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+
+        {/* برنامه‌های سرویس دوره‌ای */}
+        <section className="detail-section">
+          <h2>برنامه‌های سرویس دوره‌ای (PM)</h2>
+          {pmPlans.length === 0 ? (
+            <p className="empty-note">برنامه سرویس دوره‌ای ثبت نشده است.</p>
+          ) : (
+            <div className="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>نوع بازه</th>
+                    <th>مقدار بازه</th>
+                    <th>سرویس بعدی (تاریخ)</th>
+                    <th>سرویس بعدی (کارکرد)</th>
+                    <th>فعال؟</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {pmPlans.map((plan) => (
+                    <tr key={plan.id}>
+                      <td>{plan.intervalType}</td>
+                      <td>{plan.intervalValue ?? '—'}</td>
+                      <td>{showDate(plan.nextDueDate)}</td>
+                      <td>{plan.nextDueMeter ?? '—'}</td>
+                      <td>{plan.isActive ? 'بله' : 'خیر'}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

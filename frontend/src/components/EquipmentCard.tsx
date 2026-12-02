@@ -1,0 +1,59 @@
+import type { Equipment, EquipmentStatus } from '../types.ts';
+
+// برچسب فارسی وضعیت تجهیز
+const STATUS_LABELS: Record<EquipmentStatus, string> = {
+  ACTIVE: 'فعال',
+  IN_REPAIR: 'در حال تعمیر',
+  STOPPED: 'متوقف',
+  RESERVED: 'رزرو شده',
+  SCRAPPED: 'اسقاط شده',
+};
+
+interface EquipmentCardProps {
+  equipment: Equipment;
+  onOpen: (id: number) => void;
+}
+
+export default function EquipmentCard({ equipment, onOpen }: EquipmentCardProps) {
+  const workOrderCount = equipment.workOrders?.length ?? 0;
+  const calibrationCount = equipment.calibrations?.length ?? 0;
+
+  return (
+    <article className="equipment-card">
+      <div>
+        <span className={`status-badge status-${equipment.status}`}>
+          {STATUS_LABELS[equipment.status]}
+        </span>
+      </div>
+      <h3>{equipment.name}</h3>
+      <div className="code">کد: {equipment.code}</div>
+      <dl>
+        <dt>مدل:</dt>
+        <dd>{equipment.model}</dd>
+        <dt>سازنده:</dt>
+        <dd>{equipment.manufacturerName ?? '—'}</dd>
+        <dt>شماره سریال:</dt>
+        <dd>{equipment.serialNo}</dd>
+        <dt>محل استقرار:</dt>
+        <dd>{equipment.locationName ?? '—'}</dd>
+        {equipment.categoryName && (
+          <>
+            <dt>دسته:</dt>
+            <dd>{equipment.categoryName}</dd>
+          </>
+        )}
+      </dl>
+      {(workOrderCount > 0 || calibrationCount > 0) && (
+        <div className="card-counts">
+          {workOrderCount > 0 && <span>دستور کار: {workOrderCount}</span>}
+          {calibrationCount > 0 && <span>کالیبراسیون: {calibrationCount}</span>}
+        </div>
+      )}
+      <div className="card-actions">
+        <button className="btn btn-outline" onClick={() => onOpen(equipment.id)}>
+          مشاهده پرونده کامل
+        </button>
+      </div>
+    </article>
+  );
+}

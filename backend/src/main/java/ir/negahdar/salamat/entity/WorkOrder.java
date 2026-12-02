@@ -1,0 +1,103 @@
+package ir.negahdar.salamat.entity;
+
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+
+@Entity
+@Table(name = "work_orders", indexes = {
+        @Index(name = "idx_work_orders_equipment_status", columnList = "equipment_id, status")
+})
+public class WorkOrder {
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(name = "wo_no", nullable = false, unique = true, length = 50)
+    private String woNo;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "equipment_id", nullable = false)
+    private Equipment equipment;
+
+    @OneToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "request_id", unique = true)
+    private RepairRequest request;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private WorkOrderType type = WorkOrderType.REPAIR;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "assigned_to")
+    private User assignedTo;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "supervisor_id")
+    private User supervisor;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "failure_mode_id")
+    private FailureMode failureMode;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "failure_cause_id")
+    private FailureCause failureCause;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private WorkOrderPriority priority = WorkOrderPriority.MEDIUM;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private WorkOrderStatus status = WorkOrderStatus.NEW;
+
+    @Column(name = "downtime_hours", precision = 10, scale = 2)
+    private BigDecimal downtimeHours;
+
+    @Column(name = "labor_hours", precision = 10, scale = 2)
+    private BigDecimal laborHours;
+
+    @Column(name = "opened_at", nullable = false)
+    private LocalDateTime openedAt = LocalDateTime.now();
+
+    @Column(name = "closed_at")
+    private LocalDateTime closedAt;
+
+    @OneToMany(mappedBy = "workOrder", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
+    private List<WorkOrderChecklistItem> checklistItems = new ArrayList<>();
+
+    public Long getId() { return id; }
+    public void setId(Long id) { this.id = id; }
+    public String getWoNo() { return woNo; }
+    public void setWoNo(String woNo) { this.woNo = woNo; }
+    public Equipment getEquipment() { return equipment; }
+    public void setEquipment(Equipment equipment) { this.equipment = equipment; }
+    public RepairRequest getRequest() { return request; }
+    public void setRequest(RepairRequest request) { this.request = request; }
+    public WorkOrderType getType() { return type; }
+    public void setType(WorkOrderType type) { this.type = type; }
+    public User getAssignedTo() { return assignedTo; }
+    public void setAssignedTo(User assignedTo) { this.assignedTo = assignedTo; }
+    public User getSupervisor() { return supervisor; }
+    public void setSupervisor(User supervisor) { this.supervisor = supervisor; }
+    public FailureMode getFailureMode() { return failureMode; }
+    public void setFailureMode(FailureMode failureMode) { this.failureMode = failureMode; }
+    public FailureCause getFailureCause() { return failureCause; }
+    public void setFailureCause(FailureCause failureCause) { this.failureCause = failureCause; }
+    public WorkOrderPriority getPriority() { return priority; }
+    public void setPriority(WorkOrderPriority priority) { this.priority = priority; }
+    public WorkOrderStatus getStatus() { return status; }
+    public void setStatus(WorkOrderStatus status) { this.status = status; }
+    public BigDecimal getDowntimeHours() { return downtimeHours; }
+    public void setDowntimeHours(BigDecimal downtimeHours) { this.downtimeHours = downtimeHours; }
+    public BigDecimal getLaborHours() { return laborHours; }
+    public void setLaborHours(BigDecimal laborHours) { this.laborHours = laborHours; }
+    public LocalDateTime getOpenedAt() { return openedAt; }
+    public void setOpenedAt(LocalDateTime openedAt) { this.openedAt = openedAt; }
+    public LocalDateTime getClosedAt() { return closedAt; }
+    public void setClosedAt(LocalDateTime closedAt) { this.closedAt = closedAt; }
+    public List<WorkOrderChecklistItem> getChecklistItems() { return checklistItems; }
+}

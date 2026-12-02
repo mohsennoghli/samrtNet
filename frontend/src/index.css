@@ -1,0 +1,474 @@
+/* نگهدار سلامت — پالت ایرانی-مدرن
+   فیروزه‌ای #0C7566 (اصلی)، لاجورد تیره #1B2A4A (سربرگ)، طلایی مات #C9A227 (تاکید)،
+   پس‌زمینه گرم روشن. بدون کتابخانه UI؛ فقط CSS ساده. */
+
+:root {
+  --primary: #0c7566;
+  --primary-dark: #095c51;
+  --header-bg: #1b2a4a;
+  --gold: #c9a227;
+  --bg: #faf7f0;
+  --surface: #ffffff;
+  --text: #1f2937;
+  --muted: #6b7280;
+  --border: #e5e0d5;
+  --danger: #b91c1c;
+  --success: #0c7566;
+  --warning: #b45309;
+  --radius: 12px;
+  --shadow: 0 2px 8px rgba(27, 42, 74, 0.08);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family:
+    'Vazirmatn',
+    Tahoma,
+    'Segoe UI',
+    system-ui,
+    sans-serif;
+  line-height: 1.8;
+}
+
+a {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+input,
+select,
+textarea {
+  font-family: inherit;
+  font-size: 1rem;
+}
+
+/* ---- سربرگ ---- */
+
+.app-header {
+  background: var(--header-bg);
+  color: #fff;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.25);
+}
+
+.app-header-inner {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 0.75rem 1rem;
+  display: flex;
+  align-items: center;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+}
+
+.app-logo {
+  font-size: 1.35rem;
+  font-weight: 900;
+  color: #fff;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.app-logo .logo-mark {
+  color: var(--gold);
+}
+
+.app-nav {
+  display: flex;
+  gap: 0.25rem;
+}
+
+.app-nav button {
+  background: transparent;
+  border: none;
+  color: #dbe2ef;
+  font-size: 1rem;
+  padding: 0.6rem 1rem;
+  border-radius: 8px;
+}
+
+.app-nav button:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+}
+
+.app-nav button.active {
+  background: var(--primary);
+  color: #fff;
+}
+
+/* ---- بدنه ---- */
+
+.container {
+  max-width: 1100px;
+  margin: 0 auto;
+  padding: 1.5rem 1rem 3rem;
+}
+
+.page-title {
+  font-size: 1.5rem;
+  font-weight: 700;
+  margin: 0 0 0.25rem;
+}
+
+.page-subtitle {
+  color: var(--muted);
+  margin: 0 0 1.5rem;
+}
+
+/* ---- جست‌وجوی صفحه خانه ---- */
+
+.hero {
+  text-align: center;
+  padding: 2rem 0 1.5rem;
+}
+
+.hero h1 {
+  font-size: 2rem;
+  font-weight: 900;
+  color: var(--header-bg);
+  margin: 0 0 0.5rem;
+}
+
+.hero p {
+  color: var(--muted);
+  margin: 0 0 1.5rem;
+}
+
+.search-form {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 640px;
+  margin: 0 auto;
+}
+
+.search-input {
+  flex: 1;
+  min-height: 56px;
+  padding: 0.75rem 1.25rem;
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 1.1rem;
+}
+
+.search-input:focus {
+  outline: none;
+  border-color: var(--primary);
+}
+
+.btn {
+  min-height: 48px;
+  padding: 0.6rem 1.5rem;
+  border-radius: var(--radius);
+  border: none;
+  font-size: 1rem;
+  font-weight: 700;
+  background: var(--primary);
+  color: #fff;
+}
+
+.btn:hover {
+  background: var(--primary-dark);
+}
+
+.btn-gold {
+  background: var(--gold);
+  color: #1b2a4a;
+}
+
+.btn-gold:hover {
+  background: #b08d1e;
+}
+
+.btn-outline {
+  background: var(--surface);
+  color: var(--primary);
+  border: 2px solid var(--primary);
+}
+
+.btn-outline:hover {
+  background: #e6f4f1;
+}
+
+.sample-hint {
+  margin-top: 1rem;
+  color: var(--muted);
+  font-size: 0.95rem;
+}
+
+.sample-hint button {
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-size: 0.95rem;
+  padding: 0.25rem 0.4rem;
+}
+
+.sample-hint button:hover {
+  text-decoration: underline;
+}
+
+/* ---- کارت تجهیز ---- */
+
+.cards-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 1rem;
+  margin-top: 1.5rem;
+}
+
+.equipment-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.25rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.equipment-card h3 {
+  margin: 0;
+  font-size: 1.15rem;
+  color: var(--header-bg);
+}
+
+.equipment-card .code {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.equipment-card dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.15rem 0.75rem;
+  font-size: 0.95rem;
+}
+
+.equipment-card dt {
+  color: var(--muted);
+}
+
+.equipment-card dd {
+  margin: 0;
+}
+
+.card-counts {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.85rem;
+  color: var(--muted);
+}
+
+.card-counts span {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  padding: 0.1rem 0.7rem;
+}
+
+.card-actions {
+  margin-top: auto;
+  padding-top: 0.75rem;
+}
+
+/* ---- نشان وضعیت ---- */
+
+.status-badge {
+  display: inline-block;
+  padding: 0.15rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.status-ACTIVE {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.status-IN_REPAIR {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.status-STOPPED {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.status-RESERVED {
+  background: #dbeafe;
+  color: #1e40af;
+}
+
+.status-SCRAPPED {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+/* ---- فیلترها و جدول ---- */
+
+.chip-row {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.chip {
+  min-height: 44px;
+  padding: 0.4rem 1.1rem;
+  border-radius: 999px;
+  border: 2px solid var(--border);
+  background: var(--surface);
+  font-size: 0.95rem;
+}
+
+.chip.active {
+  border-color: var(--primary);
+  background: var(--primary);
+  color: #fff;
+}
+
+.table-wrap {
+  overflow-x: auto;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.95rem;
+}
+
+th,
+td {
+  padding: 0.75rem 1rem;
+  text-align: right;
+  border-bottom: 1px solid var(--border);
+}
+
+th {
+  background: var(--bg);
+  color: var(--header-bg);
+  font-weight: 700;
+}
+
+tr:last-child td {
+  border-bottom: none;
+}
+
+tr:hover td {
+  background: #f3f8f7;
+}
+
+/* ---- پرونده کامل تجهیز ---- */
+
+.detail-sections {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.detail-section {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1.25rem 1.5rem;
+}
+
+.detail-section h2 {
+  margin: 0 0 0.75rem;
+  font-size: 1.2rem;
+  color: var(--header-bg);
+  border-bottom: 2px solid var(--gold);
+  padding-bottom: 0.4rem;
+}
+
+.spec-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 0.5rem 1.5rem;
+}
+
+.spec-grid dt {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.spec-grid dd {
+  margin: 0;
+  font-weight: 500;
+}
+
+.empty-note {
+  color: var(--muted);
+}
+
+/* ---- وضعیت‌ها و خطاها ---- */
+
+.loading,
+.error-box,
+.empty-state {
+  text-align: center;
+  padding: 2rem 1rem;
+  color: var(--muted);
+}
+
+.error-box {
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: var(--danger);
+  border-radius: var(--radius);
+  margin-top: 1rem;
+}
+
+.error-box .btn {
+  margin-top: 0.75rem;
+}
+
+.back-link {
+  display: inline-block;
+  margin-bottom: 1rem;
+  background: none;
+  border: none;
+  color: var(--primary);
+  font-size: 1rem;
+  padding: 0;
+}
+
+.back-link:hover {
+  text-decoration: underline;
+}
+
+.result-count {
+  color: var(--muted);
+  margin-top: 1.5rem;
+}
