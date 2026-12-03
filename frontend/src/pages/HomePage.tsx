@@ -1,8 +1,46 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
-import { getDashboardStats, searchEquipment } from '../api.ts';
-import type { DashboardStats, Equipment } from '../types.ts';
+import {
+  getAccreditationReport,
+  getDashboardStats,
+  searchEquipment,
+} from '../api.ts';
+import type { AccreditationReport, DashboardStats, Equipment } from '../types.ts';
 import EquipmentCard from '../components/EquipmentCard.tsx';
+import { BarChart, DonutChart, RingGauge } from '../components/Charts.tsx';
+import {
+  EQUIPMENT_STATUS_LABELS,
+  toFaDigits,
+  WORK_ORDER_STATUS_LABELS,
+} from '../labels.ts';
+
+const CALIBRATION_RESULT_LABELS: Record<string, string> = {
+  GREEN: 'قبول',
+  YELLOW: 'مشروط',
+  RED: 'رد',
+};
+
+const EQUIPMENT_STATUS_COLORS: Record<string, string> = {
+  ACTIVE: '#0c7566',
+  IN_REPAIR: '#b45309',
+  STOPPED: '#b91c1c',
+  RESERVED: '#1d4ed8',
+  SCRAPPED: '#6b7280',
+};
+
+const WORK_ORDER_STATUS_COLORS: Record<string, string> = {
+  NEW: '#1b2a4a',
+  ASSIGNED: '#0c7566',
+  IN_PROGRESS: '#c9a227',
+  WAITING_PART: '#b45309',
+  WAITING_DECISION: '#6b7280',
+};
+
+const CALIBRATION_RESULT_COLORS: Record<string, string> = {
+  GREEN: '#0c7566',
+  YELLOW: '#c9a227',
+  RED: '#b91c1c',
+};
 
 interface HomePageProps {
   onOpenEquipment: (id: number) => void;
@@ -18,6 +56,7 @@ export default function HomePage({ onOpenEquipment }: HomePageProps) {
   const [error, setError] = useState<string | null>(null);
   const [searched, setSearched] = useState(false);
   const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [report, setReport] = useState<AccreditationReport | null>(null);
   const debounceTimer = useRef<number | undefined>(undefined);
 
   // آمار داشبورد؛ اگر بک‌اند در دسترس نباشد، نوار آمار پنهان می‌ماند.
@@ -25,7 +64,57 @@ export default function HomePage({ onOpenEquipment }: HomePageProps) {
     getDashboardStats()
       .then(setStats)
       .catch(() => setStats(null));
+    // داده نمودارهای مدیریتی از گزارش اعتباربخشی (داده واقعی، بدون بک‌اند جدید)
+    getAccreditationReport()
+      .then(setReport)
+      .catch(() => setReport(null));
   }, []);
+
+  // برش‌های نمودارها از داده واقعی گزارش
+  const equipmentSlices = useMemo(
+    () =>
+      report
+        ? Object.keys(EQUIPMENT_STATUS_COLORS).map((key) => ({
+            label:
+              (EQUIPMENT_STATUS_LABELS as Record<string, string>)[key] ?? key,
+            value: report.equipmentByStatus[key] ?? 0,
+            color: EQUIPMENT_STATUS_COLORS[key],
+          }))
+        : [],
+    [report],
+  );
+
+  const workOrderSlices = useMemo(
+    () =>
+      report
+        ? Object.keys(WORK_ORDER_STATUS_COLORS).map((key) => ({
+            label:
+              (WORK_ORDER_STATUS_LABELS as Record<string, string>)[key] ?? key,
+            value: report.openWorkOrdersByStatus[key] ?? 0,
+            color: WORK_ORDER_STATUS_COLORS[key],
+          }))
+        : [],
+    [report],
+  );
+
+  const calibrationSlices = useMemo(
+    () =>
+      report
+        ? Object.keys(CALIBRATION_RESULT_COLORS).map((key) => ({
+            label: CALIBRATION_RESULT_LABELS[key] ?? key,
+            value: report.calibrationResults[key] ?? 0,
+            color: CALIBRATION_RESULT_COLORS[key],
+          }))
+        : [],
+    [report],
+  );
+
+  const pmCompliance = useMemo(() => {
+    if (!report || report.pmTotal === 0) return 100;
+    return Math.round(
+      ((report.pmTotal - report.pmOverdue) / report.pmTotal) * 100,
+    );
+  }, [report]);
 
   async function runSearch(q: string) {
     const trimmed = q.trim();
@@ -125,6 +214,39 @@ export default function HomePage({ onOpenEquipment }: HomePageProps) {
           <div className="stat-card">
             <span className="stat-value">{stats.newRepairRequests}</span>
             <span className="stat-label">درخواست تعمیر جدید</span>
+          </div>
+        </section>
+      )}
+
+      {report && (
+        <section aria-label="نمودارهای مدیریتی">
+          <h2 className="charts-title">نمودارهای مدیریتی</h2>
+          <div className="charts-grid">
+            <div className="detail-section chart-card">
+              <h3>تجهیزات بر اساس وضعیت</h3>
+              <DonutChart data={equipmentSlices} centerLabel="تجهیز" />
+            </div>
+            <div className="detail-section chart-card">
+              <h3>دستور کارهای باز بر اساس وضعیت</h3>
+              <BarChart data={workOrderSlices} />
+            </div>
+            <div className="detail-section chart-card">
+              <h3>انطباق سرویس دوره‌ای</h3>
+              <RingGauge
+                percent={pmCompliance}
+                centerTop={`${toFaDigits(pmCompliance)}٪`}
+                centerBottom="به‌موقع"
+              />
+              <p className="chart-note">
+                {toFaDigits(report.pmTotal - report.pmOverdue)} از{' '}
+                {toFaDigits(report.pmTotal)} برنامه به‌موقع •{' '}
+                {toFaDigits(report.pmDueIn30Days)} سررسید در ۳۰ روز آینده
+              </p>
+            </div>
+            <div className="detail-section chart-card">
+              <h3>نتایج کالیبراسیون</h3>
+              <BarChart data={calibrationSlices} />
+            </div>
           </div>
         </section>
       )}

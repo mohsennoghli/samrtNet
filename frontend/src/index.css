@@ -1254,3 +1254,128 @@ tr.row-alert:hover td {
   text-align: center;
   font-size: 0.95rem;
 }
+
+/* ---- نمودارهای مدیریتی صفحه خانه ---- */
+
+.charts-title {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--header-bg);
+  margin: 0 0 1rem;
+}
+
+.charts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+
+.chart-card h3 {
+  margin: 0 0 1rem;
+  font-size: 1.1rem;
+  color: var(--header-bg);
+  border-bottom: 2px solid var(--gold);
+  padding-bottom: 0.4rem;
+}
+
+.chart-donut-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.chart-donut {
+  width: 200px;
+  max-width: 100%;
+}
+
+.chart-donut-total {
+  font-size: 2rem;
+  font-weight: 900;
+  fill: var(--header-bg);
+}
+
+.chart-donut-label {
+  font-size: 0.95rem;
+  fill: var(--muted);
+}
+
+.chart-ring-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.chart-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+}
+
+.chart-legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-size: 0.95rem;
+}
+
+.chart-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.chart-legend-value {
+  margin-inline-start: auto;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.chart-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.chart-bar-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  font-size: 0.95rem;
+  margin-bottom: 0.3rem;
+}
+
+.chart-bar-value {
+  font-weight: 700;
+  color: var(--header-bg);
+}
+
+.chart-bar-track {
+  height: 14px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.chart-bar-fill {
+  height: 100%;
+  border-radius: 999px;
+  transition: width 0.3s ease;
+}
+
+.chart-note {
+  text-align: center;
+  color: var(--muted);
+  font-size: 0.95rem;
+  margin: 0.75rem 0 0;
+}
