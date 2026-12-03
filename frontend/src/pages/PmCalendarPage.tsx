@@ -1,52 +1,46 @@
 import { useEffect, useMemo, useState } from 'react';
+import { jalaaliMonthLength, toGregorian, toJalaali } from 'jalaali-js';
 import { getDashboardStats, listPmPlans } from '../api.ts';
 import type { DashboardStats, PmPlanItem } from '../types.ts';
-import { isOverdue, showDate } from '../labels.ts';
+import {
+  isOverdue,
+  JALALI_MONTHS_FA,
+  showJalaliDate,
+  toFaDigits,
+} from '../labels.ts';
 
 interface PmCalendarPageProps {
   onOpenEquipment: (id: number) => void;
 }
 
-// نام ماه‌های میلادی به فارسی؛ تقویم میلادی است (بدون کتابخانه تاریخ شمسی).
-const GREGORIAN_MONTHS_FA = [
-  'ژانویه',
-  'فوریه',
-  'مارس',
-  'آوریل',
-  'مه',
-  'ژوئن',
-  'ژوئیه',
-  'اوت',
-  'سپتامبر',
-  'اکتبر',
-  'نوامبر',
-  'دسامبر',
-];
-
 // روزهای هفته از شنبه (شروع هفته در ایران)
 const WEEKDAYS_FA = ['شنبه', 'یکشنبه', 'دوشنبه', 'سه‌شنبه', 'چهارشنبه', 'پنجشنبه', 'جمعه'];
 
+// تقویم شمسی است؛ سرور تاریخ را میلادی نگه می‌دارد و فقط نمایش شمسی است.
 function toISODate(year: number, month: number, day: number): string {
   const m = String(month + 1).padStart(2, '0');
   const d = String(day).padStart(2, '0');
   return `${year}-${m}-${d}`;
 }
 
-function daysInMonth(year: number, month: number): number {
-  return new Date(year, month + 1, 0).getDate();
+function gregorianISOOf(jy: number, jm: number, jd: number): string {
+  const g = toGregorian(jy, jm, jd);
+  return toISODate(g.gy, g.gm - 1, g.gd);
 }
 
 export default function PmCalendarPage({ onOpenEquipment }: PmCalendarPageProps) {
-  const today = new Date();
-  const [year, setYear] = useState(today.getFullYear());
-  const [month, setMonth] = useState(today.getMonth());
+  const todayJ = toJalaali(new Date());
+  const [jy, setJy] = useState(todayJ.jy);
+  const [jm, setJm] = useState(todayJ.jm);
   const [plans, setPlans] = useState<PmPlanItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [stats, setStats] = useState<DashboardStats | null>(null);
 
-  const firstDay = toISODate(year, month, 1);
-  const lastDay = toISODate(year, month, daysInMonth(year, month));
+  const totalDays = jalaaliMonthLength(jy, jm);
+  // بازه میلادی همین ماه شمسی برای گرفتن برنامه‌ها از سرور
+  const firstDay = gregorianISOOf(jy, jm, 1);
+  const lastDay = gregorianISOOf(jy, jm, totalDays);
 
   function load() {
     setLoading(true);
@@ -60,7 +54,7 @@ export default function PmCalendarPage({ onOpenEquipment }: PmCalendarPageProps)
   }
 
   // با تغییر ماه، برنامه‌های همان ماه از سرور گرفته می‌شوند.
-  useEffect(load, [year, month]);
+  useEffect(load, [jy, jm]);
 
   // تعداد کالیبراسیون‌های سررسید در ۳۰ روز آینده (از آمار داشبورد)
   useEffect(() => {
@@ -70,15 +64,17 @@ export default function PmCalendarPage({ onOpenEquipment }: PmCalendarPageProps)
   }, []);
 
   function shiftMonth(delta: number) {
-    const next = new Date(year, month + delta, 1);
-    setYear(next.getFullYear());
-    setMonth(next.getMonth());
+    const g = toGregorian(jy, jm, 1);
+    const d = new Date(g.gy, g.gm - 1 + delta, 1);
+    const j = toJalaali(d);
+    setJy(j.jy);
+    setJm(j.jm);
   }
 
   function goToToday() {
-    const now = new Date();
-    setYear(now.getFullYear());
-    setMonth(now.getMonth());
+    const now = toJalaali(new Date());
+    setJy(now.jy);
+    setJm(now.jm);
   }
 
   // برنامه‌ها بر اساس تاریخ سررسید گروه‌بندی می‌شوند.
@@ -93,9 +89,10 @@ export default function PmCalendarPage({ onOpenEquipment }: PmCalendarPageProps)
     return map;
   }, [plans]);
 
-  const totalDays = daysInMonth(year, month);
   // getDay: 0=یکشنبه … 6=شنبه؛ با شروع هفته از شنبه، فاصله خانه‌های خالی اول ماه:
-  const leadingBlanks = (new Date(year, month, 1).getDay() + 1) % 7;
+  const firstGregorian = toGregorian(jy, jm, 1);
+  const leadingBlanks =
+    (new Date(firstGregorian.gy, firstGregorian.gm - 1, firstGregorian.gd).getDay() + 1) % 7;
   const cells: (number | null)[] = [
     ...Array<null>(leadingBlanks).fill(null),
     ...Array.from({ length: totalDays }, (_, i) => i + 1),
@@ -103,19 +100,19 @@ export default function PmCalendarPage({ onOpenEquipment }: PmCalendarPageProps)
   while (cells.length % 7 !== 0) cells.push(null);
 
   const overdueCount = plans.filter((p) => p.active && isOverdue(p.nextDueDate)).length;
-  const todayISO = today.toISOString().slice(0, 10);
+  const monthTitle = `${JALALI_MONTHS_FA[jm - 1]} ${toFaDigits(jy)}`;
 
   return (
     <div>
       <h1 className="page-title">تقویم نت</h1>
       <p className="page-subtitle">
-        برنامه‌های سرویس دوره‌ای در {GREGORIAN_MONTHS_FA[month]} {year} — {plans.length} برنامه
-        {overdueCount > 0 && `، ${overdueCount} مورد سررسید گذشته`}
+        برنامه‌های سرویس دوره‌ای در {monthTitle} — {toFaDigits(plans.length)} برنامه
+        {overdueCount > 0 && `، ${toFaDigits(overdueCount)} مورد سررسید گذشته`}
       </p>
 
       {stats && (
         <p className="calendar-summary">
-          کالیبراسیون‌های سررسید در ۳۰ روز آینده: {stats.calibrationsDueSoon} مورد
+          کالیبراسیون‌های سررسید در ۳۰ روز آینده: {toFaDigits(stats.calibrationsDueSoon)} مورد
         </p>
       )}
 
@@ -123,9 +120,7 @@ export default function PmCalendarPage({ onOpenEquipment }: PmCalendarPageProps)
         <button type="button" className="btn btn-outline btn-small" onClick={() => shiftMonth(-1)}>
           ماه قبل ‹
         </button>
-        <span className="calendar-title">
-          {GREGORIAN_MONTHS_FA[month]} {year}
-        </span>
+        <span className="calendar-title">{monthTitle}</span>
         <button type="button" className="btn btn-outline btn-small" onClick={() => shiftMonth(1)}>
           ماه بعد ›
         </button>
@@ -146,7 +141,7 @@ export default function PmCalendarPage({ onOpenEquipment }: PmCalendarPageProps)
       )}
 
       {!loading && !error && (
-        <div className="calendar" role="grid" aria-label={`تقویم ${GREGORIAN_MONTHS_FA[month]} ${year}`}>
+        <div className="calendar" role="grid" aria-label={`تقویم ${monthTitle}`}>
           <div className="calendar-weekdays">
             {WEEKDAYS_FA.map((day) => (
               <div key={day} className="calendar-weekday">
@@ -159,14 +154,12 @@ export default function PmCalendarPage({ onOpenEquipment }: PmCalendarPageProps)
               if (day === null) {
                 return <div key={`blank-${index}`} className="calendar-cell calendar-cell-blank" />;
               }
-              const iso = toISODate(year, month, day);
+              const iso = gregorianISOOf(jy, jm, day);
               const dayPlans = plansByDate.get(iso) ?? [];
+              const isToday = todayJ.jy === jy && todayJ.jm === jm && todayJ.jd === day;
               return (
-                <div
-                  key={iso}
-                  className={`calendar-cell${iso === todayISO ? ' calendar-cell-today' : ''}`}
-                >
-                  <div className="calendar-day-number">{day}</div>
+                <div key={iso} className={`calendar-cell${isToday ? ' calendar-cell-today' : ''}`}>
+                  <div className="calendar-day-number">{toFaDigits(day)}</div>
                   {dayPlans.map((plan) => {
                     const overdue = plan.active && isOverdue(plan.nextDueDate);
                     return (
@@ -175,7 +168,7 @@ export default function PmCalendarPage({ onOpenEquipment }: PmCalendarPageProps)
                         type="button"
                         className={`calendar-plan${overdue ? ' calendar-plan-overdue' : ''}`}
                         onClick={() => onOpenEquipment(plan.equipmentId)}
-                        title={`${plan.equipmentName} (${plan.equipmentCode}) — سررسید ${showDate(plan.nextDueDate)}`}
+                        title={`${plan.equipmentName} (${plan.equipmentCode}) — سررسید ${showJalaliDate(plan.nextDueDate)}`}
                       >
                         {overdue && <span className="calendar-plan-badge">سررسید گذشته</span>}
                         <span className="calendar-plan-name">{plan.equipmentName}</span>

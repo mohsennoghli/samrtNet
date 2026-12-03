@@ -1,5 +1,6 @@
 // برچسب‌های فارسی برای کدهای انگلیسی بک‌اند؛ همه رشته‌های نمایشی فارسی می‌مانند.
 
+import { toJalaali } from 'jalaali-js';
 import type { EquipmentStatus } from './types.ts';
 
 export const EQUIPMENT_STATUS_LABELS: Record<EquipmentStatus, string> = {
@@ -59,6 +60,38 @@ export const PM_INTERVAL_LABELS: Record<string, string> = {
 // نمایش ساده تاریخ (همان رشته‌ای که سرور می‌فرستد؛ بدون کتابخانه تاریخ)
 export function showDate(value?: string | null): string {
   return value ?? '—';
+}
+
+const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
+
+// ارقام لاتین را به فارسی تبدیل می‌کند.
+export function toFaDigits(value: string | number): string {
+  return String(value).replace(/\d/g, (d) => FA_DIGITS[Number(d)]);
+}
+
+export const JALALI_MONTHS_FA = [
+  'فروردین',
+  'اردیبهشت',
+  'خرداد',
+  'تیر',
+  'مرداد',
+  'شهریور',
+  'مهر',
+  'آبان',
+  'آذر',
+  'دی',
+  'بهمن',
+  'اسفند',
+];
+
+// تاریخ میلادی (yyyy-mm-dd) را به شمسی برمی‌گرداند؛ مثلاً «۱۲ آذر ۱۴۰۵».
+// سرور تاریخ را میلادی نگه می‌دارد؛ شمسی فقط نمایشی است.
+export function showJalaliDate(value?: string | null): string {
+  if (!value) return '—';
+  const parts = value.split('-').map(Number);
+  if (parts.length !== 3 || parts.some(Number.isNaN)) return value;
+  const { jy, jm, jd } = toJalaali(new Date(parts[0], parts[1] - 1, parts[2]));
+  return `${toFaDigits(jd)} ${JALALI_MONTHS_FA[jm - 1]} ${toFaDigits(jy)}`;
 }
 
 // آیا تاریخ سررسید گذشته است؟
