@@ -255,7 +255,9 @@ export default function App() {
         </aside>
 
         <main className="container app-main">
-          {route.name === 'home' && <HomePage onOpenEquipment={openEquipment} />}
+          {route.name === 'home' && (
+            <HomePage onOpenEquipment={openEquipment} onNavigate={go} />
+          )}
           {route.name === 'list' && (
             <EquipmentListPage onOpenEquipment={openEquipment} />
           )}
