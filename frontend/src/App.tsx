@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import HomePage from './pages/HomePage.tsx';
+import AboutPage from './pages/AboutPage.tsx';
 import EquipmentListPage from './pages/EquipmentListPage.tsx';
 import EquipmentDetailPage from './pages/EquipmentDetailPage.tsx';
 import PmPlanListPage from './pages/PmPlanListPage.tsx';
@@ -27,7 +28,8 @@ type Route =
   | { name: 'users' }
   | { name: 'calendar' }
   | { name: 'reports' }
-  | { name: 'password' };
+  | { name: 'password' }
+  | { name: 'about' };
 
 // منوی درختی: گروه‌های بازشونده با آیکن مرتبط برای هر مورد.
 type MenuLeaf = { route: Route['name']; label: string; icon: IconName };
@@ -79,6 +81,7 @@ const MENU: MenuEntry[] = [
     icon: 'sliders',
     children: [{ route: 'users', label: 'کاربران', icon: 'users' }],
   },
+  { kind: 'leaf', route: 'about', label: 'درباره', icon: 'info' },
 ];
 
 const SESSION_KEY = 'negahdar-user';
@@ -267,6 +270,7 @@ export default function App() {
             <PmCalendarPage onOpenEquipment={openEquipment} />
           )}
           {route.name === 'reports' && <ReportsPage />}
+          {route.name === 'about' && <AboutPage />}
           {route.name === 'password' && (
             <ChangePasswordPage
               onDone={() => setRoute({ name: 'home' })}

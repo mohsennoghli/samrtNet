@@ -15,7 +15,8 @@ export type IconName =
   | 'sliders'
   | 'wrench'
   | 'chevron'
-  | 'menu';
+  | 'menu'
+  | 'info';
 
 const PATHS: Record<IconName, ReactNode> = {
   home: (
@@ -119,6 +120,13 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M4 7h16" />
       <path d="M4 12h16" />
       <path d="M4 17h16" />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5" />
+      <path d="M12 8h.01" />
     </>
   ),
 };
