@@ -10,4 +10,7 @@ public interface RevokedTokenRepository extends JpaRepository<RevokedToken, Long
 
     @Modifying
     void deleteByExpiresAtBefore(LocalDateTime now);
+
+    @Modifying
+    void deleteByUserId(Long userId);
 }

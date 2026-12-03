@@ -15,6 +15,7 @@ import type {
   RepairRequest,
   RepairRequestCreateData,
   RoleItem,
+  UpdateUserData,
   UserItem,
   WorkOrder,
 } from './types.ts';
@@ -303,4 +304,23 @@ export function setUserActive(id: number, active: boolean): Promise<UserItem> {
     method: 'PATCH',
     body: JSON.stringify({ active }),
   });
+}
+
+export function updateUser(id: number, data: UpdateUserData): Promise<UserItem> {
+  return request<UserItem>(`/api/users/${id}`, {
+    method: 'PATCH',
+    body: JSON.stringify(data),
+  });
+}
+
+// بازنشانی رمز عبور کاربر توسط مدیر؛ رمز قدیمی کاربر لازم نیست.
+export function resetUserPassword(id: number, newPassword: string): Promise<UserItem> {
+  return request<UserItem>(`/api/users/${id}/reset-password`, {
+    method: 'POST',
+    body: JSON.stringify({ newPassword }),
+  });
+}
+
+export function deleteUser(id: number): Promise<void> {
+  return request<void>(`/api/users/${id}`, { method: 'DELETE' });
 }

@@ -24,6 +24,21 @@ public final class UserDtos {
     public record ActiveUpdate(boolean active) {
     }
 
+    public record Update(
+            @NotBlank(message = "نام و نام خانوادگی الزامی است") String fullName,
+            @NotBlank(message = "نام کاربری الزامی است")
+            @Size(min = 3, max = 64, message = "نام کاربری حداقل ۳ کاراکتر باشد") String username,
+            @NotBlank(message = "شماره موبایل الزامی است") String mobile,
+            @NotNull(message = "نقش الزامی است") Long roleId
+    ) {
+    }
+
+    public record ResetPassword(
+            @NotBlank(message = "رمز عبور جدید الزامی است")
+            @Size(min = 6, message = "رمز عبور جدید حداقل ۶ کاراکتر باشد") String newPassword
+    ) {
+    }
+
     /** پاسخ کاربر؛ بدون هیچ فیلد رمزی */
     public record Response(
             Long id, String fullName, String username, String mobile,

@@ -212,3 +212,11 @@ export interface CreateUserData {
   roleId: number;
   password: string;
 }
+
+// ویرایش کاربر؛ رمز عبور اینجا نیست (بازنشانی رمز، فراخوانی جداست).
+export interface UpdateUserData {
+  fullName: string;
+  username: string;
+  mobile: string;
+  roleId: number;
+}

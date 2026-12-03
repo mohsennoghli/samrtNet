@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, KeyboardEvent as ReactKeyboardEvent } from 'react';
 import {
   getAccreditationReport,
   getDashboardStats,
@@ -9,6 +9,7 @@ import {
 import type { AccreditationReport, DashboardStats, Equipment, WorkOrder } from '../types.ts';
 import EquipmentCard from '../components/EquipmentCard.tsx';
 import Icon from '../components/icons.tsx';
+import Modal from '../components/Modal.tsx';
 import { BarChart, DonutChart, RingGauge } from '../components/Charts.tsx';
 import {
   EQUIPMENT_STATUS_LABELS,
@@ -59,6 +60,34 @@ interface HomePageProps {
   onNavigate: (name: 'list' | 'pm' | 'workorders' | 'reports') => void;
 }
 
+type ChartModalKey = 'equipment' | 'workorders' | 'pm' | 'calibration';
+
+// ردیف‌های جزئیات داخل مودال نمودار: نقطه رنگی + برچسب + تعداد + درصد
+function DetailRows({
+  data,
+  total,
+}: {
+  data: { label: string; value: number; color: string }[];
+  total: number;
+}) {
+  return (
+    <ul className="modal-detail-list">
+      {data.map((d) => (
+        <li key={d.label} className="modal-detail-row">
+          <span className="modal-dot" style={{ backgroundColor: d.color }} />
+          <span className="modal-detail-label">{d.label}</span>
+          <span className="modal-detail-value">{toFaDigits(d.value)}</span>
+          <span className="modal-detail-pct">
+            {total > 0
+              ? `${toFaDigits(Math.round((d.value / total) * 100))}٪`
+              : '—'}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 // تجهیزات نمونه‌ای که در داده‌های اولیه (seed) بک‌اند وجود دارند
 const SAMPLE_DEVICES = ['ونتیلاتور ICU', 'مانیتور بیمار', 'سی‌تی‌اسکن'];
 
@@ -71,6 +100,7 @@ export default function HomePage({ onOpenEquipment, onNavigate }: HomePageProps)
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [report, setReport] = useState<AccreditationReport | null>(null);
   const [workOrders, setWorkOrders] = useState<WorkOrder[] | null>(null);
+  const [chartModal, setChartModal] = useState<ChartModalKey | null>(null);
   const debounceTimer = useRef<number | undefined>(undefined);
 
   // آمار داشبورد؛ اگر بک‌اند در دسترس نباشد، نوار میان‌بر پنهان می‌ماند.
@@ -145,6 +175,28 @@ export default function HomePage({ onOpenEquipment, onNavigate }: HomePageProps)
       ((report.pmTotal - report.pmOverdue) / report.pmTotal) * 100,
     );
   }, [report]);
+
+  const workOrderTotal = useMemo(
+    () => workOrderSlices.reduce((sum, s) => sum + s.value, 0),
+    [workOrderSlices],
+  );
+
+  const calibrationTotal = useMemo(
+    () => calibrationSlices.reduce((sum, s) => sum + s.value, 0),
+    [calibrationSlices],
+  );
+
+  function handleChartCardKey(e: ReactKeyboardEvent, key: ChartModalKey) {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      setChartModal(key);
+    }
+  }
+
+  function closeModalAndGoReports() {
+    setChartModal(null);
+    onNavigate('reports');
+  }
 
   const today = useMemo(() => {
     const now = new Date();
@@ -382,15 +434,36 @@ export default function HomePage({ onOpenEquipment, onNavigate }: HomePageProps)
         <section className="home-section" aria-label="نمودارهای مدیریتی">
           <h2 className="charts-title">نمودارهای مدیریتی</h2>
           <div className="charts-grid">
-            <div className="detail-section chart-card">
+            <div
+              className="detail-section chart-card chart-card-clickable"
+              role="button"
+              tabIndex={0}
+              aria-label="مشاهده جزئیات تجهیزات بر اساس وضعیت"
+              onClick={() => setChartModal('equipment')}
+              onKeyDown={(e) => handleChartCardKey(e, 'equipment')}
+            >
               <h3>تجهیزات بر اساس وضعیت</h3>
               <DonutChart data={equipmentSlices} centerLabel="تجهیز" />
             </div>
-            <div className="detail-section chart-card">
+            <div
+              className="detail-section chart-card chart-card-clickable"
+              role="button"
+              tabIndex={0}
+              aria-label="مشاهده جزئیات دستور کارهای باز بر اساس وضعیت"
+              onClick={() => setChartModal('workorders')}
+              onKeyDown={(e) => handleChartCardKey(e, 'workorders')}
+            >
               <h3>دستور کارهای باز بر اساس وضعیت</h3>
               <BarChart data={workOrderSlices} />
             </div>
-            <div className="detail-section chart-card">
+            <div
+              className="detail-section chart-card chart-card-clickable"
+              role="button"
+              tabIndex={0}
+              aria-label="مشاهده جزئیات انطباق سرویس دوره‌ای"
+              onClick={() => setChartModal('pm')}
+              onKeyDown={(e) => handleChartCardKey(e, 'pm')}
+            >
               <h3>انطباق سرویس دوره‌ای</h3>
               <RingGauge
                 percent={pmCompliance}
@@ -403,12 +476,64 @@ export default function HomePage({ onOpenEquipment, onNavigate }: HomePageProps)
                 {toFaDigits(report.pmDueIn30Days)} سررسید در ۳۰ روز آینده
               </p>
             </div>
-            <div className="detail-section chart-card">
+            <div
+              className="detail-section chart-card chart-card-clickable"
+              role="button"
+              tabIndex={0}
+              aria-label="مشاهده جزئیات نتایج کالیبراسیون"
+              onClick={() => setChartModal('calibration')}
+              onKeyDown={(e) => handleChartCardKey(e, 'calibration')}
+            >
               <h3>نتایج کالیبراسیون</h3>
               <BarChart data={calibrationSlices} />
             </div>
           </div>
         </section>
+      )}
+
+      {chartModal === 'equipment' && report && (
+        <Modal title="تجهیزات بر اساس وضعیت" onClose={() => setChartModal(null)}>
+          <DetailRows
+            data={equipmentSlices}
+            total={report.equipmentTotal}
+          />
+          <button className="btn modal-action" onClick={closeModalAndGoReports}>
+            مشاهده گزارش کامل
+          </button>
+        </Modal>
+      )}
+      {chartModal === 'workorders' && report && (
+        <Modal title="دستور کارهای باز بر اساس وضعیت" onClose={() => setChartModal(null)}>
+          <DetailRows data={workOrderSlices} total={workOrderTotal} />
+          <button className="btn modal-action" onClick={closeModalAndGoReports}>
+            مشاهده گزارش کامل
+          </button>
+        </Modal>
+      )}
+      {chartModal === 'pm' && report && (
+        <Modal title="انطباق سرویس دوره‌ای" onClose={() => setChartModal(null)}>
+          <DetailRows
+            data={[
+              { label: 'به‌موقع', value: report.pmTotal - report.pmOverdue, color: '#2e7d32' },
+              { label: 'سررسید گذشته', value: report.pmOverdue, color: '#c62828' },
+            ]}
+            total={report.pmTotal}
+          />
+          <p className="modal-note">
+            سررسید در ۳۰ روز آینده: {toFaDigits(report.pmDueIn30Days)} سرویس · انطباق: {toFaDigits(pmCompliance)}٪
+          </p>
+          <button className="btn modal-action" onClick={closeModalAndGoReports}>
+            مشاهده گزارش کامل
+          </button>
+        </Modal>
+      )}
+      {chartModal === 'calibration' && report && (
+        <Modal title="نتایج کالیبراسیون" onClose={() => setChartModal(null)}>
+          <DetailRows data={calibrationSlices} total={calibrationTotal} />
+          <button className="btn modal-action" onClick={closeModalAndGoReports}>
+            مشاهده گزارش کامل
+          </button>
+        </Modal>
       )}
     </div>
   );

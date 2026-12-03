@@ -1,8 +1,17 @@
 import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
-import { createUser, listRoles, listUsers, setUserActive } from '../api.ts';
+import {
+  createUser,
+  deleteUser,
+  listRoles,
+  listUsers,
+  resetUserPassword,
+  setUserActive,
+  updateUser,
+} from '../api.ts';
 import type { RoleItem, UserItem } from '../types.ts';
 import ComboBox from '../components/ComboBox.tsx';
+import Modal from '../components/Modal.tsx';
 
 export default function UsersPage() {
   const [users, setUsers] = useState<UserItem[]>([]);
@@ -18,6 +27,21 @@ export default function UsersPage() {
   const [mobile, setMobile] = useState('');
   const [roleId, setRoleId] = useState('');
   const [password, setPassword] = useState('');
+
+  // مودال ویرایش
+  const [editingUser, setEditingUser] = useState<UserItem | null>(null);
+  const [editFullName, setEditFullName] = useState('');
+  const [editUsername, setEditUsername] = useState('');
+  const [editMobile, setEditMobile] = useState('');
+  const [editRoleId, setEditRoleId] = useState('');
+  // مودال بازنشانی رمز
+  const [resetUser, setResetUser] = useState<UserItem | null>(null);
+  const [resetPassword, setResetPassword] = useState('');
+  const [resetConfirm, setResetConfirm] = useState('');
+  // مودال حذف
+  const [deleteTarget, setDeleteTarget] = useState<UserItem | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
+  const [modalSaving, setModalSaving] = useState(false);
 
   function load() {
     setLoading(true);
@@ -75,10 +99,84 @@ export default function UsersPage() {
     }
   }
 
+  function openEdit(user: UserItem) {
+    setEditingUser(user);
+    setEditFullName(user.fullName);
+    setEditUsername(user.username);
+    setEditMobile(user.mobile);
+    setEditRoleId(user.roleId ? String(user.roleId) : '');
+    setModalError(null);
+  }
+
+  async function handleEditSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!editingUser || !editRoleId) return;
+    setModalError(null);
+    setModalSaving(true);
+    try {
+      const updated = await updateUser(editingUser.id, {
+        fullName: editFullName.trim(),
+        username: editUsername.trim(),
+        mobile: editMobile.trim(),
+        roleId: Number(editRoleId),
+      });
+      setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
+      setSavedNote(`مشخصات «${updated.fullName}» به‌روز شد.`);
+      setEditingUser(null);
+    } catch (err) {
+      setModalError(err instanceof Error ? err.message : 'خطایی در ویرایش کاربر رخ داد.');
+    } finally {
+      setModalSaving(false);
+    }
+  }
+
+  function openReset(user: UserItem) {
+    setResetUser(user);
+    setResetPassword('');
+    setResetConfirm('');
+    setModalError(null);
+  }
+
+  async function handleResetSubmit(event: FormEvent) {
+    event.preventDefault();
+    if (!resetUser) return;
+    if (resetPassword !== resetConfirm) {
+      setModalError('تکرار رمز عبور با رمز جدید مطابقت ندارد.');
+      return;
+    }
+    setModalError(null);
+    setModalSaving(true);
+    try {
+      await resetUserPassword(resetUser.id, resetPassword);
+      setSavedNote(`رمز عبور «${resetUser.fullName}» بازنشانی شد؛ باید با رمز جدید وارد شود.`);
+      setResetUser(null);
+    } catch (err) {
+      setModalError(err instanceof Error ? err.message : 'خطایی در بازنشانی رمز عبور رخ داد.');
+    } finally {
+      setModalSaving(false);
+    }
+  }
+
+  async function handleDeleteConfirm() {
+    if (!deleteTarget) return;
+    setModalError(null);
+    setModalSaving(true);
+    try {
+      await deleteUser(deleteTarget.id);
+      setUsers((prev) => prev.filter((u) => u.id !== deleteTarget.id));
+      setSavedNote(`کاربر «${deleteTarget.fullName}» حذف شد.`);
+      setDeleteTarget(null);
+    } catch (err) {
+      setModalError(err instanceof Error ? err.message : 'خطایی در حذف کاربر رخ داد.');
+    } finally {
+      setModalSaving(false);
+    }
+  }
+
   return (
     <div>
       <h1 className="page-title">تعریف کاربران</h1>
-      <p className="page-subtitle">ایجاد کاربر جدید، تعیین نقش و فعال یا غیرفعال کردن کاربران</p>
+      <p className="page-subtitle">ایجاد کاربر جدید، ویرایش مشخصات، بازنشانی رمز عبور، فعال یا غیرفعال کردن و حذف کاربران</p>
 
       <section className="detail-section form-section">
         <h2>کاربر جدید</h2>
@@ -190,13 +288,39 @@ export default function UsersPage() {
                         </span>
                       </td>
                       <td>
-                        <button
-                          type="button"
-                          className="btn btn-small btn-outline"
-                          onClick={() => void toggleActive(user)}
-                        >
-                          {user.active ? 'غیرفعال کردن' : 'فعال کردن'}
-                        </button>
+                        <div className="row-actions">
+                          <button
+                            type="button"
+                            className="btn btn-small btn-outline"
+                            onClick={() => openEdit(user)}
+                          >
+                            ویرایش
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-small btn-outline"
+                            onClick={() => openReset(user)}
+                          >
+                            تغییر رمز
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-small btn-outline"
+                            onClick={() => void toggleActive(user)}
+                          >
+                            {user.active ? 'غیرفعال کردن' : 'فعال کردن'}
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-small btn-danger-outline"
+                            onClick={() => {
+                              setDeleteTarget(user);
+                              setModalError(null);
+                            }}
+                          >
+                            حذف
+                          </button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -205,6 +329,124 @@ export default function UsersPage() {
             </div>
           )}
         </section>
+      )}
+
+      {editingUser && (
+        <Modal title={`ویرایش کاربر — ${editingUser.fullName}`} onClose={() => setEditingUser(null)}>
+          <form onSubmit={handleEditSubmit} className="form">
+            <label className="field">
+              <span>نام و نام خانوادگی</span>
+              <input
+                type="text"
+                value={editFullName}
+                onChange={(e) => setEditFullName(e.target.value)}
+                required
+              />
+            </label>
+            <label className="field">
+              <span>نام کاربری (لاتین، حداقل ۳ کاراکتر)</span>
+              <input
+                type="text"
+                dir="ltr"
+                value={editUsername}
+                onChange={(e) => setEditUsername(e.target.value)}
+                minLength={3}
+                required
+              />
+            </label>
+            <label className="field">
+              <span>شماره موبایل</span>
+              <input
+                type="tel"
+                dir="ltr"
+                value={editMobile}
+                onChange={(e) => setEditMobile(e.target.value)}
+                required
+              />
+            </label>
+            <label className="field">
+              <span>نقش</span>
+              <ComboBox
+                value={editRoleId}
+                onChange={setEditRoleId}
+                options={roles.map((role) => ({ value: String(role.id), label: role.name }))}
+                allowClear={false}
+                ariaLabel="نقش"
+              />
+            </label>
+            {modalError && <p className="form-error">{modalError}</p>}
+            <button className="btn modal-action" type="submit" disabled={modalSaving}>
+              {modalSaving ? 'در حال ذخیره…' : 'ذخیره تغییرات'}
+            </button>
+          </form>
+        </Modal>
+      )}
+
+      {resetUser && (
+        <Modal title={`تغییر رمز عبور — ${resetUser.fullName}`} onClose={() => setResetUser(null)}>
+          <form onSubmit={handleResetSubmit} className="form">
+            <p className="modal-note">
+              رمز قدیمی کاربر لازم نیست. پس از بازنشانی، نشست‌های «{resetUser.fullName}» باطل
+              می‌شود و باید با رمز جدید وارد شود.
+            </p>
+            <label className="field">
+              <span>رمز عبور جدید (حداقل ۶ کاراکتر)</span>
+              <input
+                type="password"
+                dir="ltr"
+                value={resetPassword}
+                onChange={(e) => setResetPassword(e.target.value)}
+                minLength={6}
+                required
+              />
+            </label>
+            <label className="field">
+              <span>تکرار رمز عبور جدید</span>
+              <input
+                type="password"
+                dir="ltr"
+                value={resetConfirm}
+                onChange={(e) => setResetConfirm(e.target.value)}
+                minLength={6}
+                required
+              />
+            </label>
+            {modalError && <p className="form-error">{modalError}</p>}
+            <button className="btn modal-action" type="submit" disabled={modalSaving}>
+              {modalSaving ? 'در حال بازنشانی…' : 'بازنشانی رمز عبور'}
+            </button>
+          </form>
+        </Modal>
+      )}
+
+      {deleteTarget && (
+        <Modal title={`حذف کاربر — ${deleteTarget.fullName}`} onClose={() => setDeleteTarget(null)}>
+          <p>
+            آیا از حذف «{deleteTarget.fullName}» ({deleteTarget.username}) مطمئن هستید؟
+          </p>
+          <p className="modal-note">
+            اگر این کاربر در سوابق (دستور کار، درخواست تعمیر یا تجهیز) استفاده شده باشد، حذف
+            ممکن نیست و باید به‌جای آن غیرفعال شود.
+          </p>
+          {modalError && <p className="form-error">{modalError}</p>}
+          <div className="row-actions">
+            <button
+              className="btn"
+              type="button"
+              onClick={() => void handleDeleteConfirm()}
+              disabled={modalSaving}
+            >
+              {modalSaving ? 'در حال حذف…' : 'بله، حذف شود'}
+            </button>
+            <button
+              className="btn btn-outline"
+              type="button"
+              onClick={() => setDeleteTarget(null)}
+            >
+              انصراف
+            </button>
+          </div>
+        </Modal>
       )}
     </div>
   );
