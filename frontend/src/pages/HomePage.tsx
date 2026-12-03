@@ -7,6 +7,41 @@ import {
 } from '../api.ts';
 import type { AccreditationReport, DashboardStats, Equipment } from '../types.ts';
 import EquipmentCard from '../components/EquipmentCard.tsx';
+import Icon from '../components/icons.tsx';
+import hospitalBanner from '../assets/hospital-banner.webp';
+
+const ABOUT_FEATURES = [
+  {
+    icon: 'monitor' as const,
+    title: 'پرونده کامل تجهیز',
+    text: 'مشخصات، وضعیت، تاریخچه و اسناد هر دستگاه در یک صفحه',
+  },
+  {
+    icon: 'calendarCheck' as const,
+    title: 'سرویس دوره‌ای',
+    text: 'برنامه‌های نگهداشت پیشگیرانه و تقویم سررسیدها',
+  },
+  {
+    icon: 'filePlus' as const,
+    title: 'درخواست تعمیر',
+    text: 'ثبت خرابی با کاتالوگ ساخت‌یافته علت و شدت',
+  },
+  {
+    icon: 'wrench' as const,
+    title: 'دستور کار',
+    text: 'پیگیری تعمیر از ثبت تا تحویل و بستن کار',
+  },
+  {
+    icon: 'chart' as const,
+    title: 'گزارش اعتباربخشی',
+    text: 'گزارش آماده بازرسی، با خروجی اکسل',
+  },
+  {
+    icon: 'users' as const,
+    title: 'کاربران و نقش‌ها',
+    text: 'دسترسی هر نقش، از مدیر سیستم تا درخواست‌کننده',
+  },
+];
 import { BarChart, DonutChart, RingGauge } from '../components/Charts.tsx';
 import {
   EQUIPMENT_STATUS_LABELS,
@@ -162,6 +197,11 @@ export default function HomePage({ onOpenEquipment }: HomePageProps) {
   return (
     <div>
       <section className="hero">
+        <img
+          className="hero-banner"
+          src={hospitalBanner}
+          alt="تجهیزات بیمارستانی — تخت، مانیتور علائم حیاتی و سی‌تی‌اسکن"
+        />
         <h1>نگهدار سلامت</h1>
         <p>سامانه نگهداری و تعمیرات تجهیزات بیمارستانی — پرونده کامل هر تجهیز، با یک جست‌وجو</p>
         <form className="search-form" onSubmit={handleSubmit} role="search">
@@ -280,6 +320,42 @@ export default function HomePage({ onOpenEquipment }: HomePageProps) {
           </div>
         </>
       )}
+
+      <section className="about-section" aria-label="درباره برنامه">
+        <h2>درباره نگهدار سلامت</h2>
+        <p>
+          نگهدار سلامت سامانه نگهداری و تعمیرات تجهیزات بیمارستانی است.
+          پرونده کامل هر تجهیز — مشخصات، وضعیت، سرویس‌های دوره‌ای، تعمیرات،
+          کالیبراسیون و قراردادها — با یک جست‌وجو در دسترس است؛ تا تجهیزات
+          حیاتی بیمارستان همیشه آماده‌به‌کار بمانند.
+        </p>
+        <div className="about-features">
+          {ABOUT_FEATURES.map((f) => (
+            <div key={f.title} className="about-feature">
+              <Icon name={f.icon} className="about-feature-icon" />
+              <strong>{f.title}</strong>
+              <span>{f.text}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <footer className="contact-section" aria-label="ارتباط با ما">
+        <h2>ارتباط با ما</h2>
+        <p>
+          برای خرید، پشتیبانی و درخواست نمایش (دمو) با ما در ارتباط باشید.
+        </p>
+        <ul className="contact-list">
+          <li>
+            <span>تلفن</span>
+            <span className="contact-value">به‌زودی</span>
+          </li>
+          <li>
+            <span>ایمیل</span>
+            <span className="contact-value">به‌زودی</span>
+          </li>
+        </ul>
+      </footer>
     </div>
   );
 }
