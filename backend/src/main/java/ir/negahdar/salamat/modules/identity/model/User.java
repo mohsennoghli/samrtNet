@@ -28,7 +28,11 @@ public class User {
     @Column(nullable = false, unique = true, length = 20)
     private String mobile;
 
-    @ManyToOne(fetch = FetchType.LAZY)
+    // نقش با EAGER خوانده می‌شود: فیلتر JWT کاربر را بدون تراکنش می‌خواند و
+    // بلافاصله مجوزهای نقش را لازم دارد؛ با LAZY نشست بسته شده و
+    // LazyInitializationException می‌داد و همه درخواست‌های بعد از ورود 500 می‌شدند.
+    // جدول نقش فقط ۵ سطر دارد، پس هزینه EAGER ناچیز است.
+    @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "role_id", nullable = false)
     private Role role;
 
