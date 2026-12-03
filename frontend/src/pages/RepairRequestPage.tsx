@@ -9,6 +9,7 @@ import {
 } from '../api.ts';
 import type { Equipment, FailureSystem, RepairRequest } from '../types.ts';
 import { REQUEST_STATUS_LABELS, SEVERITY_LABELS, showDate } from '../labels.ts';
+import ComboBox from '../components/ComboBox.tsx';
 
 interface RepairRequestPageProps {
   currentUserId: number;
@@ -136,61 +137,67 @@ export default function RepairRequestPage({ currentUserId, currentUserName }: Re
         <form onSubmit={handleSubmit} className="form form-grid">
           <label className="field">
             <span>تجهیز *</span>
-            <select value={equipmentId} onChange={(e) => setEquipmentId(e.target.value)} required>
-              <option value="">— انتخاب تجهیز —</option>
-              {equipment.map((e) => (
-                <option key={e.id} value={e.id}>
-                  {e.name} ({e.code})
-                </option>
-              ))}
-            </select>
+            <ComboBox
+              value={equipmentId}
+              onChange={setEquipmentId}
+              options={equipment.map((e) => ({
+                value: String(e.id),
+                label: `${e.name} (${e.code})`,
+              }))}
+              placeholder="— انتخاب تجهیز —"
+              ariaLabel="تجهیز"
+            />
           </label>
           <label className="field">
             <span>سیستم خرابی</span>
-            <select value={systemId} onChange={(e) => handleSystemChange(e.target.value)}>
-              <option value="">— انتخاب سیستم —</option>
-              {systems.map((s) => (
-                <option key={s.id} value={s.id}>
-                  {s.name} ({s.code})
-                </option>
-              ))}
-            </select>
+            <ComboBox
+              value={systemId}
+              onChange={handleSystemChange}
+              options={systems.map((s) => ({
+                value: String(s.id),
+                label: `${s.name} (${s.code})`,
+              }))}
+              placeholder="— انتخاب سیستم —"
+              ariaLabel="سیستم خرابی"
+            />
           </label>
           <label className="field">
             <span>حالت خرابی</span>
-            <select
+            <ComboBox
               value={modeId}
-              onChange={(e) => handleModeChange(e.target.value)}
+              onChange={handleModeChange}
+              options={(selectedSystem?.modes ?? []).map((m) => ({
+                value: String(m.id),
+                label: `${m.name} (${m.code})`,
+              }))}
+              placeholder="— انتخاب حالت —"
               disabled={!selectedSystem}
-            >
-              <option value="">— انتخاب حالت —</option>
-              {selectedSystem?.modes.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name} ({m.code})
-                </option>
-              ))}
-            </select>
+              ariaLabel="حالت خرابی"
+            />
           </label>
           <label className="field">
             <span>علت خرابی</span>
-            <select value={causeId} onChange={(e) => setCauseId(e.target.value)} disabled={!selectedMode}>
-              <option value="">— انتخاب علت —</option>
-              {selectedMode?.causes.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            <ComboBox
+              value={causeId}
+              onChange={setCauseId}
+              options={(selectedMode?.causes ?? []).map((c) => ({
+                value: String(c.id),
+                label: c.name,
+              }))}
+              placeholder="— انتخاب علت —"
+              disabled={!selectedMode}
+              ariaLabel="علت خرابی"
+            />
           </label>
           <label className="field">
             <span>شدت خرابی</span>
-            <select value={severity} onChange={(e) => setSeverity(e.target.value)}>
-              {SEVERITIES.map((s) => (
-                <option key={s.key} value={s.key}>
-                  {s.label}
-                </option>
-              ))}
-            </select>
+            <ComboBox
+              value={severity}
+              onChange={setSeverity}
+              options={SEVERITIES.map((s) => ({ value: s.key, label: s.label }))}
+              allowClear={false}
+              ariaLabel="شدت خرابی"
+            />
           </label>
           <label className="field form-span">
             <span>شرح خرابی</span>

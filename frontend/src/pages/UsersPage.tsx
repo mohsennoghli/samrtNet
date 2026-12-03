@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import { createUser, listRoles, listUsers, setUserActive } from '../api.ts';
 import type { RoleItem, UserItem } from '../types.ts';
+import ComboBox from '../components/ComboBox.tsx';
 
 export default function UsersPage() {
   const [users, setUsers] = useState<UserItem[]>([]);
@@ -102,13 +103,13 @@ export default function UsersPage() {
           </label>
           <label className="field">
             <span>نقش</span>
-            <select value={roleId} onChange={(e) => setRoleId(e.target.value)} required>
-              {roles.map((role) => (
-                <option key={role.id} value={role.id}>
-                  {role.name}
-                </option>
-              ))}
-            </select>
+            <ComboBox
+              value={roleId}
+              onChange={setRoleId}
+              options={roles.map((role) => ({ value: String(role.id), label: role.name }))}
+              allowClear={false}
+              ariaLabel="نقش"
+            />
           </label>
           <label className="field">
             <span>رمز عبور (حداقل ۶ کاراکتر)</span>
