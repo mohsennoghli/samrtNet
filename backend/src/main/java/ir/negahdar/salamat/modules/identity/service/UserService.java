@@ -12,6 +12,8 @@ public interface UserService {
     List<UserDtos.Response> listAll();
     List<UserDtos.RoleDto> listRoles();
     UserDtos.Response create(UserDtos.Create dto);
+    /** تغییر رمز عبور کاربر؛ رمز قدیمی باید درست باشد و رمز جدید حداقل ۶ کاراکتر. */
+    UserDtos.Response changePassword(Long userId, String oldPassword, String newPassword);
     /** فعال/غیرفعال کردن کاربر (حذف فیزیکی نداریم). */
     UserDtos.Response setActive(Long id, boolean active);
     UserDtos.Response toResponse(User user);

@@ -188,6 +188,22 @@ export interface UserItem {
   active: boolean;
 }
 
+// گزارش اعتباربخشی — پاسخ GET /api/reports/accreditation
+// نگاشت‌ها string->number هستند؛ کلیدها همان مقادیری‌اند که بک‌اند می‌فرستد.
+export interface AccreditationReport {
+  equipmentTotal: number;
+  equipmentByStatus: Record<string, number>;
+  riskClassCounts: Record<string, number>;
+  aemDecisionCounts: Record<string, number>;
+  calibrationResults: Record<string, number>;
+  pmTotal: number;
+  pmOverdue: number;
+  pmDueIn30Days: number;
+  openRecalls: number;
+  contractsExpiringIn90Days: number;
+  openWorkOrdersByStatus: Record<string, number>;
+}
+
 export interface CreateUserData {
   fullName: string;
   mobile: string;

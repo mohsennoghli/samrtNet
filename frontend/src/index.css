@@ -843,6 +843,149 @@ tr.row-alert:hover td {
   background: rgba(255, 255, 255, 0.12);
 }
 
+/* ---- فرم باریک و دکمه‌های کنار هم ---- */
+
+.form-narrow {
+  max-width: 480px;
+}
+
+.form-actions {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+}
+
+/* ---- تقویم نت ---- */
+
+.calendar-summary {
+  color: var(--muted);
+  margin: 0 0 1rem;
+}
+
+.calendar-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin-bottom: 1rem;
+}
+
+.calendar-title {
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--header-bg);
+  min-width: 160px;
+  text-align: center;
+}
+
+.calendar {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+}
+
+.calendar-weekdays,
+.calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+}
+
+.calendar-weekday {
+  background: var(--bg);
+  color: var(--header-bg);
+  font-weight: 700;
+  font-size: 0.9rem;
+  text-align: center;
+  padding: 0.6rem 0.25rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.calendar-cell {
+  min-height: 110px;
+  padding: 0.4rem;
+  border-bottom: 1px solid var(--border);
+  border-inline-start: 1px solid var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  overflow: hidden;
+}
+
+.calendar-cell-blank {
+  background: var(--bg);
+}
+
+.calendar-cell-today {
+  background: #eef7f5;
+}
+
+.calendar-cell-today .calendar-day-number {
+  background: var(--primary);
+  color: #fff;
+}
+
+.calendar-day-number {
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: var(--header-bg);
+  width: 1.7rem;
+  height: 1.7rem;
+  line-height: 1.7rem;
+  text-align: center;
+  border-radius: 50%;
+}
+
+.calendar-plan {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0;
+  width: 100%;
+  text-align: right;
+  background: #dcfce7;
+  border: 1px solid #86efac;
+  border-radius: 8px;
+  padding: 0.25rem 0.5rem;
+  font-size: 0.8rem;
+  line-height: 1.5;
+  color: #166534;
+}
+
+.calendar-plan:hover {
+  background: #bbf7d0;
+}
+
+.calendar-plan-overdue {
+  background: #fee2e2;
+  border-color: #fca5a5;
+  color: #991b1b;
+}
+
+.calendar-plan-overdue:hover {
+  background: #fecaca;
+}
+
+.calendar-plan-badge {
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.calendar-plan-name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.calendar-plan-code {
+  direction: ltr;
+  font-size: 0.75rem;
+  opacity: 0.8;
+}
+
 /* ---- پرداخت نهایی ظاهری ---- */
 
 .equipment-card {

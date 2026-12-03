@@ -2,6 +2,7 @@ package ir.negahdar.salamat.modules.unplanned.model;
 
 import ir.negahdar.salamat.modules.equipment.model.Equipment;
 import ir.negahdar.salamat.modules.identity.model.User;
+import ir.negahdar.salamat.modules.planned.model.PmPlan;
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -41,6 +42,11 @@ public class WorkOrder {
     @OneToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "request_id", unique = true)
     private RepairRequest request;
+
+    /** برنامه PM که این دستور کار از آن ساخته شده است؛ برای دستور کارهای تعمیری خالی است. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "pm_plan_id")
+    private PmPlan pmPlan;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
@@ -93,6 +99,8 @@ public class WorkOrder {
     public void setEquipment(Equipment equipment) { this.equipment = equipment; }
     public RepairRequest getRequest() { return request; }
     public void setRequest(RepairRequest request) { this.request = request; }
+    public PmPlan getPmPlan() { return pmPlan; }
+    public void setPmPlan(PmPlan pmPlan) { this.pmPlan = pmPlan; }
     public WorkOrderType getType() { return type; }
     public void setType(WorkOrderType type) { this.type = type; }
     public User getAssignedTo() { return assignedTo; }

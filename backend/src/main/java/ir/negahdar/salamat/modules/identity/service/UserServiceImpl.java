@@ -76,6 +76,22 @@ public class UserServiceImpl implements UserService {
 
     @Override
     @Transactional
+    public UserDtos.Response changePassword(Long userId, String oldPassword, String newPassword) {
+        User user = findOrThrow(userId);
+        if (!PasswordHasher.matches(oldPassword, user.getPasswordSalt(), user.getPasswordHash())) {
+            throw new IllegalArgumentException("رمز عبور فعلی نادرست است");
+        }
+        if (newPassword == null || newPassword.length() < 6) {
+            throw new IllegalArgumentException("رمز عبور جدید حداقل ۶ کاراکتر باشد");
+        }
+        String salt = PasswordHasher.generateSalt();
+        user.setPasswordSalt(salt);
+        user.setPasswordHash(PasswordHasher.hash(newPassword, salt));
+        return toResponse(userRepository.save(user));
+    }
+
+    @Override
+    @Transactional
     public UserDtos.Response setActive(Long id, boolean active) {
         User user = findOrThrow(id);
         user.setActive(active);

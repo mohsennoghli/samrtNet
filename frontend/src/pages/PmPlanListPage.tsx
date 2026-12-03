@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { listPmPlans } from '../api.ts';
+import { generateDueWorkOrders, listPmPlans } from '../api.ts';
 import type { PmPlanItem } from '../types.ts';
 import { PM_INTERVAL_LABELS, daysUntil, isOverdue, showDate } from '../labels.ts';
 
@@ -12,6 +12,27 @@ export default function PmPlanListPage({ onOpenEquipment }: PmPlanListPageProps)
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [onlyOverdue, setOnlyOverdue] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [generateMessage, setGenerateMessage] = useState<string | null>(null);
+
+  async function handleGenerateDue() {
+    setGenerating(true);
+    setGenerateMessage(null);
+    setError(null);
+    try {
+      const { created } = await generateDueWorkOrders();
+      setGenerateMessage(
+        created > 0
+          ? `${created} دستور کار ایجاد شد.`
+          : 'دستور کار سررسید جدیدی برای تولید نبود.',
+      );
+      load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'خطایی در تولید دستور کار رخ داد.');
+    } finally {
+      setGenerating(false);
+    }
+  }
 
   function load() {
     setLoading(true);
@@ -54,7 +75,17 @@ export default function PmPlanListPage({ onOpenEquipment }: PmPlanListPageProps)
         >
           فقط سررسید گذشته ({overdueCount})
         </button>
+        <button
+          type="button"
+          className="btn btn-gold btn-small"
+          onClick={() => void handleGenerateDue()}
+          disabled={generating || loading}
+        >
+          {generating ? 'در حال تولید…' : 'تولید دستور کار سررسید'}
+        </button>
       </div>
+
+      {generateMessage && <p className="form-success">{generateMessage}</p>}
 
       {loading && <p className="loading">در حال دریافت برنامه‌های PM…</p>}
 

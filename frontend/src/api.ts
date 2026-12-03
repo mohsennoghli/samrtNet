@@ -4,6 +4,7 @@
 // داخل داکر، فرانت‌اند از مسیر /api (پراکسی nginx) استفاده می‌کند.
 
 import type {
+  AccreditationReport,
   AuthUser,
   CreateUserData,
   DashboardStats,
@@ -21,12 +22,56 @@ import type {
 const API_BASE: string =
   import.meta.env.VITE_API_URL ?? 'http://localhost:8080';
 
+// توکن JWT در sessionStorage نگه داشته می‌شود (جدا از AuthUser) و با بستن
+// تب/مرورگر پاک می‌شود. کلید کاربر ('negahdar-user') در App.tsx است.
+export const TOKEN_KEY = 'negahdar-token';
+const USER_KEY = 'negahdar-user';
+
+function getStoredToken(): string | null {
+  try {
+    return sessionStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function clearStoredToken(): void {
+  try {
+    sessionStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // ذخیره‌سازی در دسترس نیست؛ نادیده می‌گیریم.
+  }
+}
+
+// 401 یعنی توکن منقضی/نامعتبر شده است: نشست را پاک و به صفحه ورود برمی‌گردیم.
+// فقط وقتی توکنی ذخیره شده بود ریلود می‌کنیم تا خطای 401 ورودِ ناموفق
+// (بدون توکن) همچنان به‌صورت پیام خطا در فرم ورود نمایش داده شود.
+function handleUnauthorized(): void {
+  const hadToken = getStoredToken() !== null;
+  clearStoredToken();
+  try {
+    sessionStorage.removeItem(USER_KEY);
+  } catch {
+    // نادیده می‌گیریم.
+  }
+  if (hadToken) window.location.reload();
+}
+
 // خطای HTTP با پیام خوانا؛ پیام خطای سرور (در صورت وجود) به کاربر نمایش داده می‌شود.
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const token = getStoredToken();
   const response = await fetch(`${API_BASE}${path}`, {
-    headers: { 'Content-Type': 'application/json', ...(options?.headers ?? {}) },
+    headers: {
+      'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options?.headers ?? {}),
+    },
     ...options,
   });
+
+  if (response.status === 401) {
+    handleUnauthorized();
+  }
 
   if (!response.ok) {
     let message = `خطای سرور (${response.status})`;
@@ -129,8 +174,21 @@ export function listFailureCatalog(): Promise<FailureSystem[]> {
 
 // ---- برنامه‌های سرویس دوره‌ای (PM) ----
 
-export function listPmPlans(): Promise<PmPlanItem[]> {
-  return request<PmPlanItem[]>('/api/pm-plans');
+// برنامه‌های سرویس دوره‌ای (PM) — با from/to (YYYY-MM-DD) فقط برنامه‌هایی
+// که nextDueDate آن‌ها در بازه است برمی‌گردند؛ بدون پارامتر همه برنامه‌ها.
+export function listPmPlans(from?: string, to?: string): Promise<PmPlanItem[]> {
+  const params = new URLSearchParams();
+  if (from) params.set('from', from);
+  if (to) params.set('to', to);
+  const query = params.toString();
+  return request<PmPlanItem[]>(`/api/pm-plans${query ? `?${query}` : ''}`);
+}
+
+// تولید دستور کار برای برنامه‌های PM سررسیدشده؛ created تعداد ساخته‌شده‌هاست.
+export function generateDueWorkOrders(): Promise<{ created: number }> {
+  return request<{ created: number }>('/api/pm-plans/generate-due-work-orders', {
+    method: 'POST',
+  });
 }
 
 // ---- داشبورد ----
@@ -139,12 +197,79 @@ export function getDashboardStats(): Promise<DashboardStats> {
   return request<DashboardStats>('/api/dashboard/stats');
 }
 
+// ---- گزارش اعتباربخشی ----
+
+export function getAccreditationReport(): Promise<AccreditationReport> {
+  return request<AccreditationReport>('/api/reports/accreditation');
+}
+
+// دانلود CSV گزارش اعتباربخشی؛ توکن باید در هدر برود، پس window.open
+// (بدون هدر) استفاده نمی‌شود.
+export async function downloadAccreditationCsv(): Promise<void> {
+  const token = getStoredToken();
+  const response = await fetch(`${API_BASE}/api/reports/accreditation.csv`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  });
+
+  if (response.status === 401) {
+    handleUnauthorized();
+  }
+
+  if (!response.ok) {
+    let message = `خطای سرور (${response.status})`;
+    try {
+      const body = (await response.json()) as { message?: string; error?: string };
+      if (body.message) message = body.message;
+      else if (body.error) message = body.error;
+    } catch {
+      // بدنه پاسخ JSON نیست؛ همان پیام پیش‌فرض می‌ماند.
+    }
+    throw new Error(message);
+  }
+
+  const blob = await response.blob();
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'accreditation-report.csv';
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}
+
 // ---- ورود و مدیریت کاربران ----
 
-export function login(mobile: string, password: string): Promise<AuthUser> {
-  return request<AuthUser>('/api/auth/login', {
+// پاسخ ورود شامل توکن JWT است؛ توکن جدا از AuthUser در sessionStorage
+// ذخیره می‌شود و AuthUser بدون تغییر شکل برمی‌گردد.
+interface LoginResponse extends AuthUser {
+  token: string;
+}
+
+export async function login(mobile: string, password: string): Promise<AuthUser> {
+  const data = await request<LoginResponse>('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify({ mobile, password }),
+  });
+  const { token, ...user } = data;
+  if (token) {
+    try {
+      sessionStorage.setItem(TOKEN_KEY, token);
+    } catch {
+      // ذخیره‌سازی در دسترس نیست؛ ادامه می‌دهیم.
+    }
+  }
+  return user;
+}
+
+// تغییر رمز عبور کاربر جاری؛ newPassword باید حداقل ۶ کاراکتر باشد.
+export function changePassword(
+  oldPassword: string,
+  newPassword: string,
+): Promise<AuthUser> {
+  return request<AuthUser>('/api/auth/change-password', {
+    method: 'PATCH',
+    body: JSON.stringify({ oldPassword, newPassword }),
   });
 }
 

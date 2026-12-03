@@ -8,6 +8,10 @@ import WorkOrderListPage from './pages/WorkOrderListPage.tsx';
 import FailureCatalogPage from './pages/FailureCatalogPage.tsx';
 import LoginPage from './pages/LoginPage.tsx';
 import UsersPage from './pages/UsersPage.tsx';
+import ChangePasswordPage from './pages/ChangePasswordPage.tsx';
+import PmCalendarPage from './pages/PmCalendarPage.tsx';
+import ReportsPage from './pages/ReportsPage.tsx';
+import { clearStoredToken } from './api.ts';
 import type { AuthUser } from './types.ts';
 
 // مسیریابی ساده بدون کتابخانه: صفحه جاری در state نگه داشته می‌شود.
@@ -19,7 +23,10 @@ type Route =
   | { name: 'repair' }
   | { name: 'workorders' }
   | { name: 'catalog' }
-  | { name: 'users' };
+  | { name: 'users' }
+  | { name: 'calendar' }
+  | { name: 'reports' }
+  | { name: 'password' };
 
 const SESSION_KEY = 'negahdar-user';
 
@@ -51,6 +58,7 @@ export default function App() {
   }
 
   function handleLogout() {
+    clearStoredToken();
     setUser(null);
     setRoute({ name: 'home' });
   }
@@ -64,9 +72,11 @@ export default function App() {
     { route: 'home', label: 'خانه' },
     { route: 'list', label: 'تجهیزات' },
     { route: 'pm', label: 'سرویس دوره‌ای' },
+    { route: 'calendar', label: 'تقویم نت' },
     { route: 'repair', label: 'درخواست تعمیر' },
     { route: 'workorders', label: 'دستور کار' },
     { route: 'catalog', label: 'کاتالوگ خرابی' },
+    { route: 'reports', label: 'گزارش‌ها' },
     { route: 'users', label: 'کاربران' },
   ];
 
@@ -97,6 +107,13 @@ export default function App() {
               {user.fullName}
               {user.roleName ? ` — ${user.roleName}` : ''}
             </span>
+            <button
+              type="button"
+              className="logout-btn"
+              onClick={() => setRoute({ name: 'password' })}
+            >
+              تغییر رمز
+            </button>
             <button type="button" className="logout-btn" onClick={handleLogout}>
               خروج
             </button>
@@ -114,6 +131,14 @@ export default function App() {
           />
         )}
         {route.name === 'pm' && <PmPlanListPage onOpenEquipment={openEquipment} />}
+        {route.name === 'calendar' && <PmCalendarPage onOpenEquipment={openEquipment} />}
+        {route.name === 'reports' && <ReportsPage />}
+        {route.name === 'password' && (
+          <ChangePasswordPage
+            onDone={() => setRoute({ name: 'home' })}
+            onCancel={() => setRoute({ name: 'home' })}
+          />
+        )}
         {route.name === 'repair' && (
           <RepairRequestPage currentUserId={user.id} currentUserName={user.fullName} />
         )}

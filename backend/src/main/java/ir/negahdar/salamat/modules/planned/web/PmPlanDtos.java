@@ -15,4 +15,7 @@ public final class PmPlanDtos {
             LocalDate nextDueDate, Integer nextDueMeter, boolean active
     ) {
     }
+
+    public record GenerateResult(int created) {
+    }
 }
