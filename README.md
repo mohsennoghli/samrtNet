@@ -5,7 +5,7 @@
 ## پیش‌نیازها
 
 - Docker و Docker Compose (برای اجرای کامل با یک دستور)
-- Java 25 (برای اجرای جداگانه بک‌اند)
+- Java 22 (برای اجرای جداگانه بک‌اند)
 - Node 20 (برای اجرای جداگانه فرانت‌اند)
 
 ## شروع سریع با Docker
@@ -90,7 +90,7 @@ negahdar-salamat-skeleton/
 ├── docker-compose.yml      # postgres + backend + frontend
 ├── .env.example            # متغیرهای محیطی نمونه
 ├── README.md
-├── backend/                # Spring Boot (Java 25) + PostgreSQL
+├── backend/                # Spring Boot (Java 22) + PostgreSQL
 │   └── Dockerfile
 └── frontend/               # React 19 + TypeScript + Vite 6
     ├── Dockerfile

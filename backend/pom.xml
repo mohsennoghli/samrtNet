@@ -19,7 +19,7 @@
     <description>نگهدار سلامت — سامانه نگهداشت تجهیزات بیمارستانی (Milestone 1: Backend)</description>
 
     <properties>
-        <java.version>25</java.version>
+        <java.version>22</java.version>
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
     </properties>
 
