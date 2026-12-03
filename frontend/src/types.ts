@@ -44,6 +44,9 @@ export interface WorkOrder {
   laborHours?: number;
   openedAt: string;
   closedAt?: string;
+  completedAt?: string;
+  delayReason?: string;
+  completionNotes?: string;
 }
 
 export interface Calibration {

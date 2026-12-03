@@ -95,6 +95,8 @@ public class ReportServiceImpl implements ReportService {
     public String getAccreditationCsv() {
         ReportDtos.AccreditationPack pack = getAccreditationPack();
         StringBuilder sb = new StringBuilder();
+        // BOM برای UTF-8: بدون آن، اکسل ویندوز فایل را ANSI می‌خواند و فارسی «؟» می‌شود.
+        sb.append('\uFEFF');
         sb.append("بخش,کلید,مقدار\n");
         row(sb, "کلی", "تجهیزات (کل)", pack.equipmentTotal());
         row(sb, "کلی", "برنامه‌های PM فعال", pack.pmTotal());

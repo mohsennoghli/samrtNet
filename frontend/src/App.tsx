@@ -5,6 +5,7 @@ import EquipmentListPage from './pages/EquipmentListPage.tsx';
 import EquipmentDetailPage from './pages/EquipmentDetailPage.tsx';
 import PmPlanListPage from './pages/PmPlanListPage.tsx';
 import RepairRequestPage from './pages/RepairRequestPage.tsx';
+import WorkOrderDetailPage from './pages/WorkOrderDetailPage.tsx';
 import WorkOrderListPage from './pages/WorkOrderListPage.tsx';
 import FailureCatalogPage from './pages/FailureCatalogPage.tsx';
 import LoginPage from './pages/LoginPage.tsx';
@@ -24,6 +25,7 @@ type Route =
   | { name: 'pm' }
   | { name: 'repair' }
   | { name: 'workorders' }
+  | { name: 'workorder'; workOrderId: number }
   | { name: 'catalog' }
   | { name: 'users' }
   | { name: 'calendar' }
@@ -282,7 +284,18 @@ export default function App() {
           {route.name === 'repair' && (
             <RepairRequestPage currentUserId={user.id} currentUserName={user.fullName} />
           )}
-          {route.name === 'workorders' && <WorkOrderListPage />}
+          {route.name === 'workorders' && (
+            <WorkOrderListPage
+              onOpenWorkOrder={(id) => setRoute({ name: 'workorder', workOrderId: id })}
+            />
+          )}
+          {route.name === 'workorder' && (
+            <WorkOrderDetailPage
+              workOrderId={route.workOrderId}
+              onBack={() => setRoute({ name: 'workorders' })}
+              onOpenEquipment={openEquipment}
+            />
+          )}
           {route.name === 'catalog' && <FailureCatalogPage />}
           {route.name === 'users' && <UsersPage />}
         </main>

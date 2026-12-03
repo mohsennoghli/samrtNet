@@ -160,6 +160,25 @@ export function listWorkOrders(): Promise<WorkOrder[]> {
   return request<WorkOrder[]>('/api/work-orders');
 }
 
+export function getWorkOrder(id: number): Promise<WorkOrder> {
+  return request<WorkOrder>(`/api/work-orders/${id}`);
+}
+
+export interface CompleteWorkOrderData {
+  laborHours: number;
+  completedAt: string;
+  delayReason?: string;
+  completionNotes?: string;
+}
+
+// ثبت نتیجه کار: ساعت کارکرد، تاریخ انجام، علت تأخیر و شرح نتیجه؛ وضعیت به «انجام شده» می‌رود.
+export function completeWorkOrder(id: number, data: CompleteWorkOrderData): Promise<WorkOrder> {
+  return request<WorkOrder>(`/api/work-orders/${id}/complete`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
 export function updateWorkOrderStatus(id: number, status: string): Promise<WorkOrder> {
   return request<WorkOrder>(`/api/work-orders/${id}/status`, {
     method: 'PATCH',

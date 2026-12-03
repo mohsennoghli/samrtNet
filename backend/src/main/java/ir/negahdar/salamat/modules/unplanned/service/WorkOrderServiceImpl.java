@@ -90,6 +90,22 @@ public class WorkOrderServiceImpl implements WorkOrderService {
     }
 
     @Override
+    public WorkOrderDtos.Response complete(Long id, WorkOrderDtos.Complete dto) {
+        WorkOrder workOrder = findOrThrow(id);
+        WorkOrderStatus current = workOrder.getStatus();
+        if (!ALLOWED_TRANSITIONS.getOrDefault(current, Set.of()).contains(WorkOrderStatus.DONE)) {
+            throw new IllegalStateException(
+                    "ثبت نتیجه از وضعیت «" + current + "» مجاز نیست؛ اول دستور کار را به «در حال انجام» ببرید");
+        }
+        workOrder.setLaborHours(dto.laborHours());
+        workOrder.setCompletedAt(dto.completedAt());
+        workOrder.setDelayReason(dto.delayReason() == null ? null : dto.delayReason().trim());
+        workOrder.setCompletionNotes(dto.completionNotes() == null ? null : dto.completionNotes().trim());
+        workOrder.setStatus(WorkOrderStatus.DONE);
+        return toResponse(workOrderRepository.save(workOrder));
+    }
+
+    @Override
     @Transactional(readOnly = true)
     public boolean existsByEquipmentId(Long equipmentId) {
         return workOrderRepository.existsByEquipmentId(equipmentId);
@@ -115,7 +131,8 @@ public class WorkOrderServiceImpl implements WorkOrderService {
                 w.getFailureCause() == null ? null : w.getFailureCause().getId(),
                 w.getPriority().name(), w.getStatus().name(),
                 w.getDowntimeHours(), w.getLaborHours(),
-                w.getOpenedAt(), w.getClosedAt()
+                w.getOpenedAt(), w.getClosedAt(),
+                w.getCompletedAt(), w.getDelayReason(), w.getCompletionNotes()
         );
     }
 }

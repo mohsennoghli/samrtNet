@@ -88,6 +88,18 @@ public class WorkOrder {
     @Column(name = "closed_at")
     private LocalDateTime closedAt;
 
+    /** تاریخ انجام کار (ثبت نتیجه)؛ با بسته‌شدن (closedAt) فرق دارد. */
+    @Column(name = "completed_at")
+    private LocalDateTime completedAt;
+
+    /** علت تأخیر در انجام کار (در صورت تأخیر). */
+    @Column(name = "delay_reason", length = 500)
+    private String delayReason;
+
+    /** شرح نتیجه کار. */
+    @Column(name = "completion_notes", columnDefinition = "TEXT")
+    private String completionNotes;
+
     @OneToMany(mappedBy = "workOrder", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.LAZY)
     private List<WorkOrderChecklistItem> checklistItems = new ArrayList<>();
 
@@ -123,5 +135,11 @@ public class WorkOrder {
     public void setOpenedAt(LocalDateTime openedAt) { this.openedAt = openedAt; }
     public LocalDateTime getClosedAt() { return closedAt; }
     public void setClosedAt(LocalDateTime closedAt) { this.closedAt = closedAt; }
+    public LocalDateTime getCompletedAt() { return completedAt; }
+    public void setCompletedAt(LocalDateTime completedAt) { this.completedAt = completedAt; }
+    public String getDelayReason() { return delayReason; }
+    public void setDelayReason(String delayReason) { this.delayReason = delayReason; }
+    public String getCompletionNotes() { return completionNotes; }
+    public void setCompletionNotes(String completionNotes) { this.completionNotes = completionNotes; }
     public List<WorkOrderChecklistItem> getChecklistItems() { return checklistItems; }
 }

@@ -144,7 +144,8 @@ public class RepairRequestServiceImpl implements RepairRequestService {
                 workOrder.getFailureCause() == null ? null : workOrder.getFailureCause().getId(),
                 workOrder.getPriority().name(), workOrder.getStatus().name(),
                 workOrder.getDowntimeHours(), workOrder.getLaborHours(),
-                workOrder.getOpenedAt(), workOrder.getClosedAt());
+                workOrder.getOpenedAt(), workOrder.getClosedAt(),
+                null, null, null);
     }
 
     /** رد درخواست با دلیل؛ دلیل در rejection_reason ذخیره می‌شود. */

@@ -2355,3 +2355,8 @@ textarea {
 .row-actions {
   flex-wrap: nowrap;
 }
+
+/* ردیف قابل کلیک در جدول دستورهای کار */
+.row-clickable {
+  cursor: pointer;
+}

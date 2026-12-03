@@ -11,7 +11,11 @@ import {
 
 type StatusFilter = 'ALL' | string;
 
-export default function WorkOrderListPage() {
+export default function WorkOrderListPage({
+  onOpenWorkOrder,
+}: {
+  onOpenWorkOrder: (id: number) => void;
+}) {
   const [orders, setOrders] = useState<WorkOrder[]>([]);
   const [filter, setFilter] = useState<StatusFilter>('ALL');
   const [loading, setLoading] = useState(true);
@@ -36,6 +40,12 @@ export default function WorkOrderListPage() {
 
   async function handleStatusChange(order: WorkOrder, newStatus: string) {
     if (newStatus === order.status) return;
+    // «انجام شده» بدون ثبت نتیجه معنا ندارد؛ به صفحه جزئیات می‌رویم تا
+    // ساعت کارکرد، تاریخ انجام و علت تأخیر ثبت شود.
+    if (newStatus === 'DONE') {
+      onOpenWorkOrder(order.id);
+      return;
+    }
     setUpdatingId(order.id);
     setNotice(null);
     setError(null);
@@ -109,8 +119,23 @@ export default function WorkOrderListPage() {
             </thead>
             <tbody>
               {visible.map((order) => (
-                <tr key={order.id}>
-                  <td>{order.woNo}</td>
+                <tr
+                  key={order.id}
+                  className="row-clickable"
+                  onClick={() => onOpenWorkOrder(order.id)}
+                >
+                  <td>
+                    <button
+                      type="button"
+                      className="link-button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        onOpenWorkOrder(order.id);
+                      }}
+                    >
+                      {order.woNo}
+                    </button>
+                  </td>
                   <td>{order.equipmentName}</td>
                   <td>{WORK_ORDER_TYPE_LABELS[order.type] ?? order.type}</td>
                   <td>
@@ -141,7 +166,7 @@ export default function WorkOrderListPage() {
                   </td>
                   <td>{order.assignedToName ?? '—'}</td>
                   <td>{showDate(order.openedAt)}</td>
-                  <td>
+                  <td onClick={(e) => e.stopPropagation()}>
                     <select
                       className="status-select"
                       value={order.status}
