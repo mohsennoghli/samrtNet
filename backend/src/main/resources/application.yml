@@ -18,6 +18,9 @@ spring:
     enabled: true
     locations: classpath:db/migration
     baseline-on-migrate: true
+    # V1 تا V6 دستی اجرا شده‌اند (flyway_schema_history خالی است)؛
+    # Flyway در اولین اجرا دیتابیس را تا نسخه ۶ بیس‌لاین می‌کند و فقط V7 به بعد را اجرا می‌کند.
+    baseline-version: 6
 
 app:
   jwt:
