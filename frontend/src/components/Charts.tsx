@@ -133,7 +133,7 @@ export function RingGauge({
           cy="100"
           r={R}
           fill="none"
-          stroke="#e5e0d5"
+          stroke="#e6e8e9"
           strokeWidth="28"
         />
         <g transform="rotate(-90 100 100)">
@@ -142,7 +142,7 @@ export function RingGauge({
             cy="100"
             r={R}
             fill="none"
-            stroke="#0c7566"
+            stroke="#206bc4"
             strokeWidth="28"
             strokeDasharray={`${len} ${C - len}`}
           />

@@ -16,7 +16,11 @@ export type IconName =
   | 'wrench'
   | 'chevron'
   | 'menu'
-  | 'info';
+  | 'info'
+  | 'edit'
+  | 'key'
+  | 'power'
+  | 'trash';
 
 const PATHS: Record<IconName, ReactNode> = {
   home: (
@@ -127,6 +131,33 @@ const PATHS: Record<IconName, ReactNode> = {
       <circle cx="12" cy="12" r="9" />
       <path d="M12 11v5" />
       <path d="M12 8h.01" />
+    </>
+  ),
+  edit: (
+    <>
+      <path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z" />
+    </>
+  ),
+  key: (
+    <>
+      <circle cx="8" cy="15" r="4" />
+      <path d="M10.9 12.1 21 2" />
+      <path d="M15 8l3 3" />
+    </>
+  ),
+  power: (
+    <>
+      <path d="M7 6a7.5 7.5 0 1 0 10 0" />
+      <path d="M12 3v9" />
+    </>
+  ),
+  trash: (
+    <>
+      <path d="M4 7h16" />
+      <path d="M10 11v6" />
+      <path d="M14 11v6" />
+      <path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12" />
+      <path d="M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" />
     </>
   ),
 };

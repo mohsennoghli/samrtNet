@@ -11,7 +11,22 @@ import {
 } from '../api.ts';
 import type { RoleItem, UserItem } from '../types.ts';
 import ComboBox from '../components/ComboBox.tsx';
+import Icon from '../components/icons.tsx';
 import Modal from '../components/Modal.tsx';
+
+// رنگ آواتار از پالت Tabler، بر اساس شناسه کاربر
+const AVATAR_COLORS = ['#206bc4', '#2fb344', '#f59f00', '#d6336c', '#0ca678', '#4263eb', '#f76707'];
+
+function avatarColor(id: number): string {
+  return AVATAR_COLORS[Math.abs(id) % AVATAR_COLORS.length];
+}
+
+function initials(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/);
+  const first = parts[0]?.[0] ?? '';
+  const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? '') : '';
+  return `${first}${last}`;
+}
 
 export default function UsersPage() {
   const [users, setUsers] = useState<UserItem[]>([]);
@@ -267,8 +282,7 @@ export default function UsersPage() {
               <table>
                 <thead>
                   <tr>
-                    <th>نام و نام خانوادگی</th>
-                    <th>نام کاربری</th>
+                    <th>کاربر</th>
                     <th>موبایل</th>
                     <th>نقش</th>
                     <th>وضعیت</th>
@@ -278,8 +292,23 @@ export default function UsersPage() {
                 <tbody>
                   {users.map((user) => (
                     <tr key={user.id}>
-                      <td>{user.fullName}</td>
-                      <td dir="ltr">{user.username}</td>
+                      <td>
+                        <div className="user-cell">
+                          <span
+                            className="avatar"
+                            style={{ backgroundColor: avatarColor(user.id) }}
+                          >
+                            {initials(user.fullName)}
+                          </span>
+                          <span>
+                            <span className="user-cell-name">{user.fullName}</span>
+                            <br />
+                            <span className="user-cell-sub" dir="ltr">
+                              {user.username}
+                            </span>
+                          </span>
+                        </div>
+                      </td>
                       <td dir="ltr">{user.mobile}</td>
                       <td>{user.roleName ?? '—'}</td>
                       <td>
@@ -291,34 +320,42 @@ export default function UsersPage() {
                         <div className="row-actions">
                           <button
                             type="button"
-                            className="btn btn-small btn-outline"
+                            className="btn-icon"
+                            title="ویرایش"
+                            aria-label={`ویرایش ${user.fullName}`}
                             onClick={() => openEdit(user)}
                           >
-                            ویرایش
+                            <Icon name="edit" />
                           </button>
                           <button
                             type="button"
-                            className="btn btn-small btn-outline"
+                            className="btn-icon"
+                            title="تغییر رمز"
+                            aria-label={`تغییر رمز ${user.fullName}`}
                             onClick={() => openReset(user)}
                           >
-                            تغییر رمز
+                            <Icon name="key" />
                           </button>
                           <button
                             type="button"
-                            className="btn btn-small btn-outline"
+                            className="btn-icon"
+                            title={user.active ? 'غیرفعال کردن' : 'فعال کردن'}
+                            aria-label={`${user.active ? 'غیرفعال کردن' : 'فعال کردن'} ${user.fullName}`}
                             onClick={() => void toggleActive(user)}
                           >
-                            {user.active ? 'غیرفعال کردن' : 'فعال کردن'}
+                            <Icon name="power" />
                           </button>
                           <button
                             type="button"
-                            className="btn btn-small btn-danger-outline"
+                            className="btn-icon btn-icon-danger"
+                            title="حذف"
+                            aria-label={`حذف ${user.fullName}`}
                             onClick={() => {
                               setDeleteTarget(user);
                               setModalError(null);
                             }}
                           >
-                            حذف
+                            <Icon name="trash" />
                           </button>
                         </div>
                       </td>

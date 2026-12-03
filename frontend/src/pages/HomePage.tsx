@@ -26,33 +26,33 @@ const CALIBRATION_RESULT_LABELS: Record<string, string> = {
 };
 
 const EQUIPMENT_STATUS_COLORS: Record<string, string> = {
-  ACTIVE: '#0c7566',
-  IN_REPAIR: '#b45309',
-  STOPPED: '#b91c1c',
-  RESERVED: '#1d4ed8',
-  SCRAPPED: '#6b7280',
+  ACTIVE: '#2fb344',
+  IN_REPAIR: '#f59f00',
+  STOPPED: '#d63939',
+  RESERVED: '#206bc4',
+  SCRAPPED: '#6c7a91',
 };
 
 const WORK_ORDER_STATUS_COLORS: Record<string, string> = {
-  NEW: '#1b2a4a',
-  ASSIGNED: '#0c7566',
-  IN_PROGRESS: '#c9a227',
-  WAITING_PART: '#b45309',
-  WAITING_DECISION: '#6b7280',
+  NEW: '#1d273b',
+  ASSIGNED: '#206bc4',
+  IN_PROGRESS: '#f59f00',
+  WAITING_PART: '#f76707',
+  WAITING_DECISION: '#6c7a91',
 };
 
 const CALIBRATION_RESULT_COLORS: Record<string, string> = {
-  GREEN: '#0c7566',
-  YELLOW: '#c9a227',
-  RED: '#b91c1c',
+  GREEN: '#2fb344',
+  YELLOW: '#f59f00',
+  RED: '#d63939',
 };
 
 // رنگ برچسب اولویت؛ قرمز فقط برای فوری (هشدار)، بقیه فیروزه‌ای/کهربایی/خاکستری.
 const PRIORITY_COLORS: Record<string, string> = {
-  LOW: '#6b7280',
-  MEDIUM: '#0c7566',
-  HIGH: '#b45309',
-  URGENT: '#b91c1c',
+  LOW: '#6c7a91',
+  MEDIUM: '#206bc4',
+  HIGH: '#f76707',
+  URGENT: '#d63939',
 };
 
 interface HomePageProps {
@@ -514,8 +514,8 @@ export default function HomePage({ onOpenEquipment, onNavigate }: HomePageProps)
         <Modal title="انطباق سرویس دوره‌ای" onClose={() => setChartModal(null)}>
           <DetailRows
             data={[
-              { label: 'به‌موقع', value: report.pmTotal - report.pmOverdue, color: '#2e7d32' },
-              { label: 'سررسید گذشته', value: report.pmOverdue, color: '#c62828' },
+              { label: 'به‌موقع', value: report.pmTotal - report.pmOverdue, color: '#2fb344' },
+              { label: 'سررسید گذشته', value: report.pmOverdue, color: '#d63939' },
             ]}
             total={report.pmTotal}
           />

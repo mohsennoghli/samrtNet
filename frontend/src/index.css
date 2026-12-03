@@ -3,26 +3,27 @@
    پس‌زمینه گرم روشن. بدون کتابخانه UI؛ فقط CSS ساده. */
 
 :root {
-  --primary: #0c7566;
-  --primary-dark: #095c51;
-  --primary-gradient: linear-gradient(135deg, #0e8a78 0%, #0c7566 55%, #095c51 100%);
-  --header-bg: #1b2a4a;
-  --header-gradient: linear-gradient(135deg, #1b2a4a 0%, #24365e 60%, #2b4a6f 100%);
-  --gold: #c9a227;
-  --gold-gradient: linear-gradient(135deg, #d9b64a 0%, #c9a227 100%);
-  --bg: #faf7f0;
+  /* پالت Tabler: آبی #206bc4، پس‌زمینه خاکستری-آبی روشن، متن سرمه‌ای */
+  --primary: #206bc4;
+  --primary-dark: #1a569d;
+  --primary-gradient: linear-gradient(135deg, #2b7cd3 0%, #206bc4 60%, #1a569d 100%);
+  --header-bg: #1d273b;
+  --header-gradient: linear-gradient(135deg, #1d273b 0%, #232e45 100%);
+  --gold: #f59f00;
+  --gold-gradient: linear-gradient(135deg, #fbbf24 0%, #f59f00 100%);
+  --bg: #f5f7fb;
   --surface: #ffffff;
-  --text: #1f2937;
-  --muted: #6b7280;
-  --border: #e5e0d5;
-  --danger: #b91c1c;
-  --success: #0c7566;
-  --warning: #b45309;
-  --radius: 14px;
-  --shadow: 0 2px 8px rgba(27, 42, 74, 0.08);
-  --shadow-sm: 0 1px 3px rgba(27, 42, 74, 0.08);
-  --shadow-md: 0 6px 20px rgba(27, 42, 74, 0.12);
-  --shadow-lg: 0 14px 40px rgba(27, 42, 74, 0.18);
+  --text: #1d273b;
+  --muted: #6c7a91;
+  --border: #e6e8e9;
+  --danger: #d63939;
+  --success: #2fb344;
+  --warning: #f59f00;
+  --radius: 8px;
+  --shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-md: 0 4px 12px rgba(16, 24, 40, 0.08);
+  --shadow-lg: 0 12px 32px rgba(16, 24, 40, 0.12);
 }
 
 * {
@@ -2157,4 +2158,200 @@ td {
 
 .btn-danger-outline:hover {
   background: #fdecea;
+}
+
+/* ================= تم Tabler (بازطراحی ۲۰۲۶-۱۲-۰۳) ================= */
+/* بر اساس قالب Tabler (رایگان، MIT): دکمه‌های تخت آبی، جدول کارت‌محور با
+   سربرگ کوچک و بزرگ، بج‌های نرم، گوشه‌های کمتر گرد، فوکوس آبی. */
+
+/* کارت‌ها و بخش‌ها: گوشه کمتر گرد، سایه ظریف */
+.detail-section,
+.chart-card,
+.stat-card,
+.shortcut-card,
+.task-row,
+.table-wrap,
+.auth-card,
+.equipment-card {
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+}
+
+/* دکمه‌ها: تخت (بدون گرادیان)، آبی Tabler */
+.btn {
+  background: var(--primary);
+  border-radius: 6px;
+  font-weight: 500;
+  min-height: 38px;
+  padding: 0.5rem 1rem;
+}
+
+.btn:hover {
+  background: var(--primary-dark);
+}
+
+.btn-outline {
+  background: var(--surface);
+  border: 1px solid #d9dee3;
+  color: var(--text);
+}
+
+.btn-outline:hover {
+  background: #f5f7fb;
+  border-color: #c4cdd6;
+}
+
+.btn-gold {
+  background: var(--gold);
+  color: #1d273b;
+}
+
+.btn-gold:hover {
+  background: #e69a00;
+}
+
+/* دکمه آیکنی برای عملیات ردیف جدول */
+.btn-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  background: var(--surface);
+  border: 1px solid #d9dee3;
+  border-radius: 6px;
+  color: var(--muted);
+  cursor: pointer;
+}
+
+.btn-icon:hover {
+  background: #f5f7fb;
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+.btn-icon-danger:hover {
+  background: #fdf0f0;
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+.btn-icon svg {
+  width: 17px;
+  height: 17px;
+}
+
+/* جدول به سبک Tabler: سربرگ کوچک و خاکستری، ردیف‌های وسط‌چین */
+.table-wrap {
+  overflow-x: auto;
+}
+
+.table-wrap thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--surface);
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+th,
+td {
+  padding: 0.75rem 1rem;
+  vertical-align: middle;
+}
+
+tr:hover td {
+  background: #f5f7fb;
+}
+
+/* بج وضعیت: قرص نرم با رنگ ملایم */
+.status-badge {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 0.2rem 0.55rem;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+
+.status-ACTIVE {
+  background: #d5f5e3;
+  color: #1d7a37;
+}
+
+.status-SCRAPPED {
+  background: #e9ecef;
+  color: #6c7a91;
+}
+
+/* چیپ‌ها: نرم‌تر و کوچک‌تر */
+.chip {
+  border-radius: 4px;
+  font-weight: 600;
+}
+
+/* فرم‌ها: فوکوس آبی Tabler */
+input:focus,
+select:focus,
+textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(32, 107, 196, 0.15);
+  outline: none;
+}
+
+.field > span {
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--text);
+}
+
+input,
+select,
+textarea {
+  border-radius: 6px;
+  border: 1px solid #d9dee3;
+}
+
+/* سلول کاربر در جدول: آواتار + نام و نام کاربری */
+.user-cell {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-width: 0;
+}
+
+.avatar {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.85rem;
+}
+
+.user-cell-name {
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.user-cell-sub {
+  color: var(--muted);
+  font-size: 0.85rem;
+  white-space: nowrap;
+}
+
+/* عملیات ردیف: یک خط، بدون شکست */
+.row-actions {
+  flex-wrap: nowrap;
 }
