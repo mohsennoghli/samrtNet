@@ -34,5 +34,17 @@ services:
     depends_on:
       - backend
 
+  # فاز کامل هوش مصنوعی (پایتون/FastAPI): تحلیل و پیش‌بینی؛
+  # چت دستیار داخل بک‌اند اسپرینگ است و به این سرویس وابسته نیست.
+  ai-service:
+    build: ./ai-service
+    ports:
+      - "8000:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-negahdar}:${POSTGRES_PASSWORD:-negahdar}@postgres:5432/${POSTGRES_DB:-negahdar}
+
 volumes:
   pgdata:

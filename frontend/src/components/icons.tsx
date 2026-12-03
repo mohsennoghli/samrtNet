@@ -20,7 +20,10 @@ export type IconName =
   | 'edit'
   | 'key'
   | 'power'
-  | 'trash';
+  | 'trash'
+  | 'chat'
+  | 'send'
+  | 'x';
 
 const PATHS: Record<IconName, ReactNode> = {
   home: (
@@ -158,6 +161,25 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M14 11v6" />
       <path d="M5 7l1 12a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2l1-12" />
       <path d="M9 7V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v3" />
+    </>
+  ),
+  chat: (
+    <>
+      <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
+      <path d="M12 7v1.5" />
+      <path d="M10.5 10.5h3" />
+    </>
+  ),
+  send: (
+    <>
+      <path d="m22 2-7 20-4-9-9-4Z" />
+      <path d="M22 2 11 13" />
+    </>
+  ),
+  x: (
+    <>
+      <path d="M18 6 6 18" />
+      <path d="m6 6 12 12" />
     </>
   ),
 };

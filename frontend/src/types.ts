@@ -223,3 +223,16 @@ export interface UpdateUserData {
   mobile: string;
   roleId: number;
 }
+
+// دستیار هوشمند فاز ۲ (چت)
+export interface AssistantChatAction {
+  type: 'work-order' | 'equipment' | 'report';
+  label: string;
+  workOrderId: number | null;
+  equipmentId: number | null;
+}
+
+export interface AssistantChatResponse {
+  reply: string;
+  actions: AssistantChatAction[];
+}

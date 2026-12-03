@@ -14,6 +14,7 @@ import ChangePasswordPage from './pages/ChangePasswordPage.tsx';
 import PmCalendarPage from './pages/PmCalendarPage.tsx';
 import ReportsPage from './pages/ReportsPage.tsx';
 import Icon, { type IconName } from './components/icons.tsx';
+import AssistantChat from './components/AssistantChat.tsx';
 import { clearStoredToken, logout } from './api.ts';
 import type { AuthUser } from './types.ts';
 
@@ -300,6 +301,12 @@ export default function App() {
           {route.name === 'users' && <UsersPage />}
         </main>
       </div>
+      <AssistantChat
+        onOpenWorkOrder={(id) => setRoute({ name: 'workorder', workOrderId: id })}
+        onOpenWorkOrders={() => setRoute({ name: 'workorders' })}
+        onOpenEquipment={openEquipment}
+        onOpenReports={() => setRoute({ name: 'reports' })}
+      />
     </div>
   );
 }

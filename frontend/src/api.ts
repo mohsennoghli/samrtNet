@@ -5,6 +5,7 @@
 
 import type {
   AccreditationReport,
+  AssistantChatResponse,
   AuthUser,
   CreateUserData,
   DashboardStats,
@@ -99,6 +100,15 @@ export function searchEquipment(q: string): Promise<Equipment[]> {
 
 export function getEquipment(id: number): Promise<Equipment> {
   return request<Equipment>(`/api/equipment/${id}`);
+}
+
+// ---- دستیار هوشمند فاز ۲ (چت) ----
+
+export function sendAssistantMessage(message: string): Promise<AssistantChatResponse> {
+  return request<AssistantChatResponse>('/api/assistant/chat', {
+    method: 'POST',
+    body: JSON.stringify({ message }),
+  });
 }
 
 // پرونده کامل تجهیز: بک‌اند آن را به‌صورت تودرتو برمی‌گرداند
