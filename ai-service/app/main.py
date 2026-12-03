@@ -1,200 +1,131 @@
-"""سرویس پایتون فاز کامل هوش مصنوعی نگهدار سلامت.
+"""بک‌اند کامل نگهدار سلامت (پایتون) — آینه مستقل بک‌اند جاوا.
 
-این سرویس «تحلیل و پیش‌بینی» است: آمار خرابی (MTBF و پارتو)،
-پیش‌بینی سرویس بعدی و امتیاز ریسک هر تجهیز.
-چت کاربر در بک‌اند اسپرینگ است، نه اینجا.
+همه روال‌های جاوا اینجا هست: تجهیزات، درخواست تعمیر، دستور کار،
+نت برنامه‌ای، کاتالوگ خرابی، گزارش‌ها، داشبورد، کاربران، احراز هویت JWT
+(سازگار با توکن‌های جاوا) و چت دستیار — مستقیم با همان PostgreSQL،
+بدون هیچ وابستگی به جاوا.
+
+مسیرها دقیقاً مثل جاوا زیر /api هستند؛ ورود و چت علاوه بر آن با مسیر
+کوتاه (/auth/login و /chat) هم در دسترس‌اند.
+endpointهای تحلیل و پیش‌بینی (فاز کامل) عمومی‌اند و زیر /api نیستند.
 """
 
-from datetime import date, datetime, timedelta
+import logging
+import threading
+from contextlib import asynccontextmanager
+from datetime import datetime, timedelta
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
-from app.db import get_conn
-from app.stats import mtbf_days, pareto, risk_score
+from app import auth
+from app.errors import ApiError, error_body
+from app.routers import ai as ai_router
+from app.routers import assistant as assistant_router
+from app.routers import auth as auth_router
+from app.routers import catalog as catalog_router
+from app.routers import equipment as equipment_router
+from app.routers import pm_plans as pm_plans_router
+from app.routers import repair_requests as repair_requests_router
+from app.routers import reports as reports_router
+from app.routers import users as users_router
+from app.routers import work_orders as work_orders_router
+from app.services import pm_plans as pm_service
 
-app = FastAPI(title="نگهدار سلامت — سرویس هوش مصنوعی")
-
-
-@app.get("/health")
-def health():
-    """سلامت سرویس."""
-    return {"status": "ok"}
-
-
-@app.get("/stats/mtbf")
-def stats_mtbf():
-    """برای هر تجهیز: تعداد دستور کار و MTBF (روز).
-
-    بازه مشاهده از اولین دستور کار تا امروز تقسیم بر تعداد خرابی است؛
-    تجهیزی که خرابی ندارد MTBF ندارد (null).
-    """
-    with get_conn() as conn, conn.cursor() as cur:
-        cur.execute(
-            """
-            SELECT e.id AS equipment_id, e.name AS equipment_name,
-                   COUNT(w.id) AS failures,
-                   (CURRENT_DATE - MIN(w.opened_at)::date) AS window_days
-            FROM equipment e
-            LEFT JOIN work_orders w ON w.equipment_id = e.id
-            GROUP BY e.id, e.name
-            ORDER BY e.name
-            """
-        )
-        rows = cur.fetchall()
-    result = []
-    for row in rows:
-        failures = row["failures"]
-        window_days = row["window_days"] or 0
-        result.append(
-            {
-                "equipment_id": row["equipment_id"],
-                "equipment_name": row["equipment_name"],
-                "failures": failures,
-                "mtbf_days": mtbf_days(window_days, failures),
-            }
-        )
-    return result
+LOG = logging.getLogger("negahdar-ai")
 
 
-@app.get("/stats/pareto")
-def stats_pareto():
-    """علت‌های خرابی بر اساس تعداد دستور کار (۱۰ مورد اول).
-
-    سهم درصد نسبت به همه دستور کارهایی است که علت خرابی دارند؛
-    دستور کارهای بدون علت ثبت‌شده در این رتبه‌بندی نیستند.
-    """
-    with get_conn() as conn, conn.cursor() as cur:
-        cur.execute(
-            """
-            SELECT fc.name AS cause, COUNT(w.id) AS failures
-            FROM work_orders w
-            JOIN failure_causes fc ON fc.id = w.failure_cause_id
-            WHERE w.failure_cause_id IS NOT NULL
-            GROUP BY fc.name
-            ORDER BY failures DESC
-            """
-        )
-        rows = cur.fetchall()
-    ranked = pareto([(row["cause"], row["failures"]) for row in rows])[:10]
-    return [
-        {
-            "cause": item["key"],
-            "failures": item["count"],
-            "share_pct": item["share_pct"],
-            "cumulative_pct": item["cumulative_pct"],
-        }
-        for item in ranked
-    ]
+def _daily_pm_loop(stop: threading.Event) -> None:
+    """زمان‌بند روزانه — مثل PmGenerationScheduler جاوا (هر روز ساعت ۶ صبح)."""
+    while not stop.is_set():
+        now = datetime.now()
+        next_run = now.replace(hour=6, minute=0, second=0, microsecond=0)
+        if next_run <= now:
+            next_run += timedelta(days=1)
+        while not stop.is_set():
+            remaining = (next_run - datetime.now()).total_seconds()
+            if remaining <= 0:
+                break
+            stop.wait(timeout=min(remaining, 60))
+        if stop.is_set():
+            break
+        try:
+            created = pm_service.generate_due_work_orders()
+            LOG.info("ساخت خودکار دستور کار PM روزانه: %s مورد ساخته شد", created)
+        except Exception:
+            LOG.exception("ساخت خودکار دستور کار PM روزانه ناموفق بود")
 
 
-@app.get("/predict/next-service/{equipment_id}")
-def predict_next_service(equipment_id: int):
-    """تاریخ سرویس بعدی یک تجهیز، عقب‌افتاده بودن و امتیاز ریسک آن."""
-    today = date.today()
-    with get_conn() as conn, conn.cursor() as cur:
-        cur.execute("SELECT id, name FROM equipment WHERE id = %s", (equipment_id,))
-        equipment = cur.fetchone()
-        if equipment is None:
-            raise HTTPException(status_code=404, detail="تجهیز یافت نشد")
-
-        cur.execute(
-            """
-            SELECT next_due_date FROM pm_plans
-            WHERE equipment_id = %s AND is_active = TRUE
-              AND next_due_date IS NOT NULL
-            ORDER BY next_due_date ASC
-            LIMIT 1
-            """,
-            (equipment_id,),
-        )
-        plan = cur.fetchone()
-
-        cur.execute(
-            """
-            SELECT COUNT(*) FILTER (WHERE opened_at >= %s) AS failures_90d,
-                   MAX(opened_at) AS last_wo_at
-            FROM work_orders
-            WHERE equipment_id = %s
-            """,
-            (today - timedelta(days=90), equipment_id),
-        )
-        wo = cur.fetchone()
-
-    next_due = plan["next_due_date"] if plan else None
-    overdue = next_due is not None and next_due < today
-    failures_90d = wo["failures_90d"]
-    last_wo_at = wo["last_wo_at"]
-    if last_wo_at is None:
-        days_since = None
-    else:
-        last_day = last_wo_at.date() if isinstance(last_wo_at, datetime) else last_wo_at
-        days_since = (today - last_day).days
-    score = risk_score(overdue, failures_90d, days_since)
-
-    if next_due is None:
-        days_until = None
-        explanation = "برنامه سرویس فعالی برای این تجهیز ثبت نشده است."
-    elif overdue:
-        days_until = (next_due - today).days  # منفی یعنی عقب‌افتاده
-        explanation = f"سرویس این تجهیز {-days_until} روز از سررسید گذشته است."
-    else:
-        days_until = (next_due - today).days
-        explanation = f"سرویس بعدی {days_until} روز دیگر سررسید می‌شود."
-    if failures_90d:
-        explanation += f" در ۹۰ روز اخیر {failures_90d} خرابی ثبت شده است."
-
-    return {
-        "equipment_id": equipment["id"],
-        "equipment_name": equipment["name"],
-        "next_service_date": next_due.isoformat() if next_due else None,
-        "overdue": overdue,
-        "days_until_service": days_until,
-        "risk_score": score,
-        "explanation": explanation,
-    }
+@asynccontextmanager
+async def lifespan(_app: FastAPI):
+    stop = threading.Event()
+    thread = threading.Thread(
+        target=_daily_pm_loop, args=(stop,), daemon=True, name="pm-scheduler"
+    )
+    thread.start()
+    yield
+    stop.set()
 
 
-@app.get("/equipment/{equipment_id}/history")
-def equipment_history(equipment_id: int):
-    """خلاصه سوابق یک تجهیز: تعداد دستور کار بر اساس وضعیت و ۵ مورد آخر."""
-    with get_conn() as conn, conn.cursor() as cur:
-        cur.execute("SELECT id, name FROM equipment WHERE id = %s", (equipment_id,))
-        equipment = cur.fetchone()
-        if equipment is None:
-            raise HTTPException(status_code=404, detail="تجهیز یافت نشد")
+app = FastAPI(title="نگهدار سلامت — بک‌اند پایتون", lifespan=lifespan)
 
-        cur.execute(
-            """
-            SELECT status, COUNT(*) AS total
-            FROM work_orders WHERE equipment_id = %s
-            GROUP BY status
-            """,
-            (equipment_id,),
-        )
-        by_status = {row["status"]: row["total"] for row in cur.fetchall()}
+# CORS مثل SecurityConfig جاوا: فقط فرانت‌اند محلی، همه مسیرها.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173", "http://localhost:3000"],
+    allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allow_headers=["*"],
+)
 
-        cur.execute(
-            """
-            SELECT wo_no, opened_at, status FROM work_orders
-            WHERE equipment_id = %s
-            ORDER BY opened_at DESC
-            LIMIT 5
-            """,
-            (equipment_id,),
-        )
-        recent = [
-            {
-                "wo_no": row["wo_no"],
-                "opened_at": row["opened_at"].isoformat() if row["opened_at"] else None,
-                "status": row["status"],
-            }
-            for row in cur.fetchall()
-        ]
 
-    return {
-        "equipment_id": equipment["id"],
-        "equipment_name": equipment["name"],
-        "total_work_orders": sum(by_status.values()),
-        "by_status": by_status,
-        "recent": recent,
-    }
+@app.exception_handler(ApiError)
+async def api_error_handler(_request: Request, exc: ApiError):
+    # پاسخ 401 فیلتر JWT و 403 دسترسی در جاوا فقط {"message": ...} دارند.
+    if exc.status == 401 and exc.message == auth.UNAUTHORIZED_MESSAGE:
+        return JSONResponse(status_code=401, content={"message": exc.message})
+    if exc.status == 403 and exc.message == "دسترسی ندارید":
+        return JSONResponse(status_code=403, content={"message": exc.message})
+    return JSONResponse(status_code=exc.status, content=error_body(exc.message))
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_error_handler(_request: Request, exc: RequestValidationError):
+    # مثل MethodArgumentNotValid جاوا: 400 با «فیلد: پیام».
+    messages = []
+    for err in exc.errors():
+        loc = ".".join(str(p) for p in err["loc"] if p != "body")
+        msg = err["msg"]
+        if msg == "Field required":
+            msg = "الزامی است"
+        messages.append(f"{loc}: {msg}" if loc else msg)
+    return JSONResponse(
+        status_code=400, content=error_body("; ".join(messages) or "درخواست نامعتبر است")
+    )
+
+
+@app.exception_handler(Exception)
+async def unhandled_error_handler(_request: Request, exc: Exception):
+    LOG.exception("خطای پیش‌بینی‌نشده: %s", exc)
+    return JSONResponse(status_code=500, content=error_body("خطای داخلی سرور"))
+
+
+# endpointهای عمومی تحلیل و پیش‌بینی (فاز کامل)
+app.include_router(ai_router.router)
+
+# روت‌های معادل جاوا (زیر /api)
+app.include_router(equipment_router.router)
+app.include_router(repair_requests_router.router)
+app.include_router(work_orders_router.router)
+app.include_router(pm_plans_router.router)
+app.include_router(catalog_router.catalog_router)
+app.include_router(catalog_router.dashboard_router)
+app.include_router(reports_router.router)
+app.include_router(users_router.router)
+
+# ورود و چت: هم مسیر جاوا (/api/...) و هم مسیر کوتاه (/auth ،/chat)
+app.include_router(auth_router.router, prefix="/api/auth")
+app.include_router(auth_router.router, prefix="/auth")
+app.include_router(assistant_router.router, prefix="/api/assistant")
+app.include_router(assistant_router.router, prefix="")

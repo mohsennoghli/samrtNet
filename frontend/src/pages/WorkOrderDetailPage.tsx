@@ -14,8 +14,9 @@ import {
   showDate,
 } from '../labels.ts';
 
-// وضعیت‌هایی که از آن‌ها می‌توان نتیجه کار را ثبت کرد (گذر به DONE)
-const COMPLETABLE = new Set(['IN_PROGRESS', 'WAITING_PART', 'WAITING_DECISION']);
+// فقط از «در حال انجام» می‌توان نتیجه کار را ثبت کرد؛ گذر به DONE در
+// ALLOWED_TRANSITIONS بک‌اند فقط برای IN_PROGRESS تعریف شده است.
+const COMPLETABLE = new Set(['IN_PROGRESS']);
 
 function toLocalInput(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');

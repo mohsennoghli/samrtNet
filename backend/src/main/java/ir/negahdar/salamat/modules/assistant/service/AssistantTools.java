@@ -54,11 +54,13 @@ public class AssistantTools {
      */
     public WorkOrderDtos.Response createWorkOrderForEquipment(
             Long equipmentId, Long requesterId, String description) {
+        // شدت فقط FULL_STOP/DEGRADED/TOLERABLE است؛ TOLERABLE در تبدیل
+        // به دستور کار، اولویت MEDIUM می‌گیرد. ("MEDIUM" اینجا خطا می‌داد.)
         RepairRequestDtos.Response request = repairRequestService.create(
                 new RepairRequestDtos.Create(
                         equipmentId, requesterId,
                         null, null, null, null,
-                        "MEDIUM", description));
+                        "TOLERABLE", description));
         return repairRequestService.convertToWorkOrder(request.id());
     }
 
