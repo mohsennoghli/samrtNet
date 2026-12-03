@@ -11,6 +11,7 @@ import UsersPage from './pages/UsersPage.tsx';
 import ChangePasswordPage from './pages/ChangePasswordPage.tsx';
 import PmCalendarPage from './pages/PmCalendarPage.tsx';
 import ReportsPage from './pages/ReportsPage.tsx';
+import Icon, { type IconName } from './components/icons.tsx';
 import { clearStoredToken } from './api.ts';
 import type { AuthUser } from './types.ts';
 
@@ -28,6 +29,58 @@ type Route =
   | { name: 'reports' }
   | { name: 'password' };
 
+// منوی درختی: گروه‌های بازشونده با آیکن مرتبط برای هر مورد.
+type MenuLeaf = { route: Route['name']; label: string; icon: IconName };
+type MenuEntry =
+  | { kind: 'leaf'; route: Route['name']; label: string; icon: IconName }
+  | {
+      kind: 'group';
+      key: string;
+      label: string;
+      icon: IconName;
+      children: MenuLeaf[];
+    };
+
+const MENU: MenuEntry[] = [
+  { kind: 'leaf', route: 'home', label: 'خانه', icon: 'home' },
+  { kind: 'leaf', route: 'list', label: 'تجهیزات', icon: 'monitor' },
+  {
+    kind: 'group',
+    key: 'planned',
+    label: 'نت برنامه‌ای',
+    icon: 'calendar',
+    children: [
+      { route: 'pm', label: 'سرویس دوره‌ای', icon: 'calendarCheck' },
+      { route: 'calendar', label: 'تقویم نت', icon: 'calendar' },
+    ],
+  },
+  {
+    kind: 'group',
+    key: 'unplanned',
+    label: 'نت غیر برنامه‌ای',
+    icon: 'wrench',
+    children: [
+      { route: 'repair', label: 'درخواست تعمیر', icon: 'filePlus' },
+      { route: 'workorders', label: 'دستور کار', icon: 'clipboard' },
+    ],
+  },
+  {
+    kind: 'group',
+    key: 'master',
+    label: 'اطلاعات پایه',
+    icon: 'layers',
+    children: [{ route: 'catalog', label: 'کاتالوگ خرابی', icon: 'list' }],
+  },
+  { kind: 'leaf', route: 'reports', label: 'گزارش‌ها', icon: 'chart' },
+  {
+    kind: 'group',
+    key: 'admin',
+    label: 'مدیریت',
+    icon: 'sliders',
+    children: [{ route: 'users', label: 'کاربران', icon: 'users' }],
+  },
+];
+
 const SESSION_KEY = 'negahdar-user';
 
 function loadStoredUser(): AuthUser | null {
@@ -42,11 +95,30 @@ function loadStoredUser(): AuthUser | null {
 export default function App() {
   const [route, setRoute] = useState<Route>({ name: 'home' });
   const [user, setUser] = useState<AuthUser | null>(() => loadStoredUser());
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({
+    planned: true,
+    unplanned: true,
+    master: true,
+    admin: true,
+  });
+  const [sidebarOpen, setSidebarOpen] = useState(false);
 
   useEffect(() => {
     if (user) sessionStorage.setItem(SESSION_KEY, JSON.stringify(user));
     else sessionStorage.removeItem(SESSION_KEY);
   }, [user]);
+
+  // وقتی به صفحه‌ای از یک گروه بسته می‌رویم، گروهش خودبه‌خود باز شود.
+  useEffect(() => {
+    const entry = MENU.find(
+      (e) =>
+        e.kind === 'group' &&
+        e.children.some((c) => c.route === route.name),
+    );
+    if (entry && entry.kind === 'group' && !openGroups[entry.key]) {
+      setOpenGroups((prev) => ({ ...prev, [entry.key]: true }));
+    }
+  }, [route.name]); // eslint-disable-line react-hooks/exhaustive-deps
 
   function openEquipment(id: number) {
     setRoute({ name: 'detail', equipmentId: id });
@@ -63,45 +135,34 @@ export default function App() {
     setRoute({ name: 'home' });
   }
 
+  function go(name: Route['name']) {
+    setRoute({ name } as Route);
+    setSidebarOpen(false);
+  }
+
   // بدون ورود، فقط صفحه ورود دیده می‌شود.
   if (!user) {
     return <LoginPage onLogin={handleLogin} />;
   }
 
-  const navItems: { route: Route['name']; label: string }[] = [
-    { route: 'home', label: 'خانه' },
-    { route: 'list', label: 'تجهیزات' },
-    { route: 'pm', label: 'سرویس دوره‌ای' },
-    { route: 'calendar', label: 'تقویم نت' },
-    { route: 'repair', label: 'درخواست تعمیر' },
-    { route: 'workorders', label: 'دستور کار' },
-    { route: 'catalog', label: 'کاتالوگ خرابی' },
-    { route: 'reports', label: 'گزارش‌ها' },
-    { route: 'users', label: 'کاربران' },
-  ];
-
   const isActive = (name: Route['name']) =>
     route.name === name || (name === 'list' && route.name === 'detail');
 
   return (
-    <div>
+    <div className="app-shell">
       <header className="app-header">
         <div className="app-header-inner">
+          <button
+            type="button"
+            className="sidebar-toggle"
+            onClick={() => setSidebarOpen((v) => !v)}
+            aria-label="باز و بسته کردن منو"
+          >
+            <Icon name="menu" />
+          </button>
           <span className="app-logo">
             <span className="logo-mark">◆</span> نگهدار سلامت
           </span>
-          <nav className="app-nav" aria-label="منوی اصلی">
-            {navItems.map((item) => (
-              <button
-                key={item.route}
-                type="button"
-                className={isActive(item.route) ? 'active' : ''}
-                onClick={() => setRoute({ name: item.route } as Route)}
-              >
-                {item.label}
-              </button>
-            ))}
-          </nav>
           <div className="header-user">
             <span className="header-user-name">
               {user.fullName}
@@ -121,31 +182,104 @@ export default function App() {
         </div>
       </header>
 
-      <main className="container">
-        {route.name === 'home' && <HomePage onOpenEquipment={openEquipment} />}
-        {route.name === 'list' && <EquipmentListPage onOpenEquipment={openEquipment} />}
-        {route.name === 'detail' && (
-          <EquipmentDetailPage
-            equipmentId={route.equipmentId}
-            onBack={() => setRoute({ name: 'list' })}
+      <div className="app-body">
+        {sidebarOpen && (
+          <div
+            className="sidebar-backdrop"
+            onClick={() => setSidebarOpen(false)}
           />
         )}
-        {route.name === 'pm' && <PmPlanListPage onOpenEquipment={openEquipment} />}
-        {route.name === 'calendar' && <PmCalendarPage onOpenEquipment={openEquipment} />}
-        {route.name === 'reports' && <ReportsPage />}
-        {route.name === 'password' && (
-          <ChangePasswordPage
-            onDone={() => setRoute({ name: 'home' })}
-            onCancel={() => setRoute({ name: 'home' })}
-          />
-        )}
-        {route.name === 'repair' && (
-          <RepairRequestPage currentUserId={user.id} currentUserName={user.fullName} />
-        )}
-        {route.name === 'workorders' && <WorkOrderListPage />}
-        {route.name === 'catalog' && <FailureCatalogPage />}
-        {route.name === 'users' && <UsersPage />}
-      </main>
+        <aside className={`app-sidebar${sidebarOpen ? ' open' : ''}`}>
+          <nav className="side-nav" aria-label="منوی اصلی">
+            {MENU.map((entry) => {
+              if (entry.kind === 'leaf') {
+                return (
+                  <button
+                    key={entry.route}
+                    type="button"
+                    className={`side-nav-item${isActive(entry.route) ? ' active' : ''}`}
+                    onClick={() => go(entry.route)}
+                  >
+                    <Icon name={entry.icon} className="nav-icon" />
+                    <span>{entry.label}</span>
+                  </button>
+                );
+              }
+              const open = !!openGroups[entry.key];
+              const groupActive = entry.children.some((c) =>
+                isActive(c.route),
+              );
+              return (
+                <div key={entry.key} className="side-nav-group">
+                  <button
+                    type="button"
+                    className={`side-nav-item side-nav-group-head${groupActive ? ' group-active' : ''}`}
+                    onClick={() =>
+                      setOpenGroups((prev) => ({
+                        ...prev,
+                        [entry.key]: !prev[entry.key],
+                      }))
+                    }
+                    aria-expanded={open}
+                  >
+                    <Icon name={entry.icon} className="nav-icon" />
+                    <span>{entry.label}</span>
+                    <Icon
+                      name="chevron"
+                      className={`side-nav-chevron${open ? ' open' : ''}`}
+                    />
+                  </button>
+                  {open && (
+                    <div className="side-nav-children">
+                      {entry.children.map((child) => (
+                        <button
+                          key={child.route}
+                          type="button"
+                          className={`side-nav-item${isActive(child.route) ? ' active' : ''}`}
+                          onClick={() => go(child.route)}
+                        >
+                          <Icon name={child.icon} className="nav-icon" />
+                          <span>{child.label}</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </nav>
+        </aside>
+
+        <main className="container app-main">
+          {route.name === 'home' && <HomePage onOpenEquipment={openEquipment} />}
+          {route.name === 'list' && (
+            <EquipmentListPage onOpenEquipment={openEquipment} />
+          )}
+          {route.name === 'detail' && (
+            <EquipmentDetailPage
+              equipmentId={route.equipmentId}
+              onBack={() => setRoute({ name: 'list' })}
+            />
+          )}
+          {route.name === 'pm' && <PmPlanListPage onOpenEquipment={openEquipment} />}
+          {route.name === 'calendar' && (
+            <PmCalendarPage onOpenEquipment={openEquipment} />
+          )}
+          {route.name === 'reports' && <ReportsPage />}
+          {route.name === 'password' && (
+            <ChangePasswordPage
+              onDone={() => setRoute({ name: 'home' })}
+              onCancel={() => setRoute({ name: 'home' })}
+            />
+          )}
+          {route.name === 'repair' && (
+            <RepairRequestPage currentUserId={user.id} currentUserName={user.fullName} />
+          )}
+          {route.name === 'workorders' && <WorkOrderListPage />}
+          {route.name === 'catalog' && <FailureCatalogPage />}
+          {route.name === 'users' && <UsersPage />}
+        </main>
+      </div>
     </div>
   );
 }
