@@ -1,30 +1,42 @@
 package ir.negahdar.salamat.common.config;
 
+import ir.negahdar.salamat.modules.identity.model.User;
+import ir.negahdar.salamat.modules.identity.repository.UserRepository;
+import ir.negahdar.salamat.modules.identity.service.AppUserDetails;
 import ir.negahdar.salamat.modules.identity.service.JwtService;
+import ir.negahdar.salamat.modules.identity.service.SecurityAuthorities;
+import ir.negahdar.salamat.modules.identity.service.TokenRevocationService;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
-import org.springframework.stereotype.Component;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * احراز هویت با JWT برای همه مسیرهای /api/** به‌جز ورود.
- * درخواست‌های بدون توکن یا با توکن نامعتبر/منقضی، 401 می‌گیرند.
- * درخواست‌های OPTIONS (پیش‌پرواز CORS) بدون توکن رد نمی‌شوند تا مرورگر بتواند
- * پیش‌بررسی CORS را انجام دهد؛ خودِ درخواست واقعی همچنان به توکن نیاز دارد.
+ * احراز هویت با JWT در زنجیره Spring Security (نه فیلتر سرولت جدا؛ در SecurityConfig ثبت می‌شود).
+ * برای همه مسیرهای /api/** به‌جز ورود: توکن باید معتبر باشد، باطل نشده باشد،
+ * نسخه‌اش با نسخه کاربر بخواند و کاربر فعال باشد. در صورت تایید، Authentication
+ * با مجوزهای نقش در SecurityContext گذاشته می‌شود.
+ * درخواست‌های OPTIONS (پیش‌پرواز CORS) بدون توکن رد نمی‌شوند.
  */
-@Component
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private static final String UNAUTHORIZED_BODY = "{\"message\": \"توکن نامعتبر است یا منقضی شده است\"}";
 
     private final JwtService jwtService;
+    private final UserRepository userRepository;
+    private final TokenRevocationService tokenRevocationService;
 
-    public JwtAuthFilter(JwtService jwtService) {
+    public JwtAuthFilter(JwtService jwtService, UserRepository userRepository,
+                         TokenRevocationService tokenRevocationService) {
         this.jwtService = jwtService;
+        this.userRepository = userRepository;
+        this.tokenRevocationService = tokenRevocationService;
     }
 
     @Override
@@ -45,9 +57,25 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         }
         try {
             JwtService.Claims claims = jwtService.parse(header.substring("Bearer ".length()).trim());
-            request.setAttribute("authUserId", claims.userId());
-            request.setAttribute("authMobile", claims.mobile());
-            request.setAttribute("authRole", claims.roleName());
+            if (tokenRevocationService.isRevoked(claims.jti())) {
+                unauthorized(response);
+                return;
+            }
+            User user = userRepository.findById(claims.userId()).orElse(null);
+            if (user == null || !user.isActive() || user.getTokenVersion() != claims.tokenVersion()) {
+                unauthorized(response);
+                return;
+            }
+            AppUserDetails principal = new AppUserDetails(
+                    user.getId(), user.getUsername(), user.getPasswordHash(), true,
+                    SecurityAuthorities.of(user.getRole()));
+            UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                    principal, null, principal.getAuthorities());
+            authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
+            SecurityContextHolder.getContext().setAuthentication(authentication);
+            request.setAttribute("authUserId", user.getId());
+            request.setAttribute("authJti", claims.jti());
+            request.setAttribute("authExpiresAt", claims.expiresAt());
         } catch (IllegalArgumentException e) {
             unauthorized(response);
             return;

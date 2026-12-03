@@ -5,8 +5,11 @@
 :root {
   --primary: #0c7566;
   --primary-dark: #095c51;
+  --primary-gradient: linear-gradient(135deg, #0e8a78 0%, #0c7566 55%, #095c51 100%);
   --header-bg: #1b2a4a;
+  --header-gradient: linear-gradient(135deg, #1b2a4a 0%, #24365e 60%, #2b4a6f 100%);
   --gold: #c9a227;
+  --gold-gradient: linear-gradient(135deg, #d9b64a 0%, #c9a227 100%);
   --bg: #faf7f0;
   --surface: #ffffff;
   --text: #1f2937;
@@ -15,8 +18,11 @@
   --danger: #b91c1c;
   --success: #0c7566;
   --warning: #b45309;
-  --radius: 12px;
+  --radius: 14px;
   --shadow: 0 2px 8px rgba(27, 42, 74, 0.08);
+  --shadow-sm: 0 1px 3px rgba(27, 42, 74, 0.08);
+  --shadow-md: 0 6px 20px rgba(27, 42, 74, 0.12);
+  --shadow-lg: 0 14px 40px rgba(27, 42, 74, 0.18);
 }
 
 * {
@@ -1490,4 +1496,250 @@ tr.row-alert:hover td {
 
 .contact-value {
   font-weight: 700;
+}
+
+/* ---- پرداخت نهایی ظاهری ۲ — خوشگل و جذاب ---- */
+
+/* سربرگ: گرادیان لاجوردی با خط طلایی */
+.app-header {
+  background: var(--header-gradient);
+  border-bottom: 3px solid var(--gold);
+  box-shadow: 0 4px 18px rgba(27, 42, 74, 0.3);
+}
+
+.app-logo .logo-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  background: rgb(201 162 39 / 0.18);
+  border: 1px solid rgb(201 162 39 / 0.5);
+  border-radius: 10px;
+  font-size: 1rem;
+}
+
+/* سایدبار: آیتم فعال گرادیانی با سایه */
+.side-nav-item {
+  transition:
+    background 0.15s ease,
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.side-nav-item:hover {
+  background: #eef7f5;
+  transform: translateX(-2px);
+}
+
+.side-nav-item.active {
+  background: var(--primary-gradient);
+  box-shadow: 0 4px 14px rgba(12, 117, 102, 0.35);
+}
+
+.side-nav-group-head:hover {
+  background: #eef7f5;
+}
+
+/* دکمه‌ها: گرادیان، سایه و حرکت */
+.btn {
+  background: var(--primary-gradient);
+  box-shadow: 0 4px 14px rgba(12, 117, 102, 0.3);
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    filter 0.15s ease;
+}
+
+.btn:hover {
+  background: var(--primary-gradient);
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(12, 117, 102, 0.35);
+}
+
+.btn:active {
+  transform: translateY(0);
+  box-shadow: 0 2px 8px rgba(12, 117, 102, 0.3);
+}
+
+.btn-gold {
+  background: var(--gold-gradient);
+  box-shadow: 0 4px 14px rgba(201, 162, 39, 0.35);
+}
+
+.btn-gold:hover {
+  background: var(--gold-gradient);
+  filter: brightness(1.06);
+  box-shadow: 0 8px 20px rgba(201, 162, 39, 0.4);
+}
+
+.btn-outline {
+  box-shadow: none;
+}
+
+.btn-outline:hover {
+  background: #e6f4f1;
+  box-shadow: var(--shadow-sm);
+}
+
+.btn:focus-visible,
+.logout-btn:focus-visible,
+.side-nav-item:focus-visible,
+.chip:focus-visible {
+  outline: 3px solid rgba(201, 162, 39, 0.6);
+  outline-offset: 2px;
+}
+
+/* هیرو: پنل نرم با گرادیان ملایم */
+.hero {
+  background: linear-gradient(180deg, #e9f5f2 0%, #f6fbf9 55%, transparent 100%);
+  border-radius: 20px;
+  padding: 2rem 1.25rem 2.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.hero h1 {
+  font-size: 2.2rem;
+  letter-spacing: -0.01em;
+}
+
+.hero-banner {
+  box-shadow: var(--shadow-lg);
+  border: none;
+}
+
+/* جست‌وجو: حلقه فوکوس قوی‌تر */
+.search-input {
+  box-shadow: var(--shadow-sm);
+  transition:
+    border-color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.search-input:hover {
+  border-color: #cfc8b8;
+}
+
+.search-input:focus {
+  box-shadow: 0 0 0 4px rgba(12, 117, 102, 0.18);
+}
+
+/* کارت‌ها و بخش‌ها: سایه نرم‌تر و حرکت */
+.detail-section,
+.table-wrap,
+.catalog-system {
+  box-shadow: var(--shadow);
+  transition: box-shadow 0.2s ease;
+}
+
+.detail-section:hover {
+  box-shadow: var(--shadow-md);
+}
+
+.equipment-card:hover {
+  box-shadow: var(--shadow-lg);
+}
+
+/* نوار آمار: حرکت روی هاور */
+.stat-card {
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.stat-card:hover {
+  transform: translateY(-3px);
+  box-shadow: var(--shadow-md);
+}
+
+/* جدول: سربرگ ملایم فیروزه‌ای */
+th {
+  background: #eef7f5;
+}
+
+tr:hover td {
+  background: #eef7f5;
+}
+
+/* چیپ‌ها: فعال گرادیانی */
+.chip {
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background 0.15s ease;
+}
+
+.chip:hover {
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-sm);
+}
+
+.chip.active {
+  background: var(--primary-gradient);
+  border-color: transparent;
+  box-shadow: 0 4px 12px rgba(12, 117, 102, 0.3);
+}
+
+/* فرم‌ها: ورودی نرم‌تر */
+.field input:hover,
+.field select:hover,
+.field textarea:hover {
+  border-color: #cfc8b8;
+}
+
+/* کارت ورود: خط طلایی بالا */
+.auth-card {
+  border-top: 4px solid var(--gold);
+  box-shadow: var(--shadow-lg);
+}
+
+/* درباره برنامه: آیکن داخل چیپ رنگی */
+.about-feature {
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.about-feature:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+.about-feature-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  padding: 9px;
+  background: #e6f4f1;
+  border-radius: 12px;
+  color: var(--primary);
+}
+
+/* نمودارها: کارت‌ها با سایه نرم */
+.chart-card {
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease;
+}
+
+.chart-card:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+}
+
+/* تماس: گرادیان سربرگ */
+.contact-section {
+  background: var(--header-gradient);
+  box-shadow: var(--shadow-md);
+}
+
+/* عنوان صفحه با خط طلایی */
+.page-title {
+  color: var(--header-bg);
+  border-bottom: 3px solid var(--gold);
+  padding-bottom: 0.35rem;
+  display: inline-block;
 }

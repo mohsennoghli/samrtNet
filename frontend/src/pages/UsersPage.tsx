@@ -14,6 +14,7 @@ export default function UsersPage() {
   const [savedNote, setSavedNote] = useState<string | null>(null);
 
   const [fullName, setFullName] = useState('');
+  const [username, setUsername] = useState('');
   const [mobile, setMobile] = useState('');
   const [roleId, setRoleId] = useState('');
   const [password, setPassword] = useState('');
@@ -47,6 +48,7 @@ export default function UsersPage() {
     try {
       const created = await createUser({
         fullName: fullName.trim(),
+        username: username.trim(),
         mobile: mobile.trim(),
         roleId: Number(roleId),
         password,
@@ -54,6 +56,7 @@ export default function UsersPage() {
       setUsers((prev) => [...prev, created]);
       setSavedNote(`کاربر «${created.fullName}» با موفقیت تعریف شد.`);
       setFullName('');
+      setUsername('');
       setMobile('');
       setPassword('');
     } catch (err) {
@@ -87,6 +90,18 @@ export default function UsersPage() {
               value={fullName}
               onChange={(e) => setFullName(e.target.value)}
               placeholder="مثلاً رضا محمدی"
+              required
+            />
+          </label>
+          <label className="field">
+            <span>نام کاربری (لاتین، حداقل ۳ کاراکتر)</span>
+            <input
+              type="text"
+              dir="ltr"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="مثلاً reza.mohammadi"
+              minLength={3}
               required
             />
           </label>
@@ -155,6 +170,7 @@ export default function UsersPage() {
                 <thead>
                   <tr>
                     <th>نام و نام خانوادگی</th>
+                    <th>نام کاربری</th>
                     <th>موبایل</th>
                     <th>نقش</th>
                     <th>وضعیت</th>
@@ -165,6 +181,7 @@ export default function UsersPage() {
                   {users.map((user) => (
                     <tr key={user.id}>
                       <td>{user.fullName}</td>
+                      <td dir="ltr">{user.username}</td>
                       <td dir="ltr">{user.mobile}</td>
                       <td>{user.roleName ?? '—'}</td>
                       <td>

@@ -8,7 +8,7 @@ interface LoginPageProps {
 }
 
 export default function LoginPage({ onLogin }: LoginPageProps) {
-  const [mobile, setMobile] = useState('');
+  const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -18,7 +18,7 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
     setLoading(true);
     setError(null);
     try {
-      const user = await login(mobile.trim(), password);
+      const user = await login(username.trim(), password);
       onLogin(user);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'ورود ناموفق بود.');
@@ -40,13 +40,13 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
 
         <form onSubmit={handleSubmit} className="form">
           <label className="field">
-            <span>شماره موبایل</span>
+            <span>نام کاربری</span>
             <input
-              type="tel"
+              type="text"
               dir="ltr"
-              value={mobile}
-              onChange={(e) => setMobile(e.target.value)}
-              placeholder="09120000001"
+              value={username}
+              onChange={(e) => setUsername(e.target.value)}
+              placeholder="admin"
               autoComplete="username"
               required
             />
@@ -72,8 +72,8 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
         </form>
 
         <div className="demo-hint">
-          <strong>ورود نمایشی:</strong> موبایل{' '}
-          <code dir="ltr">09120000001</code> با رمز عبور{' '}
+          <strong>ورود نمایشی:</strong> نام کاربری{' '}
+          <code dir="ltr">admin</code> با رمز عبور{' '}
           <code dir="ltr">123456</code>
           <br />
           (رمز پیش‌فرض کاربران نمونه؛ پس از ورود آن را تغییر دهید.)

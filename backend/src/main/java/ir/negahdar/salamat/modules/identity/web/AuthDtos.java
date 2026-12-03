@@ -3,21 +3,21 @@ package ir.negahdar.salamat.modules.identity.web;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 
-/** ورود ساده با موبایل و رمز عبور (بدون Spring Security). */
+/** ورود با نام کاربری و رمز عبور (Spring Security + JWT). */
 public final class AuthDtos {
 
     private AuthDtos() {
     }
 
     public record LoginRequest(
-            @NotBlank(message = "شماره موبایل الزامی است") String mobile,
+            @NotBlank(message = "نام کاربری الزامی است") String username,
             @NotBlank(message = "رمز عبور الزامی است") String password
     ) {
     }
 
     /** پاسخ ورود؛ بدون هیچ فیلد رمزی؛ token در انتها اضافه شده است */
     public record LoginResponse(
-            Long id, String fullName, String mobile,
+            Long id, String fullName, String username,
             Long roleId, String roleName, String token
     ) {
     }

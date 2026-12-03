@@ -3,6 +3,7 @@ package ir.negahdar.salamat.modules.identity.service;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import jakarta.annotation.PostConstruct;
 import java.nio.charset.StandardCharsets;
 import java.security.InvalidKeyException;
 import java.security.MessageDigest;
@@ -11,20 +12,27 @@ import java.time.Instant;
 import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.UUID;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 /**
- * توکن JWT با امکانات داخلی جاوا و Jackson (بدون Spring Security و بدون وابستگی جدید):
- * HS256، هدر {"alg":"HS256","typ":"JWT"}، ادعاها: sub شناسه کاربر، mobile، role، iat و exp.
+ * توکن JWT با امکانات داخلی جاوا و Jackson (بدون وابستگی JWT):
+ * HS256، هدر {"alg":"HS256","typ":"JWT"}، ادعاها: sub شناسه کاربر، username، role،
+ * ver نسخه توکن (با تغییر رمز همه توکن‌ها باطل می‌شوند)، jti شناسه یکتای توکن، iat و exp.
  * اعتبار توکن ۸ ساعت است.
  */
 @Component
 public class JwtService {
 
+    private static final Logger LOG = LoggerFactory.getLogger(JwtService.class);
     private static final long TOKEN_TTL_SECONDS = 8 * 60 * 60;
+    private static final String DEV_DEFAULT_SECRET =
+            "dev-only-change-me-in-production-0123456789abcdef";
 
     private final String secret;
     private final ObjectMapper objectMapper = new ObjectMapper();
@@ -33,16 +41,26 @@ public class JwtService {
         this.secret = secret;
     }
 
+    /** هشدار در راه‌اندازی اگر راز پیش‌فرض توسعه استفاده شده باشد. */
+    @PostConstruct
+    public void warnIfDevSecret() {
+        if (DEV_DEFAULT_SECRET.equals(secret)) {
+            LOG.warn("JWT از راز پیش‌فرض توسعه استفاده می‌کند؛ در تولید JWT_SECRET را با یک راز تصادفی حداقل ۳۲ کاراکتری تنظیم کنید.");
+        }
+    }
+
     /** ساخت توکن برای کاربر واردشده */
-    public String createToken(Long userId, String mobile, String roleName) {
+    public String createToken(Long userId, String username, String roleName, int tokenVersion) {
         long now = Instant.now().getEpochSecond();
         Map<String, Object> header = new LinkedHashMap<>();
         header.put("alg", "HS256");
         header.put("typ", "JWT");
         Map<String, Object> claims = new LinkedHashMap<>();
         claims.put("sub", String.valueOf(userId));
-        claims.put("mobile", mobile);
+        claims.put("username", username);
         claims.put("role", roleName);
+        claims.put("ver", tokenVersion);
+        claims.put("jti", UUID.randomUUID().toString());
         claims.put("iat", now);
         claims.put("exp", now + TOKEN_TTL_SECONDS);
         try {
@@ -86,7 +104,8 @@ public class JwtService {
         if (expNode == null || !expNode.isNumber()) {
             throw new IllegalArgumentException("توکن فاقد تاریخ انقضاست");
         }
-        if (expNode.asLong() < Instant.now().getEpochSecond()) {
+        long exp = expNode.asLong();
+        if (exp < Instant.now().getEpochSecond()) {
             throw new IllegalArgumentException("توکن منقضی شده است");
         }
         JsonNode subNode = payload.get("sub");
@@ -99,9 +118,11 @@ public class JwtService {
         } catch (NumberFormatException e) {
             throw new IllegalArgumentException("شناسه کاربر در توکن نادرست است", e);
         }
-        String mobile = payload.hasNonNull("mobile") ? payload.get("mobile").asText() : null;
+        String username = payload.hasNonNull("username") ? payload.get("username").asText() : null;
         String roleName = payload.hasNonNull("role") ? payload.get("role").asText() : null;
-        return new Claims(userId, mobile, roleName);
+        String jti = payload.hasNonNull("jti") ? payload.get("jti").asText() : null;
+        int tokenVersion = payload.hasNonNull("ver") ? payload.get("ver").asInt(0) : 0;
+        return new Claims(userId, username, roleName, tokenVersion, jti, exp);
     }
 
     private byte[] hmacSha256(String data) {
@@ -118,7 +139,8 @@ public class JwtService {
         return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
     }
 
-    /** ادعاهای استخراج‌شده از یک توکن معتبر */
-    public record Claims(Long userId, String mobile, String roleName) {
+    /** ادعاهای استخراج‌شده از یک توکن معتبر؛ expiresAt بر حسب ثانیه epoch است. */
+    public record Claims(Long userId, String username, String roleName,
+                         int tokenVersion, String jti, long expiresAt) {
     }
 }

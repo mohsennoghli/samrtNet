@@ -246,10 +246,10 @@ interface LoginResponse extends AuthUser {
   token: string;
 }
 
-export async function login(mobile: string, password: string): Promise<AuthUser> {
+export async function login(username: string, password: string): Promise<AuthUser> {
   const data = await request<LoginResponse>('/api/auth/login', {
     method: 'POST',
-    body: JSON.stringify({ mobile, password }),
+    body: JSON.stringify({ username, password }),
   });
   const { token, ...user } = data;
   if (token) {
@@ -260,6 +260,16 @@ export async function login(mobile: string, password: string): Promise<AuthUser>
     }
   }
   return user;
+}
+
+// خروج: توکن جاری در سرور باطل می‌شود؛ خطا نادیده گرفته می‌شود چون نشست محلی
+// در هر صورت پاک می‌شود.
+export async function logout(): Promise<void> {
+  try {
+    await request<{ message: string }>('/api/auth/logout', { method: 'POST' });
+  } catch {
+    // نادیده می‌گیریم؛ خروج محلی انجام می‌شود.
+  }
 }
 
 // تغییر رمز عبور کاربر جاری؛ newPassword باید حداقل ۶ کاراکتر باشد.

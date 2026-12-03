@@ -9,6 +9,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
+import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "users")
@@ -20,6 +21,10 @@ public class User {
     @Column(name = "full_name", nullable = false, length = 200)
     private String fullName;
 
+    /** نام کاربری یکتا برای ورود (به‌جای موبایل) */
+    @Column(nullable = false, unique = true, length = 64)
+    private String username;
+
     @Column(nullable = false, unique = true, length = 20)
     private String mobile;
 
@@ -30,18 +35,28 @@ public class User {
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 
-    /** هش SHA-256 رمز عبور؛ رمز هرگز به‌صورت متن ساده ذخیره نمی‌شود. */
+    /** هش BCrypt رمز عبور (نمک داخل خود هش است)؛ رمز هرگز به‌صورت متن ساده ذخیره نمی‌شود. */
     @Column(name = "password_hash", length = 128)
     private String passwordHash;
 
-    /** نمک تصادفی (hex) مخصوص همین کاربر؛ در هش استفاده می‌شود. */
-    @Column(name = "password_salt", length = 64)
-    private String passwordSalt;
+    /** نسخه توکن؛ با تغییر رمز یا غیرفعال‌شدن، یک واحد زیاد می‌شود و همه توکن‌های قبلی باطل می‌شوند. */
+    @Column(name = "token_version", nullable = false)
+    private int tokenVersion = 1;
+
+    /** شمارنده ورودهای ناموفق متوالی (برای قفل حساب) */
+    @Column(name = "failed_login_attempts", nullable = false)
+    private int failedLoginAttempts = 0;
+
+    /** پایان قفل موقت حساب؛ null یعنی قفل نیست. */
+    @Column(name = "locked_until")
+    private LocalDateTime lockedUntil;
 
     public Long getId() { return id; }
     public void setId(Long id) { this.id = id; }
     public String getFullName() { return fullName; }
     public void setFullName(String fullName) { this.fullName = fullName; }
+    public String getUsername() { return username; }
+    public void setUsername(String username) { this.username = username; }
     public String getMobile() { return mobile; }
     public void setMobile(String mobile) { this.mobile = mobile; }
     public Role getRole() { return role; }
@@ -50,6 +65,10 @@ public class User {
     public void setActive(boolean active) { this.active = active; }
     public String getPasswordHash() { return passwordHash; }
     public void setPasswordHash(String passwordHash) { this.passwordHash = passwordHash; }
-    public String getPasswordSalt() { return passwordSalt; }
-    public void setPasswordSalt(String passwordSalt) { this.passwordSalt = passwordSalt; }
+    public int getTokenVersion() { return tokenVersion; }
+    public void setTokenVersion(int tokenVersion) { this.tokenVersion = tokenVersion; }
+    public int getFailedLoginAttempts() { return failedLoginAttempts; }
+    public void setFailedLoginAttempts(int failedLoginAttempts) { this.failedLoginAttempts = failedLoginAttempts; }
+    public LocalDateTime getLockedUntil() { return lockedUntil; }
+    public void setLockedUntil(LocalDateTime lockedUntil) { this.lockedUntil = lockedUntil; }
 }

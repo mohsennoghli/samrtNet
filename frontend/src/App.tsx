@@ -12,7 +12,7 @@ import ChangePasswordPage from './pages/ChangePasswordPage.tsx';
 import PmCalendarPage from './pages/PmCalendarPage.tsx';
 import ReportsPage from './pages/ReportsPage.tsx';
 import Icon, { type IconName } from './components/icons.tsx';
-import { clearStoredToken } from './api.ts';
+import { clearStoredToken, logout } from './api.ts';
 import type { AuthUser } from './types.ts';
 
 // مسیریابی ساده بدون کتابخانه: صفحه جاری در state نگه داشته می‌شود.
@@ -130,6 +130,7 @@ export default function App() {
   }
 
   function handleLogout() {
+    void logout();
     clearStoredToken();
     setUser(null);
     setRoute({ name: 'home' });

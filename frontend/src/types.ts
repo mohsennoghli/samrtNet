@@ -169,7 +169,7 @@ export interface DashboardStats {
 export interface AuthUser {
   id: number;
   fullName: string;
-  mobile: string;
+  username: string;
   roleId?: number;
   roleName?: string;
 }
@@ -182,6 +182,7 @@ export interface RoleItem {
 export interface UserItem {
   id: number;
   fullName: string;
+  username: string;
   mobile: string;
   roleId?: number;
   roleName?: string;
@@ -206,6 +207,7 @@ export interface AccreditationReport {
 
 export interface CreateUserData {
   fullName: string;
+  username: string;
   mobile: string;
   roleId: number;
   password: string;

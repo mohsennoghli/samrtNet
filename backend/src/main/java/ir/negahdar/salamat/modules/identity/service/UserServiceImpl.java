@@ -8,6 +8,8 @@ import ir.negahdar.salamat.modules.identity.repository.RoleRepository;
 import ir.negahdar.salamat.modules.identity.repository.UserRepository;
 import ir.negahdar.salamat.modules.identity.web.UserDtos;
 import java.util.List;
+import java.util.Optional;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -17,10 +19,13 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final RoleRepository roleRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public UserServiceImpl(UserRepository userRepository, RoleRepository roleRepository) {
+    public UserServiceImpl(UserRepository userRepository, RoleRepository roleRepository,
+                           PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.roleRepository = roleRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
@@ -29,18 +34,9 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new NotFoundException("کاربر یافت نشد: " + id));
     }
 
-    /** ورود: کاربر باید فعال باشد و رمز با هش ذخیره‌شده مطابقت کند. */
     @Override
-    public UserDtos.Response authenticate(String mobile, String rawPassword) {
-        User user = userRepository.findByMobile(mobile)
-                .orElseThrow(() -> new IllegalArgumentException("شماره موبایل یا رمز عبور نادرست است"));
-        if (!user.isActive()) {
-            throw new IllegalStateException("این کاربر غیرفعال شده است");
-        }
-        if (!PasswordHasher.matches(rawPassword, user.getPasswordSalt(), user.getPasswordHash())) {
-            throw new IllegalArgumentException("شماره موبایل یا رمز عبور نادرست است");
-        }
-        return toResponse(user);
+    public Optional<User> findByUsername(String username) {
+        return userRepository.findByUsername(username);
     }
 
     @Override
@@ -58,6 +54,9 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public UserDtos.Response create(UserDtos.Create dto) {
+        if (userRepository.existsByUsername(dto.username())) {
+            throw new ConflictException("کاربری با این نام کاربری وجود دارد: " + dto.username());
+        }
         if (userRepository.existsByMobile(dto.mobile())) {
             throw new ConflictException("کاربری با این شماره موبایل وجود دارد: " + dto.mobile());
         }
@@ -65,12 +64,11 @@ public class UserServiceImpl implements UserService {
                 .orElseThrow(() -> new NotFoundException("نقش یافت نشد: " + dto.roleId()));
         User user = new User();
         user.setFullName(dto.fullName());
+        user.setUsername(dto.username());
         user.setMobile(dto.mobile());
         user.setRole(role);
         user.setActive(true);
-        String salt = PasswordHasher.generateSalt();
-        user.setPasswordSalt(salt);
-        user.setPasswordHash(PasswordHasher.hash(dto.password(), salt));
+        user.setPasswordHash(passwordEncoder.encode(dto.password()));
         return toResponse(userRepository.save(user));
     }
 
@@ -78,15 +76,15 @@ public class UserServiceImpl implements UserService {
     @Transactional
     public UserDtos.Response changePassword(Long userId, String oldPassword, String newPassword) {
         User user = findOrThrow(userId);
-        if (!PasswordHasher.matches(oldPassword, user.getPasswordSalt(), user.getPasswordHash())) {
+        if (!passwordEncoder.matches(oldPassword, user.getPasswordHash())) {
             throw new IllegalArgumentException("رمز عبور فعلی نادرست است");
         }
         if (newPassword == null || newPassword.length() < 6) {
             throw new IllegalArgumentException("رمز عبور جدید حداقل ۶ کاراکتر باشد");
         }
-        String salt = PasswordHasher.generateSalt();
-        user.setPasswordSalt(salt);
-        user.setPasswordHash(PasswordHasher.hash(newPassword, salt));
+        user.setPasswordHash(passwordEncoder.encode(newPassword));
+        // نسخه توکن زیاد می‌شود؛ همه توکن‌های قبلی (حتی همین نشست) باطل می‌شوند.
+        user.setTokenVersion(user.getTokenVersion() + 1);
         return toResponse(userRepository.save(user));
     }
 
@@ -95,13 +93,17 @@ public class UserServiceImpl implements UserService {
     public UserDtos.Response setActive(Long id, boolean active) {
         User user = findOrThrow(id);
         user.setActive(active);
+        if (!active) {
+            // توکن‌های کاربر غیرفعال‌شده فوراً باطل شوند.
+            user.setTokenVersion(user.getTokenVersion() + 1);
+        }
         return toResponse(userRepository.save(user));
     }
 
     @Override
     public UserDtos.Response toResponse(User user) {
         return new UserDtos.Response(
-                user.getId(), user.getFullName(), user.getMobile(),
+                user.getId(), user.getFullName(), user.getUsername(), user.getMobile(),
                 user.getRole() == null ? null : user.getRole().getId(),
                 user.getRole() == null ? null : user.getRole().getName(),
                 user.isActive()

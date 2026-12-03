@@ -12,6 +12,8 @@ public final class UserDtos {
 
     public record Create(
             @NotBlank(message = "نام و نام خانوادگی الزامی است") String fullName,
+            @NotBlank(message = "نام کاربری الزامی است")
+            @Size(min = 3, max = 64, message = "نام کاربری حداقل ۳ کاراکتر باشد") String username,
             @NotBlank(message = "شماره موبایل الزامی است") String mobile,
             @NotNull(message = "نقش الزامی است") Long roleId,
             @NotBlank(message = "رمز عبور الزامی است")
@@ -24,7 +26,7 @@ public final class UserDtos {
 
     /** پاسخ کاربر؛ بدون هیچ فیلد رمزی */
     public record Response(
-            Long id, String fullName, String mobile,
+            Long id, String fullName, String username, String mobile,
             Long roleId, String roleName, boolean active
     ) {
     }
