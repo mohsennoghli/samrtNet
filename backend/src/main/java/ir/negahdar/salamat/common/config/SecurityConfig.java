@@ -6,6 +6,7 @@ import ir.negahdar.salamat.modules.identity.service.SecurityAuthorities;
 import ir.negahdar.salamat.modules.identity.service.TokenRevocationService;
 import jakarta.servlet.http.HttpServletResponse;
 import java.nio.charset.StandardCharsets;
+import java.util.List;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -18,6 +19,9 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.web.cors.CorsConfiguration;
+import org.springframework.web.cors.CorsConfigurationSource;
+import org.springframework.web.cors.UrlBasedCorsConfigurationSource;
 
 /**
  * امنیت با Spring Security و JWT (بدون نشست):
@@ -48,9 +52,28 @@ public class SecurityConfig {
         return new JwtAuthFilter(jwtService, userRepository, tokenRevocationService);
     }
 
+    /**
+     * پیکربندی CORS داخل زنجیره Spring Security. لازم است چون پاسخ 401 فیلتر JWT
+     * (توکن نامعتبر/منقضی) زنجیره را زود قطع می‌کند و به DispatcherServlet نمی‌رسد؛
+     * بدون این تنظیم، آن پاسخ هدر CORS ندارد، مرورگر آن را پنهان می‌کند و فرانت‌اند
+     * به‌جای 401 یک خطای شبکه (Failed to fetch) می‌بیند و به صفحه ورود برنمی‌گردد.
+     * با این فیلتر، همه پاسخ‌ها — از جمله 401 — هدر CORS دارند.
+     */
+    @Bean
+    public CorsConfigurationSource corsConfigurationSource() {
+        CorsConfiguration configuration = new CorsConfiguration();
+        configuration.setAllowedOrigins(List.of("http://localhost:5173", "http://localhost:3000"));
+        configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
+        configuration.setAllowedHeaders(List.of("*"));
+        UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
+        source.registerCorsConfiguration("/api/**", configuration);
+        return source;
+    }
+
     @Bean
     public SecurityFilterChain filterChain(HttpSecurity http, JwtAuthFilter jwtAuthFilter) throws Exception {
         http
+                .cors(cors -> cors.configurationSource(corsConfigurationSource()))
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session -> session
                         .sessionCreationPolicy(SessionCreationPolicy.STATELESS))

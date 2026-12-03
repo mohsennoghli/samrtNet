@@ -1916,3 +1916,103 @@ tr:hover td {
   font-size: 0.8rem;
   white-space: nowrap;
 }
+
+/* ---- اصلاح کنتراست دکمه‌ها + مدرن‌سازی ظاهر (UX ساده، UI به‌روز) ---- */
+
+/* دکمه‌ها: متن همیشه خوانا — سفید روی سبز، سرمه‌ای روی طلایی */
+.btn,
+.btn:hover,
+.btn:active,
+.btn:focus-visible {
+  color: #fff;
+}
+
+.btn-gold,
+.btn-gold:hover,
+.btn-gold:active {
+  color: #1b2a4a;
+}
+
+.btn-outline,
+.btn-outline:hover,
+.btn-outline:active {
+  color: var(--primary);
+}
+
+.chip.active,
+.chip.active:hover {
+  color: #fff;
+}
+
+.side-nav-item.active,
+.side-nav-item.active:hover {
+  color: #fff;
+}
+
+.side-nav-item.active .nav-icon {
+  color: #fff;
+}
+
+/* کارت‌ها و جدول: گوشه نرم‌تر */
+.detail-section,
+.chart-card,
+.stat-card,
+.shortcut-card,
+.task-row,
+.table-wrap,
+.auth-card {
+  border-radius: 16px;
+}
+
+/* جدول: سربرگ چسبان، سلول‌های بازتر */
+.table-wrap thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+th,
+td {
+  padding: 0.85rem 1rem;
+}
+
+/* چیپ‌ها: مدرن‌تر و خواناتر */
+.chip {
+  font-weight: 600;
+  border-width: 1.5px;
+}
+
+/* ورودی‌ها: فوکوس نرم */
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(12, 117, 102, 0.15);
+}
+
+/* جست‌وجوی داخل فهرست */
+.list-search {
+  width: 100%;
+  max-width: 420px;
+  margin-bottom: 1rem;
+  padding: 0.65rem 1rem;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  font-size: 1rem;
+}
+
+.list-search:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(12, 117, 102, 0.15);
+}
+
+/* ریتم تیترها */
+.page-title {
+  margin-bottom: 0.25rem;
+}
+
+.page-subtitle {
+  margin-top: 0;
+}

@@ -18,9 +18,14 @@ const FILTERS: { key: StatusFilter; label: string }[] = [
   { key: 'SCRAPPED', label: 'اسقاط شده' },
 ];
 
+function normalizeFa(value: string): string {
+  return value.replace(/ي/g, 'ی').replace(/ك/g, 'ک').toLowerCase();
+}
+
 export default function EquipmentListPage({ onOpenEquipment }: EquipmentListPageProps) {
   const [equipment, setEquipment] = useState<Equipment[]>([]);
   const [filter, setFilter] = useState<StatusFilter>('ALL');
+  const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -37,15 +42,30 @@ export default function EquipmentListPage({ onOpenEquipment }: EquipmentListPage
 
   useEffect(load, []);
 
-  const visible = useMemo(
-    () => (filter === 'ALL' ? equipment : equipment.filter((e) => e.status === filter)),
-    [equipment, filter],
-  );
+  const visible = useMemo(() => {
+    const byStatus =
+      filter === 'ALL' ? equipment : equipment.filter((e) => e.status === filter);
+    const q = normalizeFa(search.trim());
+    if (!q) return byStatus;
+    return byStatus.filter((e) =>
+      [e.name, e.code, e.serialNo, e.model, e.categoryName ?? '', e.locationName ?? '']
+        .some((v) => normalizeFa(v).includes(q)),
+    );
+  }, [equipment, filter, search]);
 
   return (
     <div>
       <h1 className="page-title">فهرست تجهیزات</h1>
       <p className="page-subtitle">همه تجهیزات ثبت‌شده در سامانه</p>
+
+      <input
+        className="list-search"
+        type="search"
+        value={search}
+        onChange={(e) => setSearch(e.target.value)}
+        placeholder="جست‌وجو در فهرست: نام، کد، سریال یا مدل…"
+        aria-label="جست‌وجو در فهرست تجهیزات"
+      />
 
       <div className="chip-row" role="group" aria-label="فیلتر بر اساس وضعیت">
         {FILTERS.map((f) => (
