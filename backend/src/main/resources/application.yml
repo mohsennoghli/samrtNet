@@ -2,6 +2,19 @@ server:
   port: 8080
 
 spring:
+  autoconfigure:
+    # Spring AI 1.1.8 در auto-configurationهای OpenAI به کلاس
+    # org.springframework.boot.autoconfigure.web.client.RestClientAutoConfiguration
+    # ارجاع می‌دهد که در Spring Boot 4.0.0 دیگر وجود ندارد (حذف شده است) و
+    # همین باعث خطای ClassNotFoundException در استارت می‌شد. ما مدل OpenAI را
+    # دستی با Builder می‌سازیم، پس این auto-configurationها لازم نیستند.
+    exclude:
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiChatAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiEmbeddingAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiImageAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioSpeechAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioTranscriptionAutoConfiguration
+      - org.springframework.ai.model.openai.autoconfigure.OpenAiModerationAutoConfiguration
   datasource:
     url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/negahdar}
     username: ${SPRING_DATASOURCE_USERNAME:negahdar}
