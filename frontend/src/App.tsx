@@ -293,7 +293,6 @@ export default function App() {
           {route.name === 'bugreports' && (
             <BugReportPage
               currentUserId={user.id}
-              currentUserName={user.fullName}
               canReply={
                 user.roleName === 'مدیر سیستم' ||
                 user.roleName === 'سرپرست نت'

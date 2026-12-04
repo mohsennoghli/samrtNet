@@ -1,33 +1,14 @@
-import { useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import { showJalaliDate, toFaDigits } from '../labels.ts';
 import ComboBox from '../components/ComboBox.tsx';
-
-// داده نمایشی — فرانت‌اند اول؛ بعد از تایید ظاهر، به بک‌اند وصل می‌شود
-// (مهاجرت V7: جدول‌های bug_reports و bug_report_replies).
-type BugSeverity = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-type BugStatus = 'NEW' | 'IN_REVIEW' | 'ANSWERED' | 'CLOSED';
-
-interface BugReply {
-  id: number;
-  authorName: string;
-  isAdmin: boolean;
-  text: string;
-  createdAt: string;
-}
-
-interface BugReport {
-  id: number;
-  title: string;
-  section: string;
-  severity: BugSeverity;
-  description: string;
-  reporterId: number;
-  reporterName: string;
-  status: BugStatus;
-  createdAt: string;
-  replies: BugReply[];
-}
+import {
+  createBugReport,
+  listBugReports,
+  replyBugReport,
+  updateBugReportStatus,
+} from '../api.ts';
+import type { BugReport, BugSeverity, BugStatus } from '../types.ts';
 
 const SEVERITY_LABELS: Record<BugSeverity, string> = {
   LOW: 'کم',
@@ -69,83 +50,20 @@ const SECTIONS = [
   'ورود',
 ];
 
-const MOCK_REPORTS: BugReport[] = [
-  {
-    id: 1,
-    title: 'سررسید تقویم نت یک روز عقب‌تر است',
-    section: 'تقویم نت',
-    severity: 'HIGH',
-    description:
-      'سررسید سرویس دوره‌ای ونتیلاتور ICU در تقویم یک روز دیرتر از تاریخ واقعی نشان داده می‌شود؛ در فهرست سرویس‌ها تاریخ درست است.',
-    reporterId: 2,
-    reporterName: 'محمد کریمی',
-    status: 'NEW',
-    createdAt: '2026-12-03',
-    replies: [],
-  },
-  {
-    id: 2,
-    title: 'جست‌وجوی تجهیزات با کد سریال نتیجه نمی‌دهد',
-    section: 'تجهیزات',
-    severity: 'MEDIUM',
-    description:
-      'در لیست تجهیزات، جست‌وجو با شماره سریال دستگاه هیچ نتیجه‌ای نمی‌دهد؛ با نام و کد دستگاه جست‌وجو کار می‌کند.',
-    reporterId: 3,
-    reporterName: 'سارا احمدی',
-    status: 'IN_REVIEW',
-    createdAt: '2026-12-02',
-    replies: [],
-  },
-  {
-    id: 3,
-    title: 'دکمه تغییر رمز بعد از ورود دوباره دیده نمی‌شود',
-    section: 'ورود',
-    severity: 'LOW',
-    description:
-      'بعد از خروج و ورود دوباره، دکمه «تغییر رمز» در سربرگ دیده نمی‌شود تا وقتی صفحه را تازه‌سازی کنم.',
-    reporterId: 4,
-    reporterName: 'مریم حسینی',
-    status: 'NEW',
-    createdAt: '2026-12-01',
-    replies: [],
-  },
-  {
-    id: 4,
-    title: 'گزارش اعتباربخشی CSV خالی دانلود می‌شود',
-    section: 'گزارش‌ها',
-    severity: 'CRITICAL',
-    description:
-      'خروجی CSV گزارش اعتباربخشی فقط سربرگ دارد و هیچ ردیفی ندارد؛ در حالی که در صفحه گزارش، اعداد نمایش داده می‌شوند.',
-    reporterId: 1,
-    reporterName: 'علی رضایی',
-    status: 'ANSWERED',
-    createdAt: '2026-11-30',
-    replies: [
-      {
-        id: 1,
-        authorName: 'مدیر سیستم',
-        isAdmin: true,
-        text: 'بررسی شد؛ مشکل از خروجی CSV بود و اصلاح شد. لطفاً دوباره دانلود کنید و نتیجه را بگویید.',
-        createdAt: '2026-12-01',
-      },
-    ],
-  },
-];
-
 interface BugReportPageProps {
   currentUserId: number;
-  currentUserName: string;
   // مدیر و سرپرست نت همه گزارش‌ها را می‌بینند و پاسخ می‌دهند؛
-  // کاربر عادی فقط گزارش‌های خودش را می‌بیند.
+  // کاربر عادی فقط گزارش‌های خودش را می‌بیند (محدودیت در بک‌اند اعمال می‌شود).
   canReply: boolean;
 }
 
 export default function BugReportPage({
   currentUserId,
-  currentUserName,
   canReply,
 }: BugReportPageProps) {
-  const [reports, setReports] = useState<BugReport[]>(MOCK_REPORTS);
+  const [reports, setReports] = useState<BugReport[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [title, setTitle] = useState('');
   const [section, setSection] = useState('');
   const [severity, setSeverity] = useState<BugSeverity>('MEDIUM');
@@ -157,29 +75,44 @@ export default function BugReportPage({
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [replyText, setReplyText] = useState('');
 
-  const visibleReports = useMemo(
-    () =>
-      canReply
-        ? reports
-        : reports.filter((r) => r.reporterId === currentUserId),
-    [reports, canReply, currentUserId],
-  );
+  const fetchReports = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await listBugReports(
+        search.trim() || undefined,
+        statusFilter || undefined,
+      );
+      setReports(data);
+      setLoadError(null);
+    } catch (err) {
+      setLoadError(
+        err instanceof Error ? err.message : 'خطا در دریافت گزارش‌ها',
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [search, statusFilter]);
 
-  const filteredReports = useMemo(() => {
-    const q = search.trim();
-    return visibleReports.filter(
-      (r) =>
-        (statusFilter === '' || r.status === statusFilter) &&
-        (q === '' || r.title.includes(q) || r.description.includes(q)),
-    );
-  }, [visibleReports, search, statusFilter]);
+  // جست‌وجو با مکث کوتاه فرستاده می‌شود تا با هر حرف یک درخواست نرود.
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      void fetchReports();
+    }, 300);
+    return () => clearTimeout(timer);
+  }, [fetchReports]);
 
   const selected = useMemo(
     () => reports.find((r) => r.id === selectedId) ?? null,
     [reports, selectedId],
   );
 
-  function handleSubmit(event: FormEvent) {
+  function replaceReport(updated: BugReport) {
+    setReports((prev) =>
+      prev.map((r) => (r.id === updated.id ? updated : r)),
+    );
+  }
+
+  async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setFormError(null);
     setFormSuccess(null);
@@ -191,63 +124,45 @@ export default function BugReportPage({
       setFormError('بخش مربوط را انتخاب کنید.');
       return;
     }
-    const today = new Date().toISOString().slice(0, 10);
-    const nextId = reports.reduce((max, r) => Math.max(max, r.id), 0) + 1;
-    const created: BugReport = {
-      id: nextId,
-      title: title.trim(),
-      section,
-      severity,
-      description: description.trim(),
-      reporterId: currentUserId,
-      reporterName: currentUserName,
-      status: 'NEW',
-      createdAt: today,
-      replies: [],
-    };
-    setReports((prev) => [created, ...prev]);
-    setFormSuccess('گزارش شما ثبت شد؛ پاسخ مدیر در همین صفحه نمایش داده می‌شود.');
-    setTitle('');
-    setSection('');
-    setDescription('');
-    setSelectedId(nextId);
+    try {
+      const created = await createBugReport({
+        title: title.trim(),
+        section,
+        severity,
+        description: description.trim(),
+      });
+      setReports((prev) => [created, ...prev]);
+      setFormSuccess('گزارش شما ثبت شد؛ پاسخ مدیر در همین صفحه نمایش داده می‌شود.');
+      setTitle('');
+      setSection('');
+      setDescription('');
+      setSelectedId(created.id);
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'خطا در ثبت گزارش');
+    }
   }
 
-  function updateStatus(id: number, status: BugStatus) {
-    setReports((prev) =>
-      prev.map((r) => (r.id === id ? { ...r, status } : r)),
-    );
+  async function updateStatus(id: number, status: BugStatus) {
+    try {
+      const updated = await updateBugReportStatus(id, status);
+      replaceReport(updated);
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'خطا در تغییر وضعیت',
+      );
+    }
   }
 
-  function handleReply(event: FormEvent) {
+  async function handleReply(event: FormEvent) {
     event.preventDefault();
     if (!selected || replyText.trim() === '') return;
-    const today = new Date().toISOString().slice(0, 10);
-    const nextReplyId = selected.replies.reduce(
-      (max, r) => Math.max(max, r.id),
-      0,
-    ) + 1;
-    setReports((prev) =>
-      prev.map((r) =>
-        r.id === selected.id
-          ? {
-              ...r,
-              status: 'ANSWERED',
-              replies: [
-                ...r.replies,
-                {
-                  id: nextReplyId,
-                  authorName: currentUserName,
-                  isAdmin: true,
-                  text: replyText.trim(),
-                  createdAt: today,
-                },
-              ],
-            }
-          : r,
-      ),
-    );
-    setReplyText('');
+    try {
+      const updated = await replyBugReport(selected.id, replyText.trim());
+      replaceReport(updated);
+      setReplyText('');
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'خطا در ارسال پاسخ');
+    }
   }
 
   return (
@@ -313,7 +228,7 @@ export default function BugReportPage({
       </section>
 
       <section className="detail-section">
-        <h2>گزارش‌های ثبت‌شده ({toFaDigits(filteredReports.length)})</h2>
+        <h2>گزارش‌های ثبت‌شده ({toFaDigits(reports.length)})</h2>
         <div className="list-filters">
           <input
             className="search-input"
@@ -336,7 +251,11 @@ export default function BugReportPage({
             ariaLabel="فیلتر وضعیت"
           />
         </div>
-        {filteredReports.length === 0 ? (
+        {loading ? (
+          <p className="empty-note">در حال بارگذاری…</p>
+        ) : loadError ? (
+          <p className="form-error">{loadError}</p>
+        ) : reports.length === 0 ? (
           <p className="empty-note">گزارشی پیدا نشد.</p>
         ) : (
           <div className="table-wrap">
@@ -352,7 +271,7 @@ export default function BugReportPage({
                 </tr>
               </thead>
               <tbody>
-                {filteredReports.map((report) => (
+                {reports.map((report) => (
                   <tr
                     key={report.id}
                     className="clickable-row"
@@ -383,7 +302,7 @@ export default function BugReportPage({
                         {STATUS_LABELS[report.status]}
                       </span>
                     </td>
-                    <td>{showJalaliDate(report.createdAt)}</td>
+                    <td>{showJalaliDate(report.createdAt.slice(0, 10))}</td>
                   </tr>
                 ))}
               </tbody>
@@ -406,14 +325,14 @@ export default function BugReportPage({
           </div>
           <p className="form-note">
             {selected.section} • {selected.reporterName} •{' '}
-            {showJalaliDate(selected.createdAt)} •{' '}
+            {showJalaliDate(selected.createdAt.slice(0, 10))} •{' '}
             {STATUS_LABELS[selected.status]}
           </p>
           <div className="bug-thread">
             <div className="bug-message">
               <div className="bug-message-head">
                 <strong>{selected.reporterName}</strong>
-                <span>{showJalaliDate(selected.createdAt)}</span>
+                <span>{showJalaliDate(selected.createdAt.slice(0, 10))}</span>
               </div>
               <p>{selected.description || selected.title}</p>
             </div>
@@ -424,7 +343,7 @@ export default function BugReportPage({
               >
                 <div className="bug-message-head">
                   <strong>{reply.authorName}</strong>
-                  <span>{showJalaliDate(reply.createdAt)}</span>
+                  <span>{showJalaliDate(reply.createdAt.slice(0, 10))}</span>
                 </div>
                 <p>{reply.text}</p>
               </div>

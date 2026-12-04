@@ -11,6 +11,8 @@ import type {
   AiPrediction,
   AssistantChatResponse,
   AuthUser,
+  BugReport,
+  BugReportCreateData,
   CreateUserData,
   DashboardStats,
   Equipment,
@@ -356,6 +358,47 @@ export function resetUserPassword(id: number, newPassword: string): Promise<User
 
 export function deleteUser(id: number): Promise<void> {
   return request<void>(`/api/users/${id}`, { method: 'DELETE' });
+}
+
+// ---- اعلام اشکالات ----
+
+// فهرست گزارش‌ها؛ q جست‌وجو در عنوان و توضیح، status فیلتر وضعیت (اختیاری).
+// بک‌اند خودش دسترسی را محدود می‌کند: مدیر/سرپرست همه را می‌بینند، بقیه فقط گزارش‌های خودشان را.
+export function listBugReports(q?: string, status?: string): Promise<BugReport[]> {
+  const params = new URLSearchParams();
+  if (q) params.set('q', q);
+  if (status) params.set('status', status);
+  const query = params.toString();
+  return request<BugReport[]>(`/api/bug-reports${query ? `?${query}` : ''}`);
+}
+
+export function createBugReport(data: BugReportCreateData): Promise<BugReport> {
+  return request<BugReport>('/api/bug-reports', {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+export function getBugReport(id: number): Promise<BugReport> {
+  return request<BugReport>(`/api/bug-reports/${id}`);
+}
+
+// پاسخ مدیر/سرپرست؛ وضعیت گزارش خودکار به «پاسخ داده شد» می‌رود.
+export function replyBugReport(id: number, message: string): Promise<BugReport> {
+  return request<BugReport>(`/api/bug-reports/${id}/replies`, {
+    method: 'POST',
+    body: JSON.stringify({ message }),
+  });
+}
+
+export function updateBugReportStatus(
+  id: number,
+  status: string,
+): Promise<BugReport> {
+  return request<BugReport>(`/api/bug-reports/${id}/status`, {
+    method: 'PATCH',
+    body: JSON.stringify({ status }),
+  });
 }
 
 // ---- سرویس پایتون (ai-service): تحلیل و پیش‌بینی ----
