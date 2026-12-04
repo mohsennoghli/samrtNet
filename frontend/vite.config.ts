@@ -9,7 +9,16 @@ export default defineConfig({
     port: 5173,
     proxy: {
       '/api': 'http://localhost:8080',
-      '/ai': 'http://localhost:8000',
+      // نکته: Vite برخلاف nginx پیشوند مسیر را خودش حذف نمی‌کند؛ اگر rewrite
+      // نباشد درخواست «/ai/stats/mtbf» همان‌طور به «localhost:8000/ai/stats/mtbf»
+      // می‌رسد و سرویس پایتون (که روت‌هایش از ریشه است) 404 می‌دهد و صفحه
+      // پیش‌بینی به اشتباه «سرویس پایین است» نشان می‌دهد. nginx این کار را با
+      // اسلش انتهایی proxy_pass انجام می‌دهد.
+      '/ai': {
+        target: 'http://localhost:8000',
+        changeOrigin: true,
+        rewrite: (path) => path.replace(/^\/ai/, ''),
+      },
     },
   },
 });
