@@ -31,6 +31,11 @@ const ABOUT_FEATURES = [
     title: 'کاربران و نقش‌ها',
     text: 'دسترسی هر نقش، از مدیر سیستم تا درخواست‌کننده',
   },
+  {
+    icon: 'chat' as const,
+    title: 'اعلام اشکالات',
+    text: 'گزارش مشکل در برنامه و دریافت پاسخ مدیر',
+  },
 ];
 
 export default function AboutPage() {
@@ -58,23 +63,6 @@ export default function AboutPage() {
           ))}
         </div>
       </section>
-
-      <footer className="contact-section" aria-label="ارتباط با ما">
-        <h2>ارتباط با ما</h2>
-        <p>
-          برای خرید، پشتیبانی و درخواست نمایش (دمو) با ما در ارتباط باشید.
-        </p>
-        <ul className="contact-list">
-          <li>
-            <span>تلفن</span>
-            <span className="contact-value">به‌زودی</span>
-          </li>
-          <li>
-            <span>ایمیل</span>
-            <span className="contact-value">به‌زودی</span>
-          </li>
-        </ul>
-      </footer>
     </div>
   );
 }

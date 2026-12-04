@@ -57,7 +57,9 @@ const PRIORITY_COLORS: Record<string, string> = {
 
 interface HomePageProps {
   onOpenEquipment: (id: number) => void;
-  onNavigate: (name: 'list' | 'pm' | 'workorders' | 'reports') => void;
+  onNavigate: (name: 'list' | 'pm' | 'workorders' | 'reports' | 'calendar') => void;
+  currentUserName: string;
+  isTechnician: boolean;
 }
 
 type ChartModalKey = 'equipment' | 'workorders' | 'pm' | 'calibration';
@@ -91,7 +93,10 @@ function DetailRows({
 // تجهیزات نمونه‌ای که در داده‌های اولیه (seed) بک‌اند وجود دارند
 const SAMPLE_DEVICES = ['ونتیلاتور ICU', 'مانیتور بیمار', 'سی‌تی‌اسکن'];
 
-export default function HomePage({ onOpenEquipment, onNavigate }: HomePageProps) {
+export default function HomePage({ onOpenEquipment, onNavigate, currentUserName, isTechnician }: HomePageProps) {
+  const [view, setView] = useState<'manager' | 'technician'>(
+    isTechnician ? 'technician' : 'manager',
+  );
   const [query, setQuery] = useState('');
   const [results, setResults] = useState<Equipment[] | null>(null);
   const [loading, setLoading] = useState(false);
@@ -129,6 +134,44 @@ export default function HomePage({ onOpenEquipment, onNavigate }: HomePageProps)
         : [],
     [workOrders],
   );
+
+  // نمای تکنسین: فقط دستور کارهای بازِ تخصیص‌یافته به کاربر جاری
+  const myWorkOrders = useMemo(
+    () =>
+      workOrders
+        ? workOrders
+            .filter(
+              (o) =>
+                o.status !== 'DONE' &&
+                o.status !== 'CLOSED' &&
+                o.assignedToName === currentUserName,
+            )
+            .sort((a, b) => (a.openedAt < b.openedAt ? 1 : -1))
+        : [],
+    [workOrders, currentUserName],
+  );
+
+  // نوار هفته شمسی (شنبه تا جمعه) برای نمای تکنسین
+  const weekStrip = useMemo(() => {
+    const now = new Date();
+    const daysSinceSaturday = (now.getDay() + 1) % 7;
+    const saturday = new Date(now);
+    saturday.setDate(now.getDate() - daysSinceSaturday);
+    const weekdayFmt = new Intl.DateTimeFormat('fa-IR', {
+      weekday: 'short',
+    });
+    const dayFmt = new Intl.DateTimeFormat('fa-IR', { day: 'numeric' });
+    return Array.from({ length: 7 }, (_, i) => {
+      const d = new Date(saturday);
+      d.setDate(saturday.getDate() + i);
+      return {
+        key: d.toDateString(),
+        weekday: weekdayFmt.format(d),
+        day: dayFmt.format(d),
+        isToday: d.toDateString() === now.toDateString(),
+      };
+    });
+  }, []);
 
   // برش‌های نمودارها از داده واقعی گزارش
   const equipmentSlices = useMemo(
@@ -317,7 +360,28 @@ export default function HomePage({ onOpenEquipment, onNavigate }: HomePageProps)
         </p>
       </section>
 
-      {shortcuts.length > 0 && (
+      <div className="view-switch" role="tablist" aria-label="نمای خانه">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === 'manager'}
+          className={view === 'manager' ? 'active' : ''}
+          onClick={() => setView('manager')}
+        >
+          نمای مدیر
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === 'technician'}
+          className={view === 'technician' ? 'active' : ''}
+          onClick={() => setView('technician')}
+        >
+          نمای تکنسین
+        </button>
+      </div>
+
+      {view === 'manager' && shortcuts.length > 0 && (
         <section className="shortcuts" aria-label="میان‌برها">
           {shortcuts.map((s) => (
             <button
@@ -366,7 +430,7 @@ export default function HomePage({ onOpenEquipment, onNavigate }: HomePageProps)
         </>
       )}
 
-      {workOrders !== null && (
+      {view === 'manager' && workOrders !== null && (
         <section className="home-section" aria-label="کارهای امروز من">
           <div className="section-head">
             <h2>کارهای امروز من</h2>
@@ -430,7 +494,7 @@ export default function HomePage({ onOpenEquipment, onNavigate }: HomePageProps)
         </section>
       )}
 
-      {report && (
+      {view === 'manager' && report && (
         <section className="home-section" aria-label="نمودارهای مدیریتی">
           <h2 className="charts-title">نمودارهای مدیریتی</h2>
           <div className="charts-grid">
@@ -489,6 +553,118 @@ export default function HomePage({ onOpenEquipment, onNavigate }: HomePageProps)
             </div>
           </div>
         </section>
+      )}
+
+      {view === 'technician' && (
+        <>
+          <section className="home-section" aria-label="هفته جاری">
+            <div className="week-strip">
+              {weekStrip.map((d) => (
+                <div
+                  key={d.key}
+                  className={`week-day${d.isToday ? ' today' : ''}`}
+                >
+                  <span className="week-weekday">{d.weekday}</span>
+                  <span className="week-date">{d.day}</span>
+                </div>
+              ))}
+            </div>
+          </section>
+
+          <section className="home-section" aria-label="دستور کارهای من">
+            <div className="section-head">
+              <h2>دستور کارهای من</h2>
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => onNavigate('workorders')}
+              >
+                مشاهده همه
+              </button>
+            </div>
+            {workOrders === null ? (
+              <p className="empty-state">در حال دریافت دستور کارها…</p>
+            ) : myWorkOrders.length === 0 ? (
+              <p className="empty-state">دستور کار بازی به شما تخصیص داده نشده است.</p>
+            ) : (
+              myWorkOrders.map((order) => {
+                const statusColor =
+                  WORK_ORDER_STATUS_COLORS[order.status] ?? '#6b7280';
+                const priorityColor =
+                  PRIORITY_COLORS[order.priority] ?? '#6b7280';
+                return (
+                  <button
+                    key={order.id}
+                    type="button"
+                    className="task-row"
+                    onClick={() => onOpenEquipment(order.equipmentId)}
+                  >
+                    <span className="task-main">
+                      <span className="task-title">
+                        {order.equipmentName} — {order.woNo}
+                      </span>
+                      <span className="task-meta">
+                        {showJalaliDate(order.openedAt.slice(0, 10))}
+                      </span>
+                    </span>
+                    <span
+                      className="pill"
+                      style={{
+                        backgroundColor: `${priorityColor}1a`,
+                        color: priorityColor,
+                      }}
+                    >
+                      {WORK_ORDER_PRIORITY_LABELS[order.priority] ??
+                        order.priority}
+                    </span>
+                    <span
+                      className="pill"
+                      style={{
+                        backgroundColor: `${statusColor}1a`,
+                        color: statusColor,
+                      }}
+                    >
+                      {WORK_ORDER_STATUS_LABELS[order.status] ?? order.status}
+                    </span>
+                  </button>
+                );
+              })
+            )}
+          </section>
+
+          {report && (
+            <section className="shortcuts" aria-label="سرویس‌های دوره‌ای">
+              <button
+                type="button"
+                className="shortcut-card shortcut-alert"
+                onClick={() => onNavigate('calendar')}
+              >
+                <Icon name="calendarCheck" className="shortcut-icon" />
+                <span className="shortcut-text">
+                  <span className="shortcut-value">
+                    {toFaDigits(report.pmOverdue)}
+                  </span>
+                  <span className="shortcut-label">سرویس سررسید گذشته</span>
+                </span>
+              </button>
+              <button
+                type="button"
+                className="shortcut-card"
+                onClick={() => onNavigate('calendar')}
+              >
+                <Icon name="calendar" className="shortcut-icon" />
+                <span className="shortcut-text">
+                  <span className="shortcut-value">
+                    {toFaDigits(report.pmDueIn30Days)}
+                  </span>
+                  <span className="shortcut-label">
+                    سررسید در ۳۰ روز آینده
+                  </span>
+                </span>
+              </button>
+            </section>
+          )}
+        </>
       )}
 
       {chartModal === 'equipment' && report && (

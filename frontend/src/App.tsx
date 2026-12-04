@@ -13,6 +13,8 @@ import UsersPage from './pages/UsersPage.tsx';
 import ChangePasswordPage from './pages/ChangePasswordPage.tsx';
 import PmCalendarPage from './pages/PmCalendarPage.tsx';
 import ReportsPage from './pages/ReportsPage.tsx';
+import BugReportPage from './pages/BugReportPage.tsx';
+import ContactPage from './pages/ContactPage.tsx';
 import Icon, { type IconName } from './components/icons.tsx';
 import AssistantChat from './components/AssistantChat.tsx';
 import { clearStoredToken, logout } from './api.ts';
@@ -32,6 +34,8 @@ type Route =
   | { name: 'calendar' }
   | { name: 'reports' }
   | { name: 'password' }
+  | { name: 'bugreports' }
+  | { name: 'contact' }
   | { name: 'about' };
 
 // منوی درختی: گروه‌های بازشونده با آیکن مرتبط برای هر مورد.
@@ -84,6 +88,8 @@ const MENU: MenuEntry[] = [
     icon: 'sliders',
     children: [{ route: 'users', label: 'کاربران', icon: 'users' }],
   },
+  { kind: 'leaf', route: 'bugreports', label: 'اعلام اشکالات', icon: 'chat' },
+  { kind: 'leaf', route: 'contact', label: 'ارتباط با ما', icon: 'phone' },
   { kind: 'leaf', route: 'about', label: 'درباره', icon: 'info' },
 ];
 
@@ -259,7 +265,12 @@ export default function App() {
 
         <main className="container app-main">
           {route.name === 'home' && (
-            <HomePage onOpenEquipment={openEquipment} onNavigate={go} />
+            <HomePage
+              onOpenEquipment={openEquipment}
+              onNavigate={go}
+              currentUserName={user.fullName}
+              isTechnician={user.roleName === 'تکنسین'}
+            />
           )}
           {route.name === 'list' && (
             <EquipmentListPage onOpenEquipment={openEquipment} />
@@ -275,6 +286,17 @@ export default function App() {
             <PmCalendarPage onOpenEquipment={openEquipment} />
           )}
           {route.name === 'reports' && <ReportsPage />}
+          {route.name === 'bugreports' && (
+            <BugReportPage
+              currentUserId={user.id}
+              currentUserName={user.fullName}
+              canReply={
+                user.roleName === 'مدیر سیستم' ||
+                user.roleName === 'سرپرست نت'
+              }
+            />
+          )}
+          {route.name === 'contact' && <ContactPage />}
           {route.name === 'about' && <AboutPage />}
           {route.name === 'password' && (
             <ChangePasswordPage
