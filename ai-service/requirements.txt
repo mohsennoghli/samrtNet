@@ -4,3 +4,4 @@ psycopg[binary]
 pydantic
 pyjwt
 bcrypt
+openai

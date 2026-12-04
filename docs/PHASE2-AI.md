@@ -12,18 +12,24 @@
 - فرانت‌اند: `src/components/AssistantChat.tsx` — دکمه شناور + پنل چت با
   دستورهای آماده (یک ضربه) و دکمه «مشاهده» روی نتیجه هر کار.
 
-مدل فعلی بدون سرویس بیرونی و بدون کلید کار می‌کند. وقتی مدل زبانی انتخاب
-شد، فقط همین لایه تفسیر جایگزین می‌شود:
+مدل: OpenAI با کلید (انتخاب کاربر، ۲۰۲۶-۱۲-۰۴)؛ مدل پیش‌فرض `gpt-4o-mini`
+(ارزان و سریع؛ برای چت ابزارمحور کافی است).
 
-1. به `backend/pom.xml` اضافه کن (Spring AI 1.1 برای Spring Boot 4):
-   `org.springframework.ai:spring-ai-starter-model-openai` یا
-   `spring-ai-starter-model-ollama`
-2. کلید را در `application.yml` بگذار (`spring.ai.openai.api-key`) یا آدرس
-   Ollama محلی (`spring.ai.ollama.base-url`)؛ داده بیمارستان با Ollama از
-   سرور بیرون نمی‌رود.
-3. متدهای `AssistantTools` را با `@Tool` به `ChatClient` وصل کن و
-   `AssistantServiceImpl` را با فراخوانی مدل جایگزین کن؛ امضای ابزارها
-   عوض نمی‌شود.
+نحوه وصل — هر دو طرف همین الگو را دارند (اول مدل؛ اگر کلید نبود یا تماس
+خطا داد، مفسر قانون‌محور جایگزین می‌شود):
+- اسپرینگ: `spring-ai-starter-model-openai` (BOM 1.1.8) در pom؛ متدهای
+  `AssistantTools` با `@Tool` علامت خورده‌اند؛ `AssistantServiceImpl`
+  کلاینت را فقط وقتی می‌سازد که `OPENAI_API_KEY` تنظیم شده باشد.
+- پایتون: بسته `openai` در requirements؛ `app/llm.py` با همان ابزارها و
+  همان system prompt؛ اگر کلید یا بسته نباشد، `llm_chat` مقدار None
+  برمی‌گرداند و مفسر قانون‌محور جایگزین می‌شود.
+
+کلید (فقط روی سرور، هرگز در مخزن):
+1. در platform.openai.com یک API key بساز (حساب OpenAI باید billing فعال داشته باشد).
+2. کنار docker-compose.yml یک فایل `.env` بساز (در git نیست) با این خط:
+   `OPENAI_API_KEY=sk-...`
+   (اختیاری: `OPENAI_MODEL=gpt-4o-mini` — پیش‌فرض همین است.)
+3. بک‌اند و ai-service را ری‌استارت کن.
 
 ## فاز کامل — سرویس پایتون (FastAPI)
 

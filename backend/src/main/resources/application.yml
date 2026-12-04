@@ -27,3 +27,11 @@ app:
     # DEV ONLY — مقدار پیش‌فرض توسعه است؛ در تولید حتماً با متغیر محیطی JWT_SECRET
     # یک راز تصادفی حداقل ۳۲ کاراکتری جایگزین شود.
     secret: ${JWT_SECRET:dev-only-change-me-in-production-0123456789abcdef}
+
+assistant:
+  llm:
+    # کلید OpenAI را اینجا ننویسید؛ از متغیر محیطی OPENAI_API_KEY خوانده می‌شود
+    # (فایل .env کنار docker-compose.yml — این فایل در git نیست).
+    # اگر کلید خالی باشد، چت با مفسر قانون‌محور داخلی کار می‌کند.
+    api-key: ${OPENAI_API_KEY:}
+    model: ${OPENAI_MODEL:gpt-4o-mini}

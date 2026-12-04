@@ -71,6 +71,12 @@ def chat(user_id: int, message: str | None) -> dict:
     raw = (message or "").strip()
     if not raw:
         return _reply(f"سلام! چه کاری برات انجام بدم؟ {help_text()}", [])
+    # اول مدل زبانی (OpenAI)؛ اگر کلید نیست یا تماس خطا داد، مفسر قانون‌محور پایین جایگزین می‌شود.
+    from app import llm
+
+    llm_result = llm.llm_chat(user_id, raw)
+    if llm_result is not None:
+        return llm_result
     text = normalize_persian(raw)
 
     if (

@@ -26,6 +26,8 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-negahdar}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-negahdar}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-negahdar}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
 
   frontend:
     build: ./frontend
@@ -45,6 +47,8 @@ services:
         condition: service_healthy
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-negahdar}:${POSTGRES_PASSWORD:-negahdar}@postgres:5432/${POSTGRES_DB:-negahdar}
+      OPENAI_API_KEY: ${OPENAI_API_KEY:-}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
 
 volumes:
   pgdata:
