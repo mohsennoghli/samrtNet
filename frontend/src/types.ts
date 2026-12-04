@@ -236,3 +236,42 @@ export interface AssistantChatResponse {
   reply: string;
   actions: AssistantChatAction[];
 }
+
+// تحلیل و پیش‌بینی سرویس پایتون (ai-service) — مسیر /ai در فرانت‌اند
+export interface AiMtbfRow {
+  equipment_id: number;
+  equipment_name: string;
+  failures: number;
+  mtbf_days: number | null;
+}
+
+export interface AiParetoRow {
+  cause: string;
+  failures: number;
+  share_pct: number;
+  cumulative_pct: number;
+}
+
+export interface AiPrediction {
+  equipment_id: number;
+  equipment_name: string;
+  next_service_date: string | null;
+  overdue: boolean;
+  days_until_service: number | null;
+  risk_score: number;
+  explanation: string;
+}
+
+export interface AiHistoryRecent {
+  wo_no: string;
+  opened_at: string | null;
+  status: string;
+}
+
+export interface AiEquipmentHistory {
+  equipment_id: number;
+  equipment_name: string;
+  total_work_orders: number;
+  by_status: Record<string, number>;
+  recent: AiHistoryRecent[];
+}

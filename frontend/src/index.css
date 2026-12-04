@@ -2716,3 +2716,29 @@ textarea {
 .bug-reply-form {
   margin-top: 1rem;
 }
+
+/* پیش‌بینی و تحلیل: بنر داده نمایشی و چیدمان کارت پیش‌بینی */
+.mock-banner {
+  background: #fff8e6;
+  border: 1px solid #f5d67b;
+  color: #7a5b00;
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+.mock-banner code {
+  direction: ltr;
+  unicode-bidi: embed;
+}
+.prediction-grid {
+  display: grid;
+  grid-template-columns: 220px 1fr;
+  gap: 1.5rem;
+  align-items: start;
+  margin: 1rem 0;
+}
+@media (max-width: 700px) {
+  .prediction-grid {
+    grid-template-columns: 1fr;
+  }
+}

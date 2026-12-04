@@ -5,6 +5,10 @@
 
 import type {
   AccreditationReport,
+  AiEquipmentHistory,
+  AiMtbfRow,
+  AiParetoRow,
+  AiPrediction,
   AssistantChatResponse,
   AuthUser,
   CreateUserData,
@@ -352,4 +356,39 @@ export function resetUserPassword(id: number, newPassword: string): Promise<User
 
 export function deleteUser(id: number): Promise<void> {
   return request<void>(`/api/users/${id}`, { method: 'DELETE' });
+}
+
+// ---- سرویس پایتون (ai-service): تحلیل و پیش‌بینی ----
+// در توسعه از پراکسی Vite (/ai ← localhost:8000) و در داکر از پراکسی nginx
+// (/ai ← ai-service:8000) می‌گذرد؛ اندپوینت‌های تحلیل عمومی‌اند (بدون توکن).
+const AI_BASE: string = import.meta.env.VITE_AI_URL ?? '/ai';
+
+async function requestAi<T>(path: string): Promise<T> {
+  const response = await fetch(`${AI_BASE}${path}`, {
+    headers: { 'Content-Type': 'application/json' },
+  });
+  if (!response.ok) {
+    throw new Error(`خطای سرویس تحلیل (${response.status})`);
+  }
+  return (await response.json()) as T;
+}
+
+export function getMtbfStats(): Promise<AiMtbfRow[]> {
+  return requestAi<AiMtbfRow[]>('/stats/mtbf');
+}
+
+export function getParetoStats(): Promise<AiParetoRow[]> {
+  return requestAi<AiParetoRow[]>('/stats/pareto');
+}
+
+export function getNextServicePrediction(
+  equipmentId: number,
+): Promise<AiPrediction> {
+  return requestAi<AiPrediction>(`/predict/next-service/${equipmentId}`);
+}
+
+export function getEquipmentHistory(
+  equipmentId: number,
+): Promise<AiEquipmentHistory> {
+  return requestAi<AiEquipmentHistory>(`/equipment/${equipmentId}/history`);
 }

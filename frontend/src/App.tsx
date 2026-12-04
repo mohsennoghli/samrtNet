@@ -15,6 +15,7 @@ import PmCalendarPage from './pages/PmCalendarPage.tsx';
 import ReportsPage from './pages/ReportsPage.tsx';
 import BugReportPage from './pages/BugReportPage.tsx';
 import ContactPage from './pages/ContactPage.tsx';
+import PredictionPage from './pages/PredictionPage.tsx';
 import Icon, { type IconName } from './components/icons.tsx';
 import AssistantChat from './components/AssistantChat.tsx';
 import { clearStoredToken, logout } from './api.ts';
@@ -33,6 +34,7 @@ type Route =
   | { name: 'users' }
   | { name: 'calendar' }
   | { name: 'reports' }
+  | { name: 'prediction' }
   | { name: 'password' }
   | { name: 'bugreports' }
   | { name: 'contact' }
@@ -81,6 +83,7 @@ const MENU: MenuEntry[] = [
     children: [{ route: 'catalog', label: 'کاتالوگ خرابی', icon: 'list' }],
   },
   { kind: 'leaf', route: 'reports', label: 'گزارش‌ها', icon: 'chart' },
+  { kind: 'leaf', route: 'prediction', label: 'پیش‌بینی و تحلیل', icon: 'trend' },
   {
     kind: 'group',
     key: 'admin',
@@ -286,6 +289,7 @@ export default function App() {
             <PmCalendarPage onOpenEquipment={openEquipment} />
           )}
           {route.name === 'reports' && <ReportsPage />}
+          {route.name === 'prediction' && <PredictionPage />}
           {route.name === 'bugreports' && (
             <BugReportPage
               currentUserId={user.id}
