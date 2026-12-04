@@ -5,3 +5,8 @@ pydantic
 pyjwt
 bcrypt
 openai
+# پین‌شده: FastAPI 0.165.1 در telemetry داخلی‌اش get_logger را با سه آرگومان
+# موقعیتی صدا می‌زند؛ opentelemetry-api 1.46.0 پارامترهای بعد از name را
+# keyword-only کرده و همین باعث TypeError و 500 روی همه درخواست‌ها می‌شد.
+# در 1.45.0 امضای قدیمی هنوز موقعیتی است و با FastAPI سازگار است.
+opentelemetry-api==1.45.0
