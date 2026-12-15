@@ -1,0 +1,16 @@
+# پروفایل پیش‌فرض اجرای محلی: H2 فایلی، بدون نیاز به Docker یا PostgreSQL.
+# فایل دیتابیس در backend/data/negahdar.mv.db ساخته می‌شود و بین اجراها می‌ماند؛
+# برای شروع از صفر (داده‌های نمونه تازه) کافی است پوشه data حذف شود.
+# MODE=PostgreSQL سازگاری SQL با PostgreSQL را بیشتر می‌کند (مثل nextval).
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:h2:file:./data/negahdar;MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;AUTO_SERVER=TRUE}
+    username: ${SPRING_DATASOURCE_USERNAME:sa}
+    password: ${SPRING_DATASOURCE_PASSWORD:}
+    driver-class-name: org.h2.Driver
+  h2:
+    console:
+      # کنسول وب H2 برای دیدن جدول‌ها: http://localhost:8080/h2-console
+      # (JDBC URL همان مقدار بالا، کاربر sa، بدون رمز)
+      enabled: true
+      path: /h2-console

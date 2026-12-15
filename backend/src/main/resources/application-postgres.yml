@@ -1,0 +1,14 @@
+# پروفایل PostgreSQL برای Docker و تولید:
+#   SPRING_PROFILES_ACTIVE=postgres
+spring:
+  datasource:
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/negahdar}
+    username: ${SPRING_DATASOURCE_USERNAME:negahdar}
+    password: ${SPRING_DATASOURCE_PASSWORD:negahdar}
+    driver-class-name: org.postgresql.Driver
+  flyway:
+    baseline-on-migrate: true
+    # در دیتابیس قدیمی، V1 تا V6 دستی اجرا شده‌اند (flyway_schema_history خالی است)؛
+    # Flyway در اولین اجرا آن دیتابیس را تا نسخه ۶ بیس‌لاین می‌کند و فقط V7 به بعد
+    # را اجرا می‌کند. روی دیتابیس خالی، همه مایگریشن‌ها از V1 اجرا می‌شوند.
+    baseline-version: 6

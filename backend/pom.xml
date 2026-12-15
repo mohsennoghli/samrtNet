@@ -71,6 +71,20 @@
             <artifactId>postgresql</artifactId>
             <scope>runtime</scope>
         </dependency>
+        <!-- دیتابیس پیش‌فرض اجرای محلی: H2 فایلی (پروفایل h2)؛
+             PostgreSQL با پروفایل postgres برای Docker/تولید می‌ماند. -->
+        <dependency>
+            <groupId>com.h2database</groupId>
+            <artifactId>h2</artifactId>
+            <scope>runtime</scope>
+        </dependency>
+        <!-- در Spring Boot 4 کنسول وب H2 ماژول جدا دارد؛ بدون این وابستگی
+             /h2-console با وجود فعال بودن در تنظیمات 404 می‌دهد. -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-h2console</artifactId>
+            <scope>runtime</scope>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>

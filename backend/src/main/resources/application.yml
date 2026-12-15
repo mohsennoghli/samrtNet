@@ -15,11 +15,11 @@ spring:
       - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioSpeechAutoConfiguration
       - org.springframework.ai.model.openai.autoconfigure.OpenAiAudioTranscriptionAutoConfiguration
       - org.springframework.ai.model.openai.autoconfigure.OpenAiModerationAutoConfiguration
-  datasource:
-    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/negahdar}
-    username: ${SPRING_DATASOURCE_USERNAME:negahdar}
-    password: ${SPRING_DATASOURCE_PASSWORD:negahdar}
-    driver-class-name: org.postgresql.Driver
+  # اجرای محلی بدون هیچ تنظیمی روی H2 فایلی بالا می‌آید (application-h2.yml)
+  # و داده‌های نمونه پیش‌فرض را دارد. برای PostgreSQL (Docker/تولید)
+  # پروفایل postgres فعال شود: SPRING_PROFILES_ACTIVE=postgres
+  profiles:
+    default: h2
   jpa:
     hibernate:
       ddl-auto: validate
@@ -29,11 +29,9 @@ spring:
         format_sql: true
   flyway:
     enabled: true
-    locations: classpath:db/migration
-    baseline-on-migrate: true
-    # V1 تا V6 دستی اجرا شده‌اند (flyway_schema_history خالی است)؛
-    # Flyway در اولین اجرا دیتابیس را تا نسخه ۶ بیس‌لاین می‌کند و فقط V7 به بعد را اجرا می‌کند.
-    baseline-version: 6
+    # مایگریشن هر دیتابیس در پوشه خودش است: db/migration/h2 و
+    # db/migration/postgresql — Flyway خودش {vendor} را با نوع دیتابیس جایگزین می‌کند.
+    locations: classpath:db/migration/{vendor}
 
 app:
   jwt:

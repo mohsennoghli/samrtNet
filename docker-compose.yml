@@ -23,6 +23,8 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      # در Docker دیتابیس PostgreSQL است؛ اجرای محلی بدون پروفایل روی H2 می‌آید
+      SPRING_PROFILES_ACTIVE: postgres
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-negahdar}
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER:-negahdar}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-negahdar}
