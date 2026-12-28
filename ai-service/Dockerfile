@@ -2,8 +2,10 @@ FROM python:3.12-slim
 
 WORKDIR /app
 
-COPY requirements.txt .
-RUN pip install --no-cache-dir -r requirements.txt
+COPY requirements.txt requirements-voice.txt ./
+# requirements-voice برای فرمان صوتی آفلاین است (مدل محلی faster-whisper)؛
+# خود مدل بار اول دانلود و در volume نگه داشته می‌شود.
+RUN pip install --no-cache-dir -r requirements.txt -r requirements-voice.txt
 
 COPY app ./app
 

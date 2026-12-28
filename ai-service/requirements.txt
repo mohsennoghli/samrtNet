@@ -1,5 +1,7 @@
 fastapi
 uvicorn
+# برای دریافت فایل صوتی فرمان صوتی (UploadFile در FastAPI)
+python-multipart
 psycopg[binary]
 pydantic
 pyjwt

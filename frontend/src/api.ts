@@ -22,6 +22,8 @@ import type {
   RepairRequest,
   RepairRequestCreateData,
   RoleItem,
+  TranscribeResponse,
+  VoiceStatus,
   UpdateUserData,
   UserItem,
   WorkOrder,
@@ -414,6 +416,46 @@ async function requestAi<T>(path: string): Promise<T> {
     throw new Error(`خطای سرویس تحلیل (${response.status})`);
   }
   return (await response.json()) as T;
+}
+
+// ---- فرمان صوتی آفلاین: تبدیل صدا به متن با مدل محلی ai-service ----
+// صدا در مرورگر ضبط و فایلش به سرویس پایتون روی همان سرور فرستاده می‌شود؛
+// هنگام استفاده اینترنت لازم نیست. متن برگشتی فقط در کادر چت نوشته می‌شود.
+
+export async function getVoiceStatus(): Promise<VoiceStatus> {
+  const response = await fetch(`${AI_BASE}/api/assistant/voice-status`);
+  if (!response.ok) {
+    throw new Error(`خطای سرویس صدا (${response.status})`);
+  }
+  return (await response.json()) as VoiceStatus;
+}
+
+export async function transcribeAudio(
+  audio: Blob,
+  filename: string,
+): Promise<TranscribeResponse> {
+  const form = new FormData();
+  form.append('file', audio, filename);
+  const token = getStoredToken();
+  const response = await fetch(`${AI_BASE}/api/assistant/transcribe`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: form,
+  });
+  if (response.status === 401) {
+    handleUnauthorized();
+  }
+  if (!response.ok) {
+    let message = `خطای تبدیل صدا (${response.status})`;
+    try {
+      const body = (await response.json()) as { message?: string };
+      if (body.message) message = body.message;
+    } catch {
+      // بدنه پاسخ JSON نیست؛ همان پیام پیش‌فرض می‌ماند.
+    }
+    throw new Error(message);
+  }
+  return (await response.json()) as TranscribeResponse;
 }
 
 export function getMtbfStats(): Promise<AiMtbfRow[]> {

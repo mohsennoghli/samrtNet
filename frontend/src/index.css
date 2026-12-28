@@ -2610,6 +2610,115 @@ textarea {
   cursor: default;
 }
 
+/* فرمان صوتی: انتخاب مرورگر/آفلاین محلی و دکمه میکروفون کنار ورودی چت */
+.assistant-voice-mode {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 14px 0;
+  background: #fff;
+  color: #6c7a91;
+  font-size: 13px;
+}
+.assistant-voice-mode-switch {
+  display: inline-flex;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid #d9dee3;
+  border-radius: 999px;
+  background: #f5f7fb;
+}
+.assistant-voice-mode-switch button {
+  border: none;
+  border-radius: 999px;
+  background: transparent;
+  color: #6c7a91;
+  font: inherit;
+  font-size: 12px;
+  padding: 3px 12px;
+  cursor: pointer;
+}
+.assistant-voice-mode-switch button.active {
+  background: #206bc4;
+  color: #fff;
+}
+.assistant-voice-mode-switch button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+.assistant-voice-mode-note {
+  color: #b42318;
+  line-height: 1.7;
+}
+.assistant-mic {
+  width: 40px;
+  height: 40px;
+  border: 1px solid #d9dee3;
+  border-radius: 50%;
+  background: #fff;
+  color: #206bc4;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.assistant-mic svg {
+  width: 19px;
+  height: 19px;
+}
+.assistant-mic:hover:not(:disabled) {
+  border-color: #206bc4;
+  background: #e8f0fb;
+}
+.assistant-mic:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.assistant-mic.listening {
+  border-color: #d64545;
+  background: #d64545;
+  color: #fff;
+  animation: assistant-mic-pulse 1.2s ease-out infinite;
+}
+@keyframes assistant-mic-pulse {
+  0% {
+    box-shadow: 0 0 0 0 rgba(214, 69, 69, 0.45);
+  }
+  70% {
+    box-shadow: 0 0 0 10px rgba(214, 69, 69, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(214, 69, 69, 0);
+  }
+}
+.assistant-voice-status {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px 0;
+  background: #fff;
+  color: #b42318;
+  font-size: 13px;
+  line-height: 1.7;
+}
+.assistant-voice-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #d64545;
+  flex-shrink: 0;
+  animation: assistant-mic-pulse 1.2s ease-out infinite;
+}
+.assistant-voice-error {
+  padding: 8px 14px 0;
+  background: #fff;
+  color: #b42318;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
 /* صفحه اختصاصی «دستیار چتی» — چت بزرگ تمام‌صفحه */
 .assistant-page {
   display: flex;

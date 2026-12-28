@@ -22,6 +22,7 @@ export type IconName =
   | 'power'
   | 'trash'
   | 'chat'
+  | 'mic'
   | 'send'
   | 'x'
   | 'phone'
@@ -170,6 +171,13 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
       <path d="M12 7v1.5" />
       <path d="M10.5 10.5h3" />
+    </>
+  ),
+  mic: (
+    <>
+      <rect x="9" y="2" width="6" height="12" rx="3" />
+      <path d="M5 10a7 7 0 0 0 14 0" />
+      <path d="M12 19v3" />
     </>
   ),
   send: (

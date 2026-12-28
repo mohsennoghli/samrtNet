@@ -47,6 +47,23 @@ def get_current_user(request: Request) -> auth.CurrentUser:
     )
 
 
+def require_valid_token(request: Request) -> dict:
+    """فقط امضا و انقضای توکن را بررسی می‌کند، بدون مراجعه به دیتابیس.
+
+    برای تبدیل صدای آفلاین است: وقتی بک‌اند اصلی جاوا با H2 محلی بالا
+    آمده و PostgreSQL در کار نیست، توکن صادرشده از جاوا اینجا هم معتبر
+    است و تبدیل صدا به دیتابیس وابسته نمی‌شود. داده‌ای هم خوانده یا
+    نوشته نمی‌شود؛ فقط صدای خود کاربر به متن تبدیل می‌شود.
+    """
+    header = request.headers.get("Authorization")
+    if not header or not header.startswith("Bearer "):
+        raise UnauthorizedError()
+    try:
+        return auth.parse_token(header[len("Bearer "):].strip())
+    except ValueError:
+        raise UnauthorizedError() from None
+
+
 def require_admin(user: auth.CurrentUser = Depends(get_current_user)) -> auth.CurrentUser:
     """فقط مدیر سیستم — مثل hasAuthority(ADMIN) در SecurityConfig جاوا."""
     if not user.is_admin:

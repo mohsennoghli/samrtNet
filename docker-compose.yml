@@ -54,6 +54,13 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER:-negahdar}:${POSTGRES_PASSWORD:-negahdar}@postgres:5432/${POSTGRES_DB:-negahdar}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      # فرمان صوتی آفلاین: مدل محلی faster-whisper؛ بار اول دانلود و در
+      # volume زیر نگه داشته می‌شود، بعد از آن بدون اینترنت کار می‌کند.
+      WHISPER_MODEL: ${WHISPER_MODEL:-small}
+      WHISPER_MODEL_DIR: /models
+    volumes:
+      - whisper-models:/models
 
 volumes:
   pgdata:
+  whisper-models:

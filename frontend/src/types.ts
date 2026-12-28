@@ -276,6 +276,18 @@ export interface AssistantChatResponse {
   actions: AssistantChatAction[];
 }
 
+// فرمان صوتی آفلاین: تبدیل صدا به متن با مدل محلی در ai-service پایتون.
+export interface VoiceStatus {
+  available: boolean;
+  model: string;
+  reason: string | null;
+}
+
+export interface TranscribeResponse {
+  text: string;
+  model: string;
+}
+
 // تحلیل و پیش‌بینی سرویس پایتون (ai-service) — مسیر /ai در فرانت‌اند
 export interface AiMtbfRow {
   equipment_id: number;
