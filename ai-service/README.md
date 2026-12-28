@@ -66,6 +66,7 @@ docker compose up ai-service --build
 | `POST /api/users` ،`PATCH /api/users/{id}` ،`PATCH /api/users/{id}/active` | ایجاد، ویرایش، فعال/غیرفعال (فقط مدیر) |
 | `POST /api/users/{id}/reset-password` ،`DELETE /api/users/{id}` | بازنشانی رمز و حذف (فقط مدیر) |
 | `POST /api/assistant/chat` (و `POST /chat`) | چت دستیار؛ مفسر فارسی، مثل جاوا |
+| `POST /api/assistant/parse-command` | تفسیر فرمان فارسی چت (intent + موجودیت‌ها) برای بک‌اند جاوا؛ بدون دیتابیس و بدون اجرا — اعتبارسنجی و اجرای تراکنشی در جاوا می‌ماند و اگر این سرویس خاموش باشد مفسر جاوا جایگزین می‌شود |
 | `GET /health` | سلامت سرویس |
 | `GET /stats/mtbf` | MTBF و تعداد خرابی هر تجهیز |
 | `GET /stats/pareto` | علت‌های خرابی، ۱۰ مورد اول با سهم درصد |
@@ -76,9 +77,10 @@ docker compose up ai-service --build
 - `GET /api/users/{id}` در جاوا نیست و به درخواست تسک اضافه شده است.
 - زمان‌بند روزانه جاوا (ساخت دستور کار PM هر روز ساعت ۶ صبح) اینجا هم هست؛
   با یک نخ پس‌زمینه در راه‌اندازی سرویس.
-- چت، صدور دستور کار را با شدت درست (`TOLERABLE`) انجام می‌دهد؛ در جاوا
-  شدت `"MEDIUM"` فرستاده می‌شود که در `RequestSeverity` وجود ندارد و چت
-  جاوا در این مسیر همیشه خطا می‌دهد (باگ جاوا؛ در پایتون اصلاح شده).
+- چت، صدور دستور کار را با شدت درست (`TOLERABLE`) انجام می‌دهد.
+- تفسیر فرمان (`app/command_parser.py`) مستقل از ترتیب کلمات است:
+  «ونتیلاتور ICU رو حکم کار بزن براش» و «بزن یه دستور کار واسه
+  ونتیلاتور ICU» هر دو فهمیده می‌شوند.
 
 ## امنیت — هشدار JWT
 
@@ -99,6 +101,7 @@ docker compose up ai-service --build
 ```bash
 python3 tests/test_stats.py
 python3 tests/test_routines.py
+python3 tests/test_command_parser.py
 ```
 
 ## نقشه راه

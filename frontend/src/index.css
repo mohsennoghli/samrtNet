@@ -2610,6 +2610,60 @@ textarea {
   cursor: default;
 }
 
+/* صفحه اختصاصی «دستیار چتی» — چت بزرگ تمام‌صفحه */
+.assistant-page {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.assistant-page-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+}
+.assistant-page-avatar {
+  width: 52px;
+  height: 52px;
+  background: linear-gradient(135deg, #206bc4, #1a5cab);
+  color: #fff;
+}
+.assistant-page-avatar svg {
+  width: 26px;
+  height: 26px;
+}
+.assistant-page-head .page-title {
+  margin: 0 0 4px;
+}
+.assistant-page-head .page-subtitle {
+  margin: 0;
+  max-width: 720px;
+  line-height: 1.8;
+}
+.assistant-page-card {
+  display: flex;
+  flex-direction: column;
+  height: min(680px, calc(100vh - 260px));
+  min-height: 420px;
+  background: #fff;
+  border: 1px solid #e6e8e9;
+  border-radius: 16px;
+  box-shadow: 0 10px 32px rgba(29, 39, 59, 0.08);
+  overflow: hidden;
+}
+.assistant-page-card .assistant-messages {
+  padding: 18px;
+}
+.assistant-page-card .assistant-bubble {
+  max-width: min(640px, 82%);
+  font-size: 15px;
+}
+.assistant-page-note {
+  margin: 0;
+  color: #6c7a91;
+  font-size: 13px;
+  line-height: 1.8;
+}
+
 /* سوییچ نمای مدیر / تکنسین در خانه */
 .view-switch {
   display: inline-flex;

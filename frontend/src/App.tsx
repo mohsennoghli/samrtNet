@@ -16,6 +16,7 @@ import ReportsPage from './pages/ReportsPage.tsx';
 import BugReportPage from './pages/BugReportPage.tsx';
 import ContactPage from './pages/ContactPage.tsx';
 import PredictionPage from './pages/PredictionPage.tsx';
+import AssistantPage from './pages/AssistantPage.tsx';
 import Icon, { type IconName } from './components/icons.tsx';
 import AssistantChat from './components/AssistantChat.tsx';
 import { clearStoredToken, logout } from './api.ts';
@@ -24,6 +25,7 @@ import type { AuthUser } from './types.ts';
 // مسیریابی ساده بدون کتابخانه: صفحه جاری در state نگه داشته می‌شود.
 type Route =
   | { name: 'home' }
+  | { name: 'assistant' }
   | { name: 'list' }
   | { name: 'detail'; equipmentId: number }
   | { name: 'pm' }
@@ -54,6 +56,7 @@ type MenuEntry =
 
 const MENU: MenuEntry[] = [
   { kind: 'leaf', route: 'home', label: 'خانه', icon: 'home' },
+  { kind: 'leaf', route: 'assistant', label: 'دستیار چتی', icon: 'chat' },
   { kind: 'leaf', route: 'list', label: 'تجهیزات', icon: 'monitor' },
   {
     kind: 'group',
@@ -163,6 +166,17 @@ export default function App() {
 
   const isActive = (name: Route['name']) =>
     route.name === name || (name === 'list' && route.name === 'detail');
+
+  // ناوبری دکمه‌های «مشاهده» در چت دستیار (شناور و صفحه اختصاصی).
+  const assistantNavigation = {
+    onOpenWorkOrder: (id: number) =>
+      setRoute({ name: 'workorder', workOrderId: id }),
+    onOpenWorkOrders: () => setRoute({ name: 'workorders' }),
+    onOpenRepairRequests: () => setRoute({ name: 'repair' }),
+    onOpenEquipment: openEquipment,
+    onOpenEquipmentList: () => setRoute({ name: 'list' }),
+    onOpenReports: () => setRoute({ name: 'reports' }),
+  };
 
   return (
     <div className="app-shell">
@@ -275,6 +289,9 @@ export default function App() {
               isTechnician={user.roleName === 'تکنسین'}
             />
           )}
+          {route.name === 'assistant' && (
+            <AssistantPage navigation={assistantNavigation} />
+          )}
           {route.name === 'list' && (
             <EquipmentListPage onOpenEquipment={openEquipment} />
           )}
@@ -326,12 +343,10 @@ export default function App() {
           {route.name === 'users' && <UsersPage />}
         </main>
       </div>
-      <AssistantChat
-        onOpenWorkOrder={(id) => setRoute({ name: 'workorder', workOrderId: id })}
-        onOpenWorkOrders={() => setRoute({ name: 'workorders' })}
-        onOpenEquipment={openEquipment}
-        onOpenReports={() => setRoute({ name: 'reports' })}
-      />
+      {/* چت شناور در صفحه اختصاصی دستیار چتی تکراری است؛ آنجا نشان داده نمی‌شود. */}
+      {route.name !== 'assistant' && (
+        <AssistantChat navigation={assistantNavigation} />
+      )}
     </div>
   );
 }

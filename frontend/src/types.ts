@@ -259,10 +259,16 @@ export interface UpdateUserData {
 
 // دستیار هوشمند فاز ۲ (چت)
 export interface AssistantChatAction {
-  type: 'work-order' | 'equipment' | 'report';
+  type:
+    | 'work-order'
+    | 'repair-request'
+    | 'equipment'
+    | 'equipment-list'
+    | 'report';
   label: string;
   workOrderId: number | null;
   equipmentId: number | null;
+  repairRequestId: number | null;
 }
 
 export interface AssistantChatResponse {

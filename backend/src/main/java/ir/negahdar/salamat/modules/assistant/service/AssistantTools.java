@@ -12,8 +12,11 @@ import ir.negahdar.salamat.modules.unplanned.service.WorkOrderService;
 import ir.negahdar.salamat.modules.unplanned.web.RepairRequestDtos;
 import ir.negahdar.salamat.modules.unplanned.web.WorkOrderDtos;
 import ir.negahdar.salamat.modules.unplanned.model.WorkOrderStatus;
+import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import org.springframework.ai.tool.annotation.Tool;
@@ -172,16 +175,138 @@ public class AssistantTools {
                 .filter(p -> p.active()
                         && p.nextDueDate() != null
                         && p.nextDueDate().isBefore(today))
+                .sorted(Comparator.comparing(PmPlanDtos.Response::nextDueDate))
+                .toList();
+    }
+
+    @Tool(description = "ثبت درخواست تعمیر برای یک تجهیز، بدون تبدیل خودکار به دستور کار")
+    public RepairRequestDtos.Response createRepairRequestForEquipment(
+            @ToolParam(description = "شناسه عددی تجهیز") Long equipmentId,
+            @ToolParam(description = "شرح خرابی یا خواسته کاربر", required = false) String description) {
+        Long requesterId = CURRENT_USER.get();
+        if (requesterId == null) {
+            throw new IllegalStateException("کاربر جاری مشخص نیست");
+        }
+        RepairRequestDtos.Response request = repairRequestService.create(
+                new RepairRequestDtos.Create(
+                        equipmentId, requesterId,
+                        null, null, null, null,
+                        "TOLERABLE",
+                        description == null || description.isBlank()
+                                ? "درخواست ثبت‌شده از طریق دستیار هوشمند"
+                                : description));
+        record(new AssistantDtos.ChatAction(
+                "repair-request", "مشاهده درخواست تعمیر", null, equipmentId, request.id()));
+        return request;
+    }
+
+    @Tool(description = "فهرست همه درخواست‌های تعمیر ثبت‌شده")
+    public List<RepairRequestDtos.Response> listRepairRequests() {
+        List<RepairRequestDtos.Response> requests = repairRequestService.listAll();
+        record(new AssistantDtos.ChatAction(
+                "repair-request", "مشاهده درخواست‌های تعمیر", null, null, null));
+        return requests;
+    }
+
+    @Tool(description = "فهرست همه تجهیزات بیمارستان")
+    public List<EquipmentDtos.Response> listEquipment() {
+        List<EquipmentDtos.Response> equipment = equipmentService.listAll();
+        record(new AssistantDtos.ChatAction(
+                "equipment-list", "مشاهده فهرست تجهیزات", null, null));
+        return equipment;
+    }
+
+    @Tool(description = "تغییر وضعیت یک دستور کار با شماره آن (مثل WO-0006)؛ "
+            + "وضعیت مقصد یکی از ASSIGNED, IN_PROGRESS, WAITING_PART, WAITING_DECISION, DONE, CLOSED است. "
+            + "اگر گذر وضعیت مجاز نباشد، خطای فارسی برمی‌گردد و چیزی تغییر نمی‌کند.")
+    public String updateWorkOrderStatus(
+            @ToolParam(description = "شماره دستور کار، مثل WO-0006") String workOrderNo,
+            @ToolParam(description = "وضعیت مقصد به انگلیسی، مثل IN_PROGRESS") String targetStatus,
+            @ToolParam(description = "ساعت کارکرد هنگام انجام‌شده، اگر کاربر گفته باشد",
+                    required = false) Double laborHours) {
+        WorkOrderDtos.Response order = findWorkOrderByNo(workOrderNo);
+        if (order == null) {
+            return "دستور کاری با شماره «" + workOrderNo + "» پیدا نکردم.";
+        }
+        try {
+            WorkOrderDtos.Response updated = changeWorkOrderStatus(order, targetStatus, laborHours);
+            record(new AssistantDtos.ChatAction(
+                    "work-order", "مشاهده دستور کار", updated.id(), updated.equipmentId()));
+            return "وضعیت دستور کار " + updated.woNo() + " به «"
+                    + workOrderStatusFa(updated.status()) + "» تغییر کرد.";
+        } catch (IllegalStateException | IllegalArgumentException e) {
+            return invalidTransitionMessage(order, targetStatus);
+        }
+    }
+
+    /** پیدا کردن دستور کار با شماره (WO-0006) یا شماره خالی (6). */
+    public WorkOrderDtos.Response findWorkOrderByNo(String workOrderNo) {
+        if (workOrderNo == null || workOrderNo.isBlank()) {
+            return null;
+        }
+        String wanted = workOrderNo.trim().toUpperCase();
+        return workOrderService.list(null, null).stream()
+                .filter(w -> wanted.equalsIgnoreCase(w.woNo())
+                        || wanted.equals(String.valueOf(w.id())))
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * تغییر وضعیت با سرویس موجود؛ برای DONE اگر ساعت کارکرد گفته شده باشد
+     * نتیجه کار هم ثبت می‌شود، وگرنه فقط وضعیت عوض می‌شود.
+     */
+    public WorkOrderDtos.Response changeWorkOrderStatus(
+            WorkOrderDtos.Response order, String targetStatus, Double laborHours) {
+        if (WorkOrderStatus.DONE.name().equals(targetStatus) && laborHours != null) {
+            return workOrderService.complete(order.id(), new WorkOrderDtos.Complete(
+                    BigDecimal.valueOf(laborHours), LocalDateTime.now(), null,
+                    "ثبت‌شده از طریق دستیار هوشمند"));
+        }
+        return workOrderService.updateStatus(order.id(), targetStatus);
+    }
+
+    /** پیام فارسی روشن برای گذر وضعیت نامعتبر. */
+    public String invalidTransitionMessage(WorkOrderDtos.Response order, String targetStatus) {
+        return "نمی‌شود دستور کار " + order.woNo() + " را از وضعیت «"
+                + workOrderStatusFa(order.status()) + "» مستقیم به «"
+                + workOrderStatusFa(targetStatus) + "» برد؛ "
+                + "ترتیب وضعیت‌ها باید رعایت شود (جدید ← ارجاع‌شده ← در حال انجام ← انجام‌شده ← بسته‌شده).";
+    }
+
+    public String workOrderStatusFa(String status) {
+        return Map.of(
+                "NEW", "جدید",
+                "ASSIGNED", "ارجاع‌شده",
+                "IN_PROGRESS", "در حال انجام",
+                "WAITING_PART", "در انتظار قطعه",
+                "WAITING_DECISION", "در انتظار تصمیم",
+                "DONE", "انجام‌شده",
+                "CLOSED", "بسته‌شده").getOrDefault(status, status);
+    }
+
+    @Tool(description = "برنامه‌های سرویس دوره‌ای فعال که در ۳۰ روز آینده سررسید می‌شوند")
+    public List<PmPlanDtos.Response> listUpcomingPm() {
+        LocalDate today = LocalDate.now();
+        return pmPlanService.listAll().stream()
+                .filter(p -> p.active()
+                        && p.nextDueDate() != null
+                        && !p.nextDueDate().isBefore(today)
+                        && !p.nextDueDate().isAfter(today.plusDays(30)))
+                .sorted(Comparator.comparing(PmPlanDtos.Response::nextDueDate))
                 .toList();
     }
 
     /** راهنمای کارهایی که دستیار می‌تواند انجام دهد. */
     public String helpText() {
         return "کارهایی که می‌توانم انجام دهم:\n"
-                + "• صدور دستور کار: «برای ونتیلاتور ICU دستور کار بزن»\n"
-                + "• گزارش اعتباربخشی: «گزارش اعتباربخشی رو نشون بده»\n"
+                + "• صدور دستور/حکم کار: «برای ونتیلاتور ICU حکم کار بزن»\n"
+                + "• ثبت درخواست تعمیر: «برای مانیتور درخواست تعمیر ثبت کن»\n"
+                + "• فهرست درخواست‌های تعمیر: «درخواست‌های تعمیر رو نشون بده»\n"
                 + "• دستور کارهای باز: «دستور کارهای باز چیه؟»\n"
-                + "• سرویس‌های عقب‌افتاده: «کدوم سرویس‌ها سررسیدشون گذشته؟»\n"
-                + "• اطلاعات تجهیز: «اطلاعات مانیتور بیمار رو بگو»";
+                + "• تغییر وضعیت دستور کار: «دستور کار WO-0006 رو شروع کن» یا «WO-0002 رو انجام‌شده کن»\n"
+                + "• اطلاعات و فهرست تجهیزات: «اطلاعات مانیتور رو بگو» / «لیست تجهیزات رو بگو»\n"
+                + "• سرویس‌های عقب‌افتاده و نزدیک: «کدوم سرویس‌ها سررسیدشون گذشته؟» / «سرویس‌های نزدیک رو نشون بده»\n"
+                + "• گزارش اعتباربخشی: «گزارش اعتباربخشی رو نشون بده»";
     }
 }

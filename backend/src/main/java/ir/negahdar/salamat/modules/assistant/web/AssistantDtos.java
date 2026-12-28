@@ -13,11 +13,16 @@ public final class AssistantDtos {
 
     /** یک اقدام انجام‌شده که فرانت‌اند می‌تواند آن را به‌صورت دکمه نشان دهد. */
     public record ChatAction(
-            String type, // work-order | equipment | report
+            // work-order | repair-request | equipment | equipment-list | report
+            String type,
             String label,
             Long workOrderId,
-            Long equipmentId
+            Long equipmentId,
+            Long repairRequestId
     ) {
+        public ChatAction(String type, String label, Long workOrderId, Long equipmentId) {
+            this(type, label, workOrderId, equipmentId, null);
+        }
     }
 
     public record ChatResponse(String reply, List<ChatAction> actions) {

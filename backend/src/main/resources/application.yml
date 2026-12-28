@@ -46,3 +46,9 @@ assistant:
     # اگر کلید خالی باشد، چت با مفسر قانون‌محور داخلی کار می‌کند.
     api-key: ${OPENAI_API_KEY:}
     model: ${OPENAI_MODEL:gpt-4o-mini}
+  python:
+    # تفسیر فرمان فارسی چت در ai-service پایتون انجام می‌شود؛ اجرا در جاوا.
+    # اگر سرویس خاموش باشد، مفسر قانون‌محور جاوا جایگزین می‌شود.
+    # در Docker مقدار AI_SERVICE_URL=http://ai-service:8000 تنظیم می‌شود.
+    base-url: ${AI_SERVICE_URL:http://localhost:8000}
+    timeout-ms: 1500

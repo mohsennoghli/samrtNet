@@ -30,6 +30,9 @@ services:
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD:-negahdar}
       OPENAI_API_KEY: ${OPENAI_API_KEY:-}
       OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4o-mini}
+      # تفسیر فرمان فارسی چت در ai-service پایتون؛ اجرا در همین بک‌اند جاوا.
+      # اگر ai-service خاموش باشد، مفسر قانون‌محور جاوا جایگزین می‌شود.
+      AI_SERVICE_URL: http://ai-service:8000
 
   frontend:
     build: ./frontend
@@ -38,8 +41,8 @@ services:
     depends_on:
       - backend
 
-  # فاز کامل هوش مصنوعی (پایتون/FastAPI): تحلیل و پیش‌بینی؛
-  # چت دستیار داخل بک‌اند اسپرینگ است و به این سرویس وابسته نیست.
+  # فاز کامل هوش مصنوعی (پایتون/FastAPI): تحلیل، پیش‌بینی و تفسیر
+  # فرمان فارسی چت دستیار؛ اجرای فرمان‌ها در بک‌اند جاوا می‌ماند.
   ai-service:
     build: ./ai-service
     ports:
