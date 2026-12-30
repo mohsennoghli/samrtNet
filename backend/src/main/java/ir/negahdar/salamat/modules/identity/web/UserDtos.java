@@ -1,5 +1,6 @@
 package ir.negahdar.salamat.modules.identity.web;
 
+import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
@@ -15,6 +16,7 @@ public final class UserDtos {
             @NotBlank(message = "نام کاربری الزامی است")
             @Size(min = 3, max = 64, message = "نام کاربری حداقل ۳ کاراکتر باشد") String username,
             @NotBlank(message = "شماره موبایل الزامی است") String mobile,
+            @Email(message = "ایمیل معتبر نیست") String email,
             @NotNull(message = "نقش الزامی است") Long roleId,
             @NotBlank(message = "رمز عبور الزامی است")
             @Size(min = 6, message = "رمز عبور حداقل ۶ کاراکتر باشد") String password
@@ -29,6 +31,7 @@ public final class UserDtos {
             @NotBlank(message = "نام کاربری الزامی است")
             @Size(min = 3, max = 64, message = "نام کاربری حداقل ۳ کاراکتر باشد") String username,
             @NotBlank(message = "شماره موبایل الزامی است") String mobile,
+            @Email(message = "ایمیل معتبر نیست") String email,
             @NotNull(message = "نقش الزامی است") Long roleId
     ) {
     }
@@ -41,7 +44,7 @@ public final class UserDtos {
 
     /** پاسخ کاربر؛ بدون هیچ فیلد رمزی */
     public record Response(
-            Long id, String fullName, String username, String mobile,
+            Long id, String fullName, String username, String mobile, String email,
             Long roleId, String roleName, boolean active
     ) {
     }

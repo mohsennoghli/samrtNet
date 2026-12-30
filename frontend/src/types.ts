@@ -220,6 +220,7 @@ export interface UserItem {
   fullName: string;
   username: string;
   mobile: string;
+  email?: string | null;
   roleId?: number;
   roleName?: string;
   active: boolean;
@@ -245,6 +246,7 @@ export interface CreateUserData {
   fullName: string;
   username: string;
   mobile: string;
+  email?: string;
   roleId: number;
   password: string;
 }
@@ -254,6 +256,7 @@ export interface UpdateUserData {
   fullName: string;
   username: string;
   mobile: string;
+  email?: string;
   roleId: number;
 }
 
@@ -325,4 +328,60 @@ export interface AiEquipmentHistory {
   total_work_orders: number;
   by_status: Record<string, number>;
   recent: AiHistoryRecent[];
+}
+
+// یادآوری سررسید برنامه‌های نت (پیامک/ایمیل) — فقط مدیر سیستم
+export type ReminderChannel = 'SMS' | 'EMAIL' | 'BOTH';
+export type RecipientMode = 'RESPONSIBLE' | 'SUPERVISOR' | 'BOTH';
+export type NotificationStatus =
+  | 'SENT'
+  | 'FAILED'
+  | 'NOT_CONFIGURED'
+  | 'DRY_RUN'
+  | 'SKIPPED';
+
+export interface ReminderSettings {
+  enabled: boolean;
+  channel: ReminderChannel;
+  daysBefore: number[];
+  sendTime: string;
+  recipientMode: RecipientMode;
+  overdueRepeatDays: number;
+  messageTemplate: string;
+  dryRun: boolean;
+  emailConfigured: boolean;
+  smsConfigured: boolean;
+}
+
+export type ReminderSettingsUpdate = Omit<
+  ReminderSettings,
+  'emailConfigured' | 'smsConfigured'
+>;
+
+export interface NotificationLogItem {
+  id: number;
+  pmPlanId: number | null;
+  equipmentName: string | null;
+  equipmentCode: string | null;
+  dueDate: string | null;
+  triggerKey: string;
+  recipientName: string | null;
+  destination: string | null;
+  channel: 'SMS' | 'EMAIL';
+  status: NotificationStatus;
+  message: string | null;
+  errorMessage: string | null;
+  createdAt: string | null;
+}
+
+export interface ReminderRunResult {
+  enabled: boolean;
+  plansChecked: number;
+  remindersCreated: number;
+  sent: number;
+  dryRun: number;
+  notConfigured: number;
+  failed: number;
+  skipped: number;
+  duplicatesSkipped: number;
 }

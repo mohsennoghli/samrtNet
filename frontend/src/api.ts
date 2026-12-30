@@ -18,8 +18,12 @@ import type {
   Equipment,
   EquipmentCreateData,
   FailureSystem,
+  NotificationLogItem,
   PmPlanItem,
   RepairRequest,
+  ReminderRunResult,
+  ReminderSettings,
+  ReminderSettingsUpdate,
   RepairRequestCreateData,
   RoleItem,
   TranscribeResponse,
@@ -476,4 +480,36 @@ export function getEquipmentHistory(
   equipmentId: number,
 ): Promise<AiEquipmentHistory> {
   return requestAi<AiEquipmentHistory>(`/equipment/${equipmentId}/history`);
+}
+
+// یادآوری سررسید برنامه‌های نت (فقط مدیر سیستم)
+export function getReminderSettings(): Promise<ReminderSettings> {
+  return request<ReminderSettings>('/api/notifications/settings');
+}
+
+export function updateReminderSettings(
+  data: ReminderSettingsUpdate,
+): Promise<ReminderSettings> {
+  return request<ReminderSettings>('/api/notifications/settings', {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
+}
+
+export function listNotificationLogs(
+  limit = 50,
+): Promise<NotificationLogItem[]> {
+  return request<NotificationLogItem[]>(`/api/notifications/logs?limit=${limit}`);
+}
+
+export function sendReminderTest(): Promise<{ logs: NotificationLogItem[] }> {
+  return request<{ logs: NotificationLogItem[] }>('/api/notifications/test', {
+    method: 'POST',
+  });
+}
+
+export function runRemindersNow(): Promise<ReminderRunResult> {
+  return request<ReminderRunResult>('/api/notifications/run-now', {
+    method: 'POST',
+  });
 }

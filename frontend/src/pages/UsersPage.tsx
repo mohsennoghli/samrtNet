@@ -40,6 +40,7 @@ export default function UsersPage() {
   const [fullName, setFullName] = useState('');
   const [username, setUsername] = useState('');
   const [mobile, setMobile] = useState('');
+  const [email, setEmail] = useState('');
   const [roleId, setRoleId] = useState('');
   const [password, setPassword] = useState('');
 
@@ -48,6 +49,7 @@ export default function UsersPage() {
   const [editFullName, setEditFullName] = useState('');
   const [editUsername, setEditUsername] = useState('');
   const [editMobile, setEditMobile] = useState('');
+  const [editEmail, setEditEmail] = useState('');
   const [editRoleId, setEditRoleId] = useState('');
   // مودال بازنشانی رمز
   const [resetUser, setResetUser] = useState<UserItem | null>(null);
@@ -89,6 +91,7 @@ export default function UsersPage() {
         fullName: fullName.trim(),
         username: username.trim(),
         mobile: mobile.trim(),
+        email: email.trim() || undefined,
         roleId: Number(roleId),
         password,
       });
@@ -97,6 +100,7 @@ export default function UsersPage() {
       setFullName('');
       setUsername('');
       setMobile('');
+      setEmail('');
       setPassword('');
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'خطایی در ثبت کاربر رخ داد.');
@@ -119,6 +123,7 @@ export default function UsersPage() {
     setEditFullName(user.fullName);
     setEditUsername(user.username);
     setEditMobile(user.mobile);
+    setEditEmail(user.email ?? '');
     setEditRoleId(user.roleId ? String(user.roleId) : '');
     setModalError(null);
   }
@@ -133,6 +138,7 @@ export default function UsersPage() {
         fullName: editFullName.trim(),
         username: editUsername.trim(),
         mobile: editMobile.trim(),
+        email: editEmail.trim() || undefined,
         roleId: Number(editRoleId),
       });
       setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
@@ -230,6 +236,16 @@ export default function UsersPage() {
             />
           </label>
           <label className="field">
+            <span>ایمیل (برای یادآوری سررسید؛ اختیاری)</span>
+            <input
+              type="email"
+              dir="ltr"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="name@hospital.ir"
+            />
+          </label>
+          <label className="field">
             <span>نقش</span>
             <ComboBox
               value={roleId}
@@ -284,6 +300,7 @@ export default function UsersPage() {
                   <tr>
                     <th>کاربر</th>
                     <th>موبایل</th>
+                    <th>ایمیل</th>
                     <th>نقش</th>
                     <th>وضعیت</th>
                     <th>عملیات</th>
@@ -310,6 +327,7 @@ export default function UsersPage() {
                         </div>
                       </td>
                       <td dir="ltr">{user.mobile}</td>
+                      <td dir="ltr">{user.email ?? '—'}</td>
                       <td>{user.roleName ?? '—'}</td>
                       <td>
                         <span className={`status-badge ${user.active ? 'status-ACTIVE' : 'status-SCRAPPED'}`}>
@@ -399,6 +417,16 @@ export default function UsersPage() {
                 value={editMobile}
                 onChange={(e) => setEditMobile(e.target.value)}
                 required
+              />
+            </label>
+            <label className="field">
+              <span>ایمیل (برای یادآوری سررسید؛ اختیاری)</span>
+              <input
+                type="email"
+                dir="ltr"
+                value={editEmail}
+                onChange={(e) => setEditEmail(e.target.value)}
+                placeholder="name@hospital.ir"
               />
             </label>
             <label className="field">

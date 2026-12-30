@@ -17,6 +17,7 @@ import BugReportPage from './pages/BugReportPage.tsx';
 import ContactPage from './pages/ContactPage.tsx';
 import PredictionPage from './pages/PredictionPage.tsx';
 import AssistantPage from './pages/AssistantPage.tsx';
+import ReminderPage from './pages/ReminderPage.tsx';
 import Icon, { type IconName } from './components/icons.tsx';
 import AssistantChat from './components/AssistantChat.tsx';
 import { clearStoredToken, logout } from './api.ts';
@@ -35,6 +36,7 @@ type Route =
   | { name: 'catalog' }
   | { name: 'users' }
   | { name: 'calendar' }
+  | { name: 'reminders' }
   | { name: 'reports' }
   | { name: 'prediction' }
   | { name: 'password' }
@@ -66,6 +68,7 @@ const MENU: MenuEntry[] = [
     children: [
       { route: 'pm', label: 'سرویس دوره‌ای', icon: 'calendarCheck' },
       { route: 'calendar', label: 'تقویم نت', icon: 'calendar' },
+      { route: 'reminders', label: 'یادآوری سررسید', icon: 'bell' },
     ],
   },
   {
@@ -305,6 +308,7 @@ export default function App() {
           {route.name === 'calendar' && (
             <PmCalendarPage onOpenEquipment={openEquipment} />
           )}
+          {route.name === 'reminders' && <ReminderPage />}
           {route.name === 'reports' && <ReportsPage />}
           {route.name === 'prediction' && <PredictionPage />}
           {route.name === 'bugreports' && (

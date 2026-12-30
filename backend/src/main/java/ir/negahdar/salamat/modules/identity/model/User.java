@@ -28,6 +28,10 @@ public class User {
     @Column(nullable = false, unique = true, length = 20)
     private String mobile;
 
+    /** ایمیل برای یادآوری سررسید؛ اختیاری است و ممکن است خالی باشد. */
+    @Column(length = 200)
+    private String email;
+
     // نقش با EAGER خوانده می‌شود: فیلتر JWT کاربر را بدون تراکنش می‌خواند و
     // بلافاصله مجوزهای نقش را لازم دارد؛ با LAZY نشست بسته شده و
     // LazyInitializationException می‌داد و همه درخواست‌های بعد از ورود 500 می‌شدند.
@@ -63,6 +67,8 @@ public class User {
     public void setUsername(String username) { this.username = username; }
     public String getMobile() { return mobile; }
     public void setMobile(String mobile) { this.mobile = mobile; }
+    public String getEmail() { return email; }
+    public void setEmail(String email) { this.email = email; }
     public Role getRole() { return role; }
     public void setRole(Role role) { this.role = role; }
     public boolean isActive() { return active; }

@@ -33,11 +33,36 @@ spring:
     # db/migration/postgresql — Flyway خودش {vendor} را با نوع دیتابیس جایگزین می‌کند.
     locations: classpath:db/migration/{vendor}
 
+  mail:
+    # ایمیل یادآوری سررسید؛ مشخصات SMTP فقط از متغیر محیطی خوانده می‌شود
+    # و اگر SMTP_HOST خالی باشد کانال ایمیل «پیکربندی نشده» ثبت می‌شود.
+    host: ${SMTP_HOST:}
+    port: ${SMTP_PORT:587}
+    username: ${SMTP_USERNAME:}
+    password: ${SMTP_PASSWORD:}
+    properties:
+      mail:
+        smtp:
+          auth: ${SMTP_AUTH:true}
+          starttls:
+            enable: ${SMTP_STARTTLS:true}
+
 app:
   jwt:
     # DEV ONLY — مقدار پیش‌فرض توسعه است؛ در تولید حتماً با متغیر محیطی JWT_SECRET
     # یک راز تصادفی حداقل ۳۲ کاراکتری جایگزین شود.
     secret: ${JWT_SECRET:dev-only-change-me-in-production-0123456789abcdef}
+
+  notification:
+    # یادآوری سررسید برنامه‌های نت با پیامک/ایمیل (صفحه «یادآوری سررسید»).
+    # زمان‌بند پیش‌فرض هر ساعت بررسی می‌کند و در ساعت ارسال تنظیمات می‌فرستد.
+    cron: ${NOTIFICATION_CRON:0 0 * * * *}
+    mail-from: ${MAIL_FROM:}
+    sms:
+      kavenegar:
+        # کلید پنل پیامک کاوه‌نگار را اینجا ننویسید؛ از متغیر محیطی خوانده می‌شود.
+        api-key: ${KAVENEGAR_API_KEY:}
+        sender: ${KAVENEGAR_SENDER:}
 
 assistant:
   llm:

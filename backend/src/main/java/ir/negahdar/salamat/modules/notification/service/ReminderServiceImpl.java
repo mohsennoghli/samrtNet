@@ -1,0 +1,378 @@
+package ir.negahdar.salamat.modules.notification.service;
+
+import ir.negahdar.salamat.common.exception.NotFoundException;
+import ir.negahdar.salamat.modules.equipment.model.Equipment;
+import ir.negahdar.salamat.modules.identity.model.User;
+import ir.negahdar.salamat.modules.identity.repository.UserRepository;
+import ir.negahdar.salamat.modules.notification.model.NotificationChannel;
+import ir.negahdar.salamat.modules.notification.model.NotificationLog;
+import ir.negahdar.salamat.modules.notification.model.NotificationStatus;
+import ir.negahdar.salamat.modules.notification.model.RecipientMode;
+import ir.negahdar.salamat.modules.notification.model.ReminderChannel;
+import ir.negahdar.salamat.modules.notification.model.ReminderSettings;
+import ir.negahdar.salamat.modules.notification.repository.NotificationLogRepository;
+import ir.negahdar.salamat.modules.notification.repository.ReminderSettingsRepository;
+import ir.negahdar.salamat.modules.notification.web.ReminderDtos;
+import ir.negahdar.salamat.modules.planned.model.PmPlan;
+import ir.negahdar.salamat.modules.planned.repository.PmPlanRepository;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.temporal.ChronoUnit;
+import java.util.ArrayList;
+import java.util.EnumMap;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/**
+ * منطق یادآوری سررسید: هر روز برنامه‌های فعال نت برنامه‌ای بررسی می‌شوند؛
+ * اگر فاصله تا سررسید یکی از روزهای تنظیم‌شده باشد (یا برنامه عقب افتاده
+ * باشد و نوبت تکرارش رسیده باشد) برای مسئول تجهیز و/یا سرپرست نت،
+ * از کانال انتخاب‌شده پیام ساخته می‌شود. هر ارسال در لاگ ثبت می‌شود و
+ * همان یادآوری به همان گیرنده از همان کانال دوبار فرستاده نمی‌شود.
+ * در حالت تست (dry-run) پیام فقط ثبت می‌شود و ارسال واقعی انجام نمی‌شود.
+ */
+@Service
+@Transactional
+public class ReminderServiceImpl implements ReminderService {
+
+    private static final Logger log = LoggerFactory.getLogger(ReminderServiceImpl.class);
+    private static final String SUPERVISOR_ROLE_NAME = "سرپرست نت";
+    private static final String EMAIL_SUBJECT = "یادآوری سررسید سرویس دوره‌ای — نگهدار سلامت";
+
+    private final ReminderSettingsRepository settingsRepository;
+    private final NotificationLogRepository logRepository;
+    private final PmPlanRepository pmPlanRepository;
+    private final UserRepository userRepository;
+    private final NotificationProperties properties;
+    private final Map<NotificationChannel, ChannelSender> senders;
+
+    public ReminderServiceImpl(ReminderSettingsRepository settingsRepository,
+                               NotificationLogRepository logRepository,
+                               PmPlanRepository pmPlanRepository,
+                               UserRepository userRepository,
+                               NotificationProperties properties,
+                               List<ChannelSender> channelSenders) {
+        this.settingsRepository = settingsRepository;
+        this.logRepository = logRepository;
+        this.pmPlanRepository = pmPlanRepository;
+        this.userRepository = userRepository;
+        this.properties = properties;
+        this.senders = new EnumMap<>(NotificationChannel.class);
+        for (ChannelSender sender : channelSenders) {
+            this.senders.put(sender.channel(), sender);
+        }
+    }
+
+    @Override
+    public ReminderDtos.SettingsResponse getSettings() {
+        return toSettingsResponse(loadSettings());
+    }
+
+    @Override
+    public ReminderDtos.SettingsResponse updateSettings(ReminderDtos.SettingsUpdate dto) {
+        ReminderSettings settings = loadSettings();
+        settings.setEnabled(dto.enabled());
+        settings.setChannel(parseEnum(ReminderChannel.class, dto.channel(), "کانال ارسال"));
+        settings.setDaysBefore(dto.daysBefore().stream()
+                .distinct()
+                .sorted((a, b) -> Integer.compare(b, a))
+                .map(String::valueOf)
+                .collect(Collectors.joining(",")));
+        settings.setSendTime(LocalTime.parse(dto.sendTime()));
+        settings.setRecipientMode(parseEnum(RecipientMode.class, dto.recipientMode(), "گیرنده یادآوری"));
+        settings.setOverdueRepeatDays(dto.overdueRepeatDays());
+        settings.setMessageTemplate(dto.messageTemplate().trim());
+        settings.setDryRun(dto.dryRun());
+        return toSettingsResponse(settingsRepository.save(settings));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<ReminderDtos.LogResponse> listLogs(int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 200));
+        return logRepository.findAllByOrderByCreatedAtDescIdDesc(PageRequest.of(0, safeLimit))
+                .stream().map(this::toLogResponse).toList();
+    }
+
+    @Override
+    public ReminderDtos.TestResult sendTest(Long adminUserId) {
+        ReminderSettings settings = loadSettings();
+        User admin = userRepository.findById(adminUserId)
+                .orElseThrow(() -> new NotFoundException("کاربر مدیر پیدا نشد"));
+        String message = "پیام آزمایشی نگهدار سلامت: یادآوری سررسید برنامه‌های نت "
+                + "در تاریخ " + JalaliDate.format(LocalDate.now()) + " فعال است."
+                + (settings.isDryRun() ? " (حالت تست روشن است؛ این پیام ارسال واقعی نشده است)" : "");
+        List<ReminderDtos.LogResponse> logs = new ArrayList<>();
+        for (NotificationChannel channel : settings.getChannel().channels()) {
+            NotificationLog entry = dispatch(settings, null, null, "TEST", admin, channel, message);
+            logs.add(toLogResponse(entry));
+        }
+        return new ReminderDtos.TestResult(logs);
+    }
+
+    @Override
+    public ReminderDtos.RunResult runNow() {
+        return runForDate(LocalDate.now());
+    }
+
+    @Override
+    public ReminderDtos.RunResult runForDate(LocalDate today) {
+        ReminderSettings settings = loadSettings();
+        if (!settings.isEnabled()) {
+            return new ReminderDtos.RunResult(false, 0, 0, 0, 0, 0, 0, 0, 0);
+        }
+        List<Integer> daysBefore = settings.daysBeforeList();
+        int maxDays = daysBefore.stream().mapToInt(Integer::intValue).max().orElse(0);
+        List<PmPlan> plans = pmPlanRepository
+                .findActiveWithDueDateUpTo(today.plusDays(maxDays));
+
+        Counters counters = new Counters();
+        for (PmPlan plan : plans) {
+            long daysLeft = ChronoUnit.DAYS.between(today, plan.getNextDueDate());
+            String triggerKey = triggerKeyFor(settings, daysBefore, daysLeft, today);
+            if (triggerKey == null) {
+                continue;
+            }
+            counters.plansChecked++;
+            String message = renderMessage(settings.getMessageTemplate(), plan, daysLeft);
+            List<User> recipients = recipientsFor(settings, plan);
+            if (recipients.isEmpty()) {
+                for (NotificationChannel channel : settings.getChannel().channels()) {
+                    if (alreadyLogged(plan, triggerKey, null, channel)) {
+                        counters.duplicatesSkipped++;
+                        continue;
+                    }
+                    NotificationLog entry = baseLog(plan, triggerKey, null, channel, message);
+                    entry.setStatus(NotificationStatus.SKIPPED);
+                    entry.setErrorMessage("گیرنده‌ای مشخص نیست: مسئول تجهیز ثبت نشده و سرپرست نت فعالی هم نیست");
+                    logRepository.save(entry);
+                    counters.add(entry.getStatus());
+                }
+                continue;
+            }
+            for (User recipient : recipients) {
+                for (NotificationChannel channel : settings.getChannel().channels()) {
+                    if (alreadyLogged(plan, triggerKey, recipient.getId(), channel)) {
+                        counters.duplicatesSkipped++;
+                        continue;
+                    }
+                    NotificationLog entry = dispatch(
+                            settings, plan, plan.getNextDueDate(), triggerKey, recipient, channel, message);
+                    counters.add(entry.getStatus());
+                }
+            }
+        }
+        log.info("Reminder run {}: {} plan(s) due, {} log(s), {} sent, {} dry-run, "
+                        + "{} not-configured, {} failed, {} skipped, {} duplicate(s)",
+                today, counters.plansChecked, counters.created, counters.sent, counters.dryRun,
+                counters.notConfigured, counters.failed, counters.skipped, counters.duplicatesSkipped);
+        return new ReminderDtos.RunResult(true, counters.plansChecked, counters.created,
+                counters.sent, counters.dryRun, counters.notConfigured, counters.failed,
+                counters.skipped, counters.duplicatesSkipped);
+    }
+
+    @Override
+    public void runScheduledIfDue() {
+        ReminderSettings settings = loadSettings();
+        if (!settings.isEnabled()) {
+            return;
+        }
+        if (LocalTime.now().getHour() != settings.getSendTime().getHour()) {
+            return;
+        }
+        runForDate(LocalDate.now());
+    }
+
+    /**
+     * کلید ماشه یادآوری امروز برای یک برنامه، یا null اگر امروز نوبتش نیست:
+     * روزهای قبل از سررسید «D<روز>» و عقب‌افتاده «OVERDUE-<تاریخ امروز>»
+     * (روز اول عقب‌افتادگی و بعد هر overdueRepeatDays روز یک بار).
+     */
+    static String triggerKeyFor(ReminderSettings settings, List<Integer> daysBefore,
+                                long daysLeft, LocalDate today) {
+        if (daysLeft >= 0) {
+            return daysBefore.contains((int) daysLeft) ? "D" + daysLeft : null;
+        }
+        int repeat = settings.getOverdueRepeatDays();
+        if (repeat <= 0) {
+            return null;
+        }
+        long overdueDays = -daysLeft;
+        return (overdueDays - 1) % repeat == 0 ? "OVERDUE-" + today : null;
+    }
+
+    private List<User> recipientsFor(ReminderSettings settings, PmPlan plan) {
+        Map<Long, User> recipients = new LinkedHashMap<>();
+        if (settings.getRecipientMode() != RecipientMode.SUPERVISOR) {
+            User responsible = plan.getEquipment().getResponsibleUser();
+            if (responsible != null && responsible.isActive()) {
+                recipients.put(responsible.getId(), responsible);
+            }
+        }
+        if (settings.getRecipientMode() != RecipientMode.RESPONSIBLE) {
+            for (User supervisor : userRepository.findByRoleNameAndActiveTrue(SUPERVISOR_ROLE_NAME)) {
+                recipients.putIfAbsent(supervisor.getId(), supervisor);
+            }
+        }
+        return new ArrayList<>(recipients.values());
+    }
+
+    /** ساخت لاگ و ارسال (یا ثبت وضعیت تست/پیکربندی‌نشده/بدون مقصد) برای یک گیرنده و کانال. */
+    private NotificationLog dispatch(ReminderSettings settings, PmPlan plan, LocalDate dueDate,
+                                     String triggerKey, User recipient,
+                                     NotificationChannel channel, String message) {
+        NotificationLog entry = baseLog(plan, triggerKey, recipient, channel, message);
+        entry.setDueDate(dueDate);
+        String destination = channel == NotificationChannel.SMS
+                ? recipient.getMobile() : recipient.getEmail();
+        entry.setDestination(destination);
+
+        if (destination == null || destination.isBlank()) {
+            entry.setStatus(NotificationStatus.SKIPPED);
+            entry.setErrorMessage(channel == NotificationChannel.SMS
+                    ? "شماره موبایل گیرنده ثبت نشده است"
+                    : "ایمیل گیرنده ثبت نشده است");
+        } else if (settings.isDryRun()) {
+            entry.setStatus(NotificationStatus.DRY_RUN);
+        } else {
+            ChannelSender sender = senders.get(channel);
+            if (sender == null || !sender.isConfigured()) {
+                entry.setStatus(NotificationStatus.NOT_CONFIGURED);
+                entry.setErrorMessage(channel == NotificationChannel.SMS
+                        ? "پنل پیامک پیکربندی نشده است (KAVENEGAR_API_KEY)"
+                        : "سرور ایمیل پیکربندی نشده است (SMTP_HOST)");
+            } else {
+                try {
+                    sender.send(destination, EMAIL_SUBJECT, message);
+                    entry.setStatus(NotificationStatus.SENT);
+                } catch (Exception ex) {
+                    entry.setStatus(NotificationStatus.FAILED);
+                    entry.setErrorMessage(truncate(ex.getMessage()));
+                    log.warn("Reminder send failed channel={} destination={}: {}",
+                            channel, destination, ex.getMessage());
+                }
+            }
+        }
+        return logRepository.save(entry);
+    }
+
+    private NotificationLog baseLog(PmPlan plan, String triggerKey, User recipient,
+                                    NotificationChannel channel, String message) {
+        NotificationLog entry = new NotificationLog();
+        entry.setPmPlan(plan);
+        entry.setDueDate(plan == null ? null : plan.getNextDueDate());
+        entry.setTriggerKey(triggerKey);
+        entry.setRecipientUser(recipient);
+        entry.setRecipientName(recipient == null ? null : recipient.getFullName());
+        entry.setChannel(channel);
+        entry.setMessage(message);
+        return entry;
+    }
+
+    private boolean alreadyLogged(PmPlan plan, String triggerKey, Long recipientId,
+                                  NotificationChannel channel) {
+        if (recipientId == null) {
+            // لاگ «بدون گیرنده» کلید یکتا ندارد؛ با همان ترکیب برنامه/ماشه/کانال چک می‌شود.
+            return logRepository.existsByPmPlanIdAndDueDateAndTriggerKeyAndRecipientUserIdAndChannel(
+                    plan.getId(), plan.getNextDueDate(), triggerKey, null, channel);
+        }
+        return logRepository.existsByPmPlanIdAndDueDateAndTriggerKeyAndRecipientUserIdAndChannel(
+                plan.getId(), plan.getNextDueDate(), triggerKey, recipientId, channel);
+    }
+
+    static String renderMessage(String template, PmPlan plan, long daysLeft) {
+        Equipment equipment = plan.getEquipment();
+        String location = equipment.getLocation() == null ? "—" : equipment.getLocation().getName();
+        String responsible = equipment.getResponsibleUser() == null
+                ? "—" : equipment.getResponsibleUser().getFullName();
+        return template
+                .replace("{equipment}", equipment.getName())
+                .replace("{code}", equipment.getCode())
+                .replace("{location}", location)
+                .replace("{dueDate}", JalaliDate.format(plan.getNextDueDate()))
+                .replace("{daysLeft}", String.valueOf(daysLeft))
+                .replace("{responsible}", responsible);
+    }
+
+    private ReminderSettings loadSettings() {
+        return settingsRepository.findById(ReminderSettings.SINGLETON_ID)
+                .orElseGet(() -> settingsRepository.save(new ReminderSettings()));
+    }
+
+    private ReminderDtos.SettingsResponse toSettingsResponse(ReminderSettings settings) {
+        return new ReminderDtos.SettingsResponse(
+                settings.isEnabled(),
+                settings.getChannel().name(),
+                settings.daysBeforeList(),
+                String.format("%02d:%02d", settings.getSendTime().getHour(),
+                        settings.getSendTime().getMinute()),
+                settings.getRecipientMode().name(),
+                settings.getOverdueRepeatDays(),
+                settings.getMessageTemplate(),
+                settings.isDryRun(),
+                properties.isEmailConfigured(),
+                properties.isSmsConfigured());
+    }
+
+    private ReminderDtos.LogResponse toLogResponse(NotificationLog entry) {
+        PmPlan plan = entry.getPmPlan();
+        return new ReminderDtos.LogResponse(
+                entry.getId(),
+                plan == null ? null : plan.getId(),
+                plan == null ? null : plan.getEquipment().getName(),
+                plan == null ? null : plan.getEquipment().getCode(),
+                entry.getDueDate() == null ? null : entry.getDueDate().toString(),
+                entry.getTriggerKey(),
+                entry.getRecipientName(),
+                entry.getDestination(),
+                entry.getChannel().name(),
+                entry.getStatus().name(),
+                entry.getMessage(),
+                entry.getErrorMessage(),
+                entry.getCreatedAt() == null ? null : entry.getCreatedAt().toString());
+    }
+
+    private static <E extends Enum<E>> E parseEnum(Class<E> type, String value, String label) {
+        try {
+            return Enum.valueOf(type, value.trim().toUpperCase());
+        } catch (Exception ex) {
+            throw new IllegalArgumentException(label + " نامعتبر است: " + value);
+        }
+    }
+
+    private static String truncate(String text) {
+        if (text == null) {
+            return "خطای نامشخص در ارسال";
+        }
+        return text.length() > 500 ? text.substring(0, 500) : text;
+    }
+
+    private static final class Counters {
+        int plansChecked;
+        int created;
+        int sent;
+        int dryRun;
+        int notConfigured;
+        int failed;
+        int skipped;
+        int duplicatesSkipped;
+
+        void add(NotificationStatus status) {
+            created++;
+            switch (status) {
+                case SENT -> sent++;
+                case DRY_RUN -> dryRun++;
+                case NOT_CONFIGURED -> notConfigured++;
+                case FAILED -> failed++;
+                case SKIPPED -> skipped++;
+            }
+        }
+    }
+}

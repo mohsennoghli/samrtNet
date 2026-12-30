@@ -71,6 +71,7 @@ public class UserServiceImpl implements UserService {
         user.setFullName(dto.fullName());
         user.setUsername(dto.username());
         user.setMobile(dto.mobile());
+        user.setEmail(blankToNull(dto.email()));
         user.setRole(role);
         user.setActive(true);
         user.setPasswordHash(passwordEncoder.encode(dto.password()));
@@ -110,6 +111,7 @@ public class UserServiceImpl implements UserService {
         user.setFullName(dto.fullName());
         user.setUsername(dto.username());
         user.setMobile(dto.mobile());
+        user.setEmail(blankToNull(dto.email()));
         user.setRole(role);
         return toResponse(userRepository.save(user));
     }
@@ -167,10 +169,14 @@ public class UserServiceImpl implements UserService {
     @Override
     public UserDtos.Response toResponse(User user) {
         return new UserDtos.Response(
-                user.getId(), user.getFullName(), user.getUsername(), user.getMobile(),
+                user.getId(), user.getFullName(), user.getUsername(), user.getMobile(), user.getEmail(),
                 user.getRole() == null ? null : user.getRole().getId(),
                 user.getRole() == null ? null : user.getRole().getName(),
                 user.isActive()
         );
+    }
+
+    private static String blankToNull(String email) {
+        return email == null || email.isBlank() ? null : email.trim();
     }
 }
