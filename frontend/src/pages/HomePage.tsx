@@ -11,6 +11,7 @@ import EquipmentCard from '../components/EquipmentCard.tsx';
 import Icon from '../components/icons.tsx';
 import Modal from '../components/Modal.tsx';
 import { BarChart, DonutChart, RingGauge } from '../components/Charts.tsx';
+import ManagerDashboard from '../components/ManagerDashboard.tsx';
 import {
   EQUIPMENT_STATUS_LABELS,
   showJalaliDate,
@@ -67,6 +68,7 @@ interface HomePageProps {
   ) => void;
   currentUserName: string;
   isTechnician: boolean;
+  onOpenWorkOrder: (id: number) => void;
 }
 
 type ChartModalKey = 'equipment' | 'workorders' | 'pm' | 'calibration';
@@ -100,7 +102,7 @@ function DetailRows({
 // تجهیزات نمونه‌ای که در داده‌های اولیه (seed) بک‌اند وجود دارند
 const SAMPLE_DEVICES = ['ونتیلاتور ICU', 'مانیتور بیمار', 'سی‌تی‌اسکن'];
 
-export default function HomePage({ onOpenEquipment, onNavigate, currentUserName, isTechnician }: HomePageProps) {
+export default function HomePage({ onOpenEquipment, onNavigate, currentUserName, isTechnician, onOpenWorkOrder }: HomePageProps) {
   const [view, setView] = useState<'manager' | 'technician'>(
     isTechnician ? 'technician' : 'manager',
   );
@@ -602,6 +604,13 @@ export default function HomePage({ onOpenEquipment, onNavigate, currentUserName,
             </div>
           </div>
         </section>
+      )}
+
+      {view === 'manager' && (
+        <ManagerDashboard
+          onOpenEquipment={onOpenEquipment}
+          onOpenWorkOrder={onOpenWorkOrder}
+        />
       )}
 
       {view === 'technician' && (

@@ -4832,3 +4832,254 @@ textarea {
   margin-top: 1rem;
   align-items: start;
 }
+
+/* ---- داشبورد مدیر (گام ۱۶) ---- */
+.manager-dashboard {
+  margin-top: 2.5rem;
+}
+.manager-filters {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 1rem 1.25rem;
+  margin-bottom: 1rem;
+}
+.manager-custom-range,
+.manager-filter-selects {
+  display: flex;
+  gap: 1rem;
+  flex-wrap: wrap;
+  align-items: end;
+  margin-top: 0.5rem;
+}
+.manager-custom-range label,
+.manager-filter-selects label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.manager-custom-range input,
+.manager-filter-selects select {
+  min-height: 44px;
+  padding: 0.4rem 0.8rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  font: inherit;
+  background: var(--surface);
+}
+.manager-range-hint {
+  color: var(--danger);
+  font-size: 0.9rem;
+  padding-bottom: 0.7rem;
+}
+.manager-period {
+  font-weight: 700;
+  color: var(--header-bg);
+}
+.manager-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(215px, 1fr));
+  gap: 0.9rem;
+  margin-bottom: 1.25rem;
+}
+.manager-kpi-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-top: 4px solid var(--primary);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  padding: 0.9rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.manager-kpi-card.alert {
+  border-top-color: var(--danger);
+}
+.manager-kpi-label {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: var(--header-bg);
+}
+.manager-kpi-value {
+  font-size: 1.55rem;
+  font-weight: 800;
+  line-height: 1.3;
+}
+.manager-kpi-definition {
+  font-size: 0.82rem;
+  line-height: 1.7;
+  opacity: 0.78;
+}
+.manager-block {
+  margin-bottom: 1.25rem;
+}
+.manager-block h3 {
+  margin-top: 0;
+}
+.manager-chart {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+.manager-chart-grid {
+  stroke: var(--border);
+  stroke-width: 1;
+}
+.manager-chart-eighty {
+  stroke: var(--danger);
+  stroke-width: 1.4;
+  stroke-dasharray: 6 5;
+  opacity: 0.75;
+}
+.manager-chart-bar {
+  fill: #206bc4;
+  cursor: pointer;
+}
+.manager-chart-bar:hover,
+.manager-chart-bar.selected {
+  fill: #f59f00;
+}
+.manager-chart-line {
+  fill: none;
+  stroke: #d63939;
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+}
+.manager-chart-dot {
+  fill: #fff;
+  stroke: #d63939;
+  stroke-width: 2.4;
+}
+.manager-chart-axis,
+.manager-chart-label {
+  font-size: 12px;
+  fill: currentColor;
+  opacity: 0.75;
+}
+.manager-chart-value {
+  font-size: 13px;
+  font-weight: 700;
+  fill: currentColor;
+}
+.manager-dashboard tr.row-selected td {
+  background: #fff4e0;
+}
+.manager-drilldown {
+  margin-top: 1rem;
+}
+.manager-overall-reliability {
+  display: flex;
+  gap: 1.5rem;
+  flex-wrap: wrap;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.8rem 1rem;
+  margin-bottom: 1rem;
+  font-size: 1.02rem;
+}
+.manager-table-block {
+  margin-top: 1.25rem;
+}
+.manager-table-block h4,
+.manager-trend-panel h4 {
+  margin: 0 0 0.6rem;
+}
+.manager-cost-bars {
+  list-style: none;
+  margin: 0 0 1rem;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+.manager-cost-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  font-weight: 600;
+  margin-bottom: 0.3rem;
+}
+.manager-cost-meta {
+  font-weight: 400;
+  opacity: 0.75;
+  font-size: 0.88rem;
+}
+.manager-cost-track {
+  display: flex;
+  height: 18px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.manager-cost-parts {
+  background: #206bc4;
+}
+.manager-cost-labor {
+  background: #2fb344;
+}
+.manager-cost-contract {
+  background: #f59f00;
+}
+.manager-legend-dot {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  margin-inline: 0.4rem 0.2rem;
+  vertical-align: -1px;
+}
+.manager-legend-dot.parts {
+  background: #206bc4;
+}
+.manager-legend-dot.labor {
+  background: #2fb344;
+}
+.manager-legend-dot.contract {
+  background: #f59f00;
+}
+.manager-trend-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+  gap: 1.25rem;
+  margin-bottom: 1rem;
+}
+.manager-notes ul {
+  margin: 0;
+  padding-inline-start: 1.3rem;
+  line-height: 2;
+}
+
+/* چاپ تمیز فقط داشبورد مدیر */
+@media print {
+  body.printing-manager .app-header,
+  body.printing-manager .app-sidebar,
+  body.printing-manager .sidebar-backdrop,
+  body.printing-manager .sync-status-bar,
+  body.printing-manager .assistant-fab,
+  body.printing-manager .no-print {
+    display: none !important;
+  }
+  body.printing-manager .app-main > div > *:not(.manager-dashboard) {
+    display: none !important;
+  }
+  body.printing-manager .app-main {
+    margin: 0;
+    padding: 0;
+    max-width: none;
+  }
+  body.printing-manager .manager-block,
+  body.printing-manager .manager-kpi-card {
+    break-inside: avoid;
+    box-shadow: none;
+  }
+}
+
+.manager-dashboard td:not(:first-child) {
+  white-space: nowrap;
+}

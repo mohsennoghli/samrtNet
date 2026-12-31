@@ -386,6 +386,9 @@ export default function App() {
               onNavigate={go}
               currentUserName={user.fullName}
               isTechnician={user.roleName === 'تکنسین'}
+              onOpenWorkOrder={(id) =>
+                setRoute({ name: 'workorder', workOrderId: id })
+              }
             />
           )}
           {route.name === 'assistant' && (

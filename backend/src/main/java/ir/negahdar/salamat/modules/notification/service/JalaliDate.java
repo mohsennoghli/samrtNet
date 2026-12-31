@@ -13,6 +13,21 @@ public final class JalaliDate {
         return String.format("%04d/%02d/%02d", jalali[0], jalali[1], jalali[2]);
     }
 
+    private static final String[] MONTH_NAMES = {
+            "فروردین", "اردیبهشت", "خرداد", "تیر", "مرداد", "شهریور",
+            "مهر", "آبان", "آذر", "دی", "بهمن", "اسفند"};
+
+    /** اجزای شمسی تاریخ: [سال، ماه، روز] (گام ۱۶، روند ماهانه داشبورد). */
+    public static int[] parts(LocalDate date) {
+        return toJalali(date.getYear(), date.getMonthValue(),
+                date.getDayOfMonth());
+    }
+
+    /** نام ماه شمسی (۱ تا ۱۲). */
+    public static String monthName(int jalaliMonth) {
+        return MONTH_NAMES[jalaliMonth - 1];
+    }
+
     // الگوریتم استاندارد تبدیل میلادی به شمسی (بر پایه روز ژولیانی).
     static int[] toJalali(int gy, int gm, int gd) {
         int[] gDm = {0, 31, 59, 90, 120, 151, 181, 212, 243, 273, 304, 334};

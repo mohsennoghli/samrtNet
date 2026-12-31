@@ -72,6 +72,8 @@ import type {
   LifecycleDetail,
   LifecycleOptions,
   LifecycleReport,
+  ManagerDashboard,
+  ManagerDashboardOptions,
   PartAlertResult,
   PartDetail,
   PartOrder,
@@ -2040,5 +2042,48 @@ export function downloadLifecycleReportExcel(): Promise<void> {
     '/api/lifecycle/report.xlsx',
     { method: 'GET' },
     'repair-vs-replace-report.xlsx',
+  );
+}
+
+// ---- داشبورد مدیر (گام ۱۶) ----
+export interface ManagerDashboardFilters {
+  from: string;
+  to: string;
+  locationId?: number | null;
+  categoryId?: number | null;
+}
+
+function managerDashboardQuery(filters: ManagerDashboardFilters): string {
+  const params = new URLSearchParams();
+  params.set('from', filters.from);
+  params.set('to', filters.to);
+  if (filters.locationId != null) {
+    params.set('locationId', String(filters.locationId));
+  }
+  if (filters.categoryId != null) {
+    params.set('categoryId', String(filters.categoryId));
+  }
+  return params.toString();
+}
+
+export function getManagerDashboardOptions(): Promise<ManagerDashboardOptions> {
+  return request<ManagerDashboardOptions>('/api/dashboard/manager/options');
+}
+
+export function getManagerDashboard(
+  filters: ManagerDashboardFilters,
+): Promise<ManagerDashboard> {
+  return request<ManagerDashboard>(
+    `/api/dashboard/manager?${managerDashboardQuery(filters)}`,
+  );
+}
+
+export function downloadManagerDashboardExcel(
+  filters: ManagerDashboardFilters,
+): Promise<void> {
+  return downloadFile(
+    `/api/dashboard/manager.xlsx?${managerDashboardQuery(filters)}`,
+    { method: 'GET' },
+    'manager-dashboard.xlsx',
   );
 }

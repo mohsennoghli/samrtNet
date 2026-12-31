@@ -2081,3 +2081,129 @@ export interface LifecycleReport {
   stats: LifecycleStats;
   rows: LifecycleRow[];
 }
+
+// ---- داشبورد مدیر (گام ۱۶) ----
+export interface ManagerDashboardOption {
+  id: number;
+  name: string;
+  equipmentCount: number;
+}
+
+export interface ManagerDashboardOptions {
+  locations: ManagerDashboardOption[];
+  categories: ManagerDashboardOption[];
+}
+
+export interface ManagerKpis {
+  equipmentTotal: number;
+  activeEquipment: number;
+  inRepairEquipment: number;
+  outOfServiceEquipment: number;
+  scrappedEquipment: number;
+  openWorkOrders: number;
+  overdueWorkOrders: number;
+  pendingRepairRequests: number;
+  pmCompleted: number;
+  pmOnTime: number;
+  pmOnTimePct?: number | null;
+  overduePmPlans: number;
+  avgResponseHours?: number | null;
+  responseSamples: number;
+  avgCompletionHours?: number | null;
+  completionSamples: number;
+  failures: number;
+  downtimeHours: number;
+  uptimePct?: number | null;
+  partsCost: number;
+  laborCost: number;
+  contractCost: number;
+  totalCost: number;
+}
+
+export interface ParetoRow {
+  key: string;
+  label: string;
+  count: number;
+  pct: number;
+  cumulativePct: number;
+  downtimeHours: number;
+  workOrderCost: number;
+}
+
+export interface ReliabilityRow {
+  key: string;
+  label: string;
+  equipmentCount: number;
+  failures: number;
+  downtimeHours: number;
+  mtbfHours?: number | null;
+  mttrHours?: number | null;
+  mttrSamples: number;
+  uptimePct?: number | null;
+  sufficientData: boolean;
+}
+
+export interface DashboardCostRow {
+  key: string;
+  label: string;
+  equipmentCount: number;
+  failures: number;
+  partsCost: number;
+  laborCost: number;
+  contractCost: number;
+  totalCost: number;
+  sharePct: number;
+}
+
+export interface DashboardTrendRow {
+  label: string;
+  from: string;
+  to: string;
+  failures: number;
+  pmCompleted: number;
+  downtimeHours: number;
+  partsCost: number;
+  laborCost: number;
+  contractCost: number;
+  totalCost: number;
+}
+
+export interface FailureWorkOrderRow {
+  id: number;
+  woNo: string;
+  equipmentId: number;
+  equipmentCode: string;
+  equipmentName: string;
+  locationName: string;
+  categoryName: string;
+  causeKey: string;
+  causeLabel: string;
+  modeKey: string;
+  modeLabel: string;
+  systemKey: string;
+  systemLabel: string;
+  status?: string | null;
+  openedAt?: string | null;
+  completedAt?: string | null;
+  downtimeHours?: number | null;
+  workOrderCost: number;
+}
+
+export interface ManagerDashboard {
+  from: string;
+  to: string;
+  periodDays: number;
+  kpis: ManagerKpis;
+  paretoByCause: ParetoRow[];
+  paretoByMode: ParetoRow[];
+  paretoBySystem: ParetoRow[];
+  reliabilityOverall: ReliabilityRow;
+  reliabilityByCategory: ReliabilityRow[];
+  reliabilityByLocation: ReliabilityRow[];
+  topFailureDevices: ReliabilityRow[];
+  costByLocation: DashboardCostRow[];
+  costByCategory: DashboardCostRow[];
+  trend: DashboardTrendRow[];
+  failureWorkOrders: FailureWorkOrderRow[];
+  notes: string[];
+}
