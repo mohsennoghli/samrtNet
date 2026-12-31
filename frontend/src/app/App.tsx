@@ -36,6 +36,8 @@ import ReminderPage from '@/features/admin/pages/ReminderPage.tsx';
 import ScanPage from '@/features/equipment/pages/ScanPage.tsx';
 import Icon, { type IconName } from '@/shared/components/icons.tsx';
 import AssistantChat from '@/features/assistant/components/AssistantChat.tsx';
+import MobileBottomNav from '@/shared/components/MobileBottomNav.tsx';
+import useTableCardLabels from '@/shared/hooks/useTableCardLabels.ts';
 import GlobalSearch from '@/features/search/components/GlobalSearch.tsx';
 import type { SearchHit } from '@/features/search/types.ts';
 import { logout } from '@/features/auth/api.ts';
@@ -182,6 +184,9 @@ export default function App() {
   );
   const [qrLinkError, setQrLinkError] = useState<string | null>(null);
 
+  // برچسب ستون جدول‌ها برای کارت‌شدن در موبایل (ظاهر ۵).
+  useTableCardLabels();
+
   useEffect(() => {
     if (!user || !pendingEquipmentCode) return;
     const code = pendingEquipmentCode;
@@ -248,6 +253,8 @@ export default function App() {
   function go(name: Route['name']) {
     setRoute({ name } as Route);
     setSidebarOpen(false);
+    // در موبایل صفحه تازه از بالا شروع شود، نه از جای اسکرول صفحه قبلی.
+    if (window.innerWidth <= 820) window.scrollTo({ top: 0 });
   }
 
   // بدون ورود، فقط صفحه ورود دیده می‌شود.
@@ -354,6 +361,40 @@ export default function App() {
           />
         )}
         <aside className={`app-sidebar${sidebarOpen ? ' open' : ''}`}>
+          {/* در موبایل نام کاربر و خروج از هدر به بالای کشوی «بیشتر» می‌آیند
+              تا هدر جا برای جست‌وجو داشته باشد؛ در دسکتاپ پنهان است. */}
+          <div className="sidebar-mobile-head">
+            <div className="sidebar-mobile-user">
+              <span className="sidebar-mobile-name">
+                {user.fullName}
+                {user.roleName ? ` — ${user.roleName}` : ''}
+              </span>
+              <button
+                type="button"
+                className="sidebar-mobile-close"
+                aria-label="بستن منو"
+                onClick={() => setSidebarOpen(false)}
+              >
+                <Icon name="x" />
+              </button>
+            </div>
+            <div className="sidebar-mobile-actions">
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => go('password')}
+              >
+                تغییر رمز
+              </button>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={handleLogout}
+              >
+                خروج
+              </button>
+            </div>
+          </div>
           <nav className="side-nav" aria-label="منوی اصلی">
             {MENU.map((entry) => {
               if (entry.kind === 'leaf') {
@@ -648,6 +689,14 @@ export default function App() {
           )}
         </main>
       </div>
+      {/* منوی پایین موبایل: بخش‌های اصلی هر نقش + «بیشتر» (منوی کامل) */}
+      <MobileBottomNav
+        roleName={user.roleName}
+        currentRoute={route.name}
+        moreOpen={sidebarOpen}
+        onNavigate={go}
+        onMore={() => setSidebarOpen((v) => !v)}
+      />
       {/* چت شناور در صفحه اختصاصی دستیار چتی تکراری است؛ آنجا نشان داده نمی‌شود. */}
       {route.name !== 'assistant' && (
         <AssistantChat navigation={assistantNavigation} />
