@@ -15,10 +15,12 @@ import { equipmentQrPayload } from '../qr.ts';
 import AttachmentPanel from '../components/AttachmentPanel.tsx';
 import PmChecklistHistory from '../components/PmChecklistHistory.tsx';
 import RiskPanel from '../components/RiskPanel.tsx';
+import RecallPanel from '../components/RecallPanel.tsx';
 
 interface EquipmentDetailPageProps {
   equipmentId: number;
   onBack: () => void;
+  onOpenRecalls?: () => void;
 }
 
 const STATUS_LABELS: Record<EquipmentStatus, string> = {
@@ -59,7 +61,7 @@ function Spec({
   );
 }
 
-export default function EquipmentDetailPage({ equipmentId, onBack }: EquipmentDetailPageProps) {
+export default function EquipmentDetailPage({ equipmentId, onBack, onOpenRecalls }: EquipmentDetailPageProps) {
   const [equipment, setEquipment] = useState<Equipment | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -208,6 +210,12 @@ export default function EquipmentDetailPage({ equipmentId, onBack }: EquipmentDe
         <section className="detail-section">
           <h2>کلاس خطر و AEM</h2>
           <RiskPanel equipmentId={equipment.id} />
+        </section>
+
+        {/* فراخوان‌های دستگاه با هشدار تا بسته شدن فراخوان (گام ۹) */}
+        <section className="detail-section">
+          <h2>فراخوان (Recall)</h2>
+          <RecallPanel equipmentId={equipment.id} onOpenRecalls={onOpenRecalls} />
         </section>
 
         {/* عکس و سند دستگاه: آپلود، پیش‌نمایش، دانلود و حذف */}

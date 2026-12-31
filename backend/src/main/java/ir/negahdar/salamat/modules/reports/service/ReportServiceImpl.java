@@ -1,6 +1,7 @@
 package ir.negahdar.salamat.modules.reports.service;
 
 import ir.negahdar.salamat.modules.equipment.repository.EquipmentRepository;
+import ir.negahdar.salamat.modules.contract.model.RecallStatus;
 import ir.negahdar.salamat.modules.contract.repository.RecallRepository;
 import ir.negahdar.salamat.modules.contract.repository.ServiceContractRepository;
 import ir.negahdar.salamat.modules.planned.model.DeviceRiskClass;
@@ -90,8 +91,8 @@ public class ReportServiceImpl implements ReportService {
                                 && !p.getNextDueDate().isBefore(today)
                                 && !p.getNextDueDate().isAfter(in30))
                         .count(),
-                // فراخوان (Recall) فیلد وضعیت ندارد؛ همه فراخوان‌ها باز شمرده می‌شوند
-                recallRepository.count(),
+                // فراخوان‌های باز (گام ۹؛ بسته‌شده‌ها شمرده نمی‌شوند)
+                recallRepository.countByStatus(RecallStatus.OPEN),
                 serviceContractRepository.findAll().stream()
                         .filter(c -> c.getEndDate() != null
                                 && !c.getEndDate().isBefore(today)

@@ -11,8 +11,10 @@ import Icon from './icons.tsx';
  */
 export default function NotificationBell({
   onOpenWorkOrder,
+  onOpenRecall,
 }: {
   onOpenWorkOrder: (id: number) => void;
+  onOpenRecall?: (id: number) => void;
 }) {
   const [items, setItems] = useState<UserNotification[]>([]);
   const [unread, setUnread] = useState(0);
@@ -60,7 +62,9 @@ export default function NotificationBell({
       setUnread((prev) => Math.max(0, prev - 1));
     }
     setOpen(false);
-    if (item.workOrderId) {
+    if (item.recallId && onOpenRecall) {
+      onOpenRecall(item.recallId);
+    } else if (item.workOrderId) {
       onOpenWorkOrder(item.workOrderId);
     }
   }

@@ -2,6 +2,10 @@ package ir.negahdar.salamat.modules.equipment.service;
 
 import ir.negahdar.salamat.common.exception.ConflictException;
 import ir.negahdar.salamat.common.exception.NotFoundException;
+import ir.negahdar.salamat.modules.contract.model.RecallEquipment;
+import ir.negahdar.salamat.modules.contract.model.RecallSeverity;
+import ir.negahdar.salamat.modules.contract.model.RecallStatus;
+import ir.negahdar.salamat.modules.contract.repository.RecallEquipmentRepository;
 import ir.negahdar.salamat.modules.equipment.model.Equipment;
 import ir.negahdar.salamat.modules.equipment.model.EquipmentCategory;
 import ir.negahdar.salamat.modules.equipment.model.EquipmentStatus;
@@ -47,6 +51,7 @@ public class EquipmentServiceImpl implements EquipmentService {
     private final WorkOrderService workOrderService;
     private final WorkOrderAcceptanceRepository acceptanceRepository;
     private final RiskAssessmentRepository riskAssessmentRepository;
+    private final RecallEquipmentRepository recallEquipmentRepository;
 
     private final EntityManager entityManager;
 
@@ -59,6 +64,7 @@ public class EquipmentServiceImpl implements EquipmentService {
                             WorkOrderService workOrderService,
                             WorkOrderAcceptanceRepository acceptanceRepository,
                             RiskAssessmentRepository riskAssessmentRepository,
+                            RecallEquipmentRepository recallEquipmentRepository,
                             EntityManager entityManager) {
         this.entityManager = entityManager;
         this.equipmentRepository = equipmentRepository;
@@ -70,6 +76,7 @@ public class EquipmentServiceImpl implements EquipmentService {
         this.workOrderService = workOrderService;
         this.acceptanceRepository = acceptanceRepository;
         this.riskAssessmentRepository = riskAssessmentRepository;
+        this.recallEquipmentRepository = recallEquipmentRepository;
     }
 
     /**
@@ -316,17 +323,53 @@ public class EquipmentServiceImpl implements EquipmentService {
         return toResponse(e, assessment);
     }
 
-    /** فهرست دستگاه‌ها با خلاصه کلاس خطر/AEM جاری هر کدام، با یک خواندن همه ارزیابی‌ها. */
+    /** فهرست دستگاه‌ها با خلاصه کلاس خطر/AEM و فراخوان باز هر کدام. */
     private List<EquipmentDtos.Response> withRiskSummaries(List<Equipment> equipment) {
         Map<Long, RiskAssessment> latest = new java.util.LinkedHashMap<>();
         for (RiskAssessment assessment : riskAssessmentRepository
                 .findAllByOrderByAssessedAtDescIdDesc()) {
             latest.putIfAbsent(assessment.getEquipment().getId(), assessment);
         }
-        return equipment.stream().map(e -> toResponse(e, latest.get(e.getId()))).toList();
+        Map<Long, RecallSummary> recalls = openRecallSummaries();
+        return equipment.stream()
+                .map(e -> toResponse(e, latest.get(e.getId()),
+                        recalls.get(e.getId())))
+                .toList();
+    }
+
+    /** خلاصه فراخوان‌های باز یک دستگاه برای هشدار کارت (گام ۹). */
+    private record RecallSummary(int open, int pending,
+                                 RecallSeverity highestSeverity) {
+    }
+
+    private Map<Long, RecallSummary> openRecallSummaries() {
+        Map<Long, int[]> counts = new java.util.LinkedHashMap<>();
+        Map<Long, RecallSeverity> highest = new java.util.LinkedHashMap<>();
+        for (RecallEquipment item : recallEquipmentRepository
+                .findByRecallStatus(RecallStatus.OPEN)) {
+            Long equipmentId = item.getEquipment().getId();
+            int[] pair = counts.computeIfAbsent(equipmentId, k -> new int[2]);
+            pair[0]++;
+            if (!item.getActionStatus().isDone()) {
+                pair[1]++;
+            }
+            RecallSeverity severity = item.getRecall().getSeverity();
+            highest.merge(equipmentId, severity,
+                    (a, b) -> a.rank() >= b.rank() ? a : b);
+        }
+        Map<Long, RecallSummary> result = new java.util.LinkedHashMap<>();
+        counts.forEach((id, pair) -> result.put(id,
+                new RecallSummary(pair[0], pair[1], highest.get(id))));
+        return result;
     }
 
     private EquipmentDtos.Response toResponse(Equipment e, RiskAssessment assessment) {
+        return toResponse(e, assessment,
+                e.getId() == null ? null : openRecallSummaries().get(e.getId()));
+    }
+
+    private EquipmentDtos.Response toResponse(Equipment e, RiskAssessment assessment,
+                                              RecallSummary recall) {
         Integer suggested = null;
         if (assessment != null) {
             suggested = assessment.getSuggestedPmIntervalDays() != null
@@ -351,7 +394,11 @@ public class EquipmentServiceImpl implements EquipmentService {
                         ? null : assessment.getDeviceRiskClass().name(),
                 assessment == null ? null : assessment.getRiskScore(),
                 assessment == null ? null : assessment.getRiskClass().name(),
-                suggested
+                suggested,
+                recall == null ? 0 : recall.open(),
+                recall == null ? 0 : recall.pending(),
+                recall == null || recall.highestSeverity() == null ? null
+                        : recall.highestSeverity().name()
         );
     }
 

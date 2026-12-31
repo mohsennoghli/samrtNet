@@ -15,4 +15,11 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
             Long recipientUserId, NotificationChannel channel);
 
     List<NotificationLog> findAllByOrderByCreatedAtDescIdDesc(Pageable pageable);
+
+    /** جلوگیری از ارسال تکراری همان اطلاع فراخوان به همان گیرنده از همان کانال (گام ۹). */
+    boolean existsByRecallIdAndTriggerKeyAndRecipientUserIdAndChannel(
+            Long recallId, String triggerKey, Long recipientUserId,
+            NotificationChannel channel);
+
+    List<NotificationLog> findTop50ByRecallIdOrderByCreatedAtDescIdDesc(Long recallId);
 }

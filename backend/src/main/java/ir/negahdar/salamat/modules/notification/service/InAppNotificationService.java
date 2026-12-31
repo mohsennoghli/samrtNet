@@ -37,12 +37,25 @@ public class InAppNotificationService {
      */
     public void notifyUsers(Collection<Long> userIds, Long excludeUserId,
                             String title, String message, Long workOrderId) {
+        notify(userIds, excludeUserId, title, message, workOrderId, null);
+    }
+
+    /** اعلان فراخوان (گام ۹)؛ کلیک روی آن صفحه فراخوان‌ها را باز می‌کند. */
+    public int notifyRecall(Collection<Long> userIds, String title,
+                            String message, Long recallId) {
+        return notify(userIds, null, title, message, null, recallId);
+    }
+
+    private int notify(Collection<Long> userIds, Long excludeUserId,
+                       String title, String message, Long workOrderId,
+                       Long recallId) {
         LinkedHashSet<Long> targets = new LinkedHashSet<>();
         for (Long userId : userIds) {
             if (userId != null && !userId.equals(excludeUserId)) {
                 targets.add(userId);
             }
         }
+        int created = 0;
         for (Long userId : targets) {
             User user = userRepository.findById(userId).orElse(null);
             if (user == null || !user.isActive()) {
@@ -53,10 +66,13 @@ public class InAppNotificationService {
             notification.setTitle(title);
             notification.setMessage(message);
             notification.setWorkOrderId(workOrderId);
+            notification.setRecallId(recallId);
             notification.setRead(false);
             notification.setCreatedAt(LocalDateTime.now());
             notificationRepository.save(notification);
+            created++;
         }
+        return created;
     }
 
     @Transactional(readOnly = true)
@@ -79,6 +95,6 @@ public class InAppNotificationService {
     private static UserNotificationDtos.Response toResponse(UserNotification n) {
         return new UserNotificationDtos.Response(
                 n.getId(), n.getTitle(), n.getMessage(), n.getWorkOrderId(),
-                n.isRead(), n.getCreatedAt());
+                n.getRecallId(), n.isRead(), n.getCreatedAt());
     }
 }

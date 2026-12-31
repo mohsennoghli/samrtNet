@@ -1,6 +1,7 @@
 package ir.negahdar.salamat.modules.notification.model;
 
 import ir.negahdar.salamat.modules.identity.model.User;
+import ir.negahdar.salamat.modules.contract.model.Recall;
 import ir.negahdar.salamat.modules.planned.model.PmPlan;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -43,6 +44,11 @@ public class NotificationLog {
     @JoinColumn(name = "pm_plan_id")
     private PmPlan pmPlan;
 
+    /** فراخوان مرتبط (گام ۹)؛ برای اطلاع‌رسانی فراخوان و یادآوری مهلتش. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "recall_id")
+    private Recall recall;
+
     @Column(name = "due_date")
     private LocalDate dueDate;
 
@@ -81,6 +87,8 @@ public class NotificationLog {
     public void setId(Long id) { this.id = id; }
     public PmPlan getPmPlan() { return pmPlan; }
     public void setPmPlan(PmPlan pmPlan) { this.pmPlan = pmPlan; }
+    public Recall getRecall() { return recall; }
+    public void setRecall(Recall recall) { this.recall = recall; }
     public LocalDate getDueDate() { return dueDate; }
     public void setDueDate(LocalDate dueDate) { this.dueDate = dueDate; }
     public String getTriggerKey() { return triggerKey; }

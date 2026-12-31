@@ -285,3 +285,38 @@ export function previewAem(
     suggestedPmIntervalDays: Math.min(base, cap),
   };
 }
+
+// ---- فراخوان (Recall) دستگاه و قطعه (گام ۹) ----
+
+export const RECALL_SOURCE_LABELS: Record<string, string> = {
+  MANUFACTURER: 'سازنده',
+  MINISTRY: 'وزارت بهداشت',
+  INTERNAL: 'داخلی بیمارستان',
+};
+
+export const RECALL_SEVERITY_LABELS: Record<string, string> = {
+  LOW: 'کم',
+  MEDIUM: 'متوسط',
+  HIGH: 'زیاد',
+  CRITICAL: 'بحرانی',
+};
+
+export const RECALL_ACTION_LABELS: Record<string, string> = {
+  IDENTIFIED: 'شناسایی‌شده',
+  OUT_OF_SERVICE: 'خارج از سرویس',
+  CORRECTED: 'اصلاح‌شده',
+  RETURNED_TO_SERVICE: 'برگشت به سرویس',
+};
+
+export const RECALL_STATUS_LABELS: Record<string, string> = {
+  OPEN: 'باز',
+  CLOSED: 'بسته‌شده',
+};
+
+export const NOTIFICATION_LOG_STATUS_LABELS: Record<string, string> = {
+  SENT: 'ارسال‌شده',
+  DRY_RUN: 'حالت تست (ارسال واقعی نشده)',
+  NOT_CONFIGURED: 'پیکربندی نشده',
+  FAILED: 'ناموفق',
+  SKIPPED: 'بدون مقصد',
+};

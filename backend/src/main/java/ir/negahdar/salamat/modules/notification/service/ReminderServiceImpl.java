@@ -1,6 +1,12 @@
 package ir.negahdar.salamat.modules.notification.service;
 
 import ir.negahdar.salamat.common.exception.NotFoundException;
+import ir.negahdar.salamat.modules.contract.model.Recall;
+import ir.negahdar.salamat.modules.contract.model.RecallActionStatus;
+import ir.negahdar.salamat.modules.contract.model.RecallEquipment;
+import ir.negahdar.salamat.modules.contract.model.RecallStatus;
+import ir.negahdar.salamat.modules.contract.repository.RecallEquipmentRepository;
+import ir.negahdar.salamat.modules.contract.repository.RecallRepository;
 import ir.negahdar.salamat.modules.equipment.model.Equipment;
 import ir.negahdar.salamat.modules.identity.model.User;
 import ir.negahdar.salamat.modules.identity.repository.UserRepository;
@@ -19,6 +25,7 @@ import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.EnumMap;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -52,6 +59,8 @@ public class ReminderServiceImpl implements ReminderService {
     private final UserRepository userRepository;
     private final NotificationProperties properties;
     private final EmailSettingsService emailSettings;
+    private final RecallRepository recallRepository;
+    private final RecallEquipmentRepository recallEquipmentRepository;
     private final Map<NotificationChannel, ChannelSender> senders;
 
     public ReminderServiceImpl(ReminderSettingsRepository settingsRepository,
@@ -60,6 +69,8 @@ public class ReminderServiceImpl implements ReminderService {
                                UserRepository userRepository,
                                NotificationProperties properties,
                                EmailSettingsService emailSettings,
+                               RecallRepository recallRepository,
+                               RecallEquipmentRepository recallEquipmentRepository,
                                List<ChannelSender> channelSenders) {
         this.settingsRepository = settingsRepository;
         this.logRepository = logRepository;
@@ -67,6 +78,8 @@ public class ReminderServiceImpl implements ReminderService {
         this.userRepository = userRepository;
         this.properties = properties;
         this.emailSettings = emailSettings;
+        this.recallRepository = recallRepository;
+        this.recallEquipmentRepository = recallEquipmentRepository;
         this.senders = new EnumMap<>(NotificationChannel.class);
         for (ChannelSender sender : channelSenders) {
             this.senders.put(sender.channel(), sender);
@@ -172,6 +185,7 @@ public class ReminderServiceImpl implements ReminderService {
                 }
             }
         }
+        runRecallDeadlineReminders(settings, daysBefore, today, counters);
         log.info("Reminder run {}: {} plan(s) due, {} log(s), {} sent, {} dry-run, "
                         + "{} not-configured, {} failed, {} skipped, {} duplicate(s)",
                 today, counters.plansChecked, counters.created, counters.sent, counters.dryRun,
@@ -179,6 +193,106 @@ public class ReminderServiceImpl implements ReminderService {
         return new ReminderDtos.RunResult(true, counters.plansChecked, counters.created,
                 counters.sent, counters.dryRun, counters.notConfigured, counters.failed,
                 counters.skipped, counters.duplicatesSkipped);
+    }
+
+    @Override
+    public List<ReminderDtos.LogResponse> sendRecallNotice(
+            Recall recall, Collection<User> recipients, String subject,
+            String message, String triggerKey) {
+        ReminderSettings settings = loadSettings();
+        Map<Long, User> targets = new LinkedHashMap<>();
+        for (User recipient : recipients) {
+            if (recipient != null && recipient.isActive()) {
+                targets.putIfAbsent(recipient.getId(), recipient);
+            }
+        }
+        List<ReminderDtos.LogResponse> logs = new ArrayList<>();
+        for (User recipient : targets.values()) {
+            for (NotificationChannel channel : settings.getChannel().channels()) {
+                if (logRepository.existsByRecallIdAndTriggerKeyAndRecipientUserIdAndChannel(
+                        recall.getId(), triggerKey, recipient.getId(), channel)) {
+                    continue;
+                }
+                NotificationLog entry = dispatch(settings, null, recall,
+                        recall.getDeadline(), triggerKey, recipient, channel,
+                        subject, message);
+                logs.add(toLogResponse(entry));
+            }
+        }
+        return logs;
+    }
+
+    /**
+     * یادآوری مهلت فراخوان‌های باز (گام ۹) در همان اجرای روزانه یادآوری
+     * سررسید: روزهای قبل از مهلت طبق تنظیمات و بعد از مهلت با همان تکرار
+     * عقب‌افتاده؛ گیرنده مسئول دستگاه‌های تمام‌نشده و سرپرست نت است.
+     */
+    private void runRecallDeadlineReminders(ReminderSettings settings,
+                                            List<Integer> daysBefore,
+                                            LocalDate today, Counters counters) {
+        int maxDays = daysBefore.stream().mapToInt(Integer::intValue).max().orElse(0);
+        List<Recall> recalls = recallRepository
+                .findByStatusAndDeadlineIsNotNullAndDeadlineLessThanEqualOrderByDeadlineAsc(
+                        RecallStatus.OPEN, today.plusDays(maxDays));
+        for (Recall recall : recalls) {
+            long daysLeft = ChronoUnit.DAYS.between(today, recall.getDeadline());
+            String triggerKey = triggerKeyFor(settings, daysBefore, daysLeft, today);
+            if (triggerKey == null) {
+                continue;
+            }
+            List<RecallEquipment> pending = recallEquipmentRepository
+                    .findByRecallIdOrderByIdAsc(recall.getId()).stream()
+                    .filter(item -> item.getActionStatus()
+                            != RecallActionStatus.RETURNED_TO_SERVICE)
+                    .toList();
+            if (pending.isEmpty()) {
+                continue;
+            }
+            Map<Long, User> recipients = new LinkedHashMap<>();
+            for (RecallEquipment item : pending) {
+                User responsible = item.getResponsibleUser() != null
+                        ? item.getResponsibleUser()
+                        : item.getEquipment().getResponsibleUser();
+                if (responsible != null && responsible.isActive()) {
+                    recipients.putIfAbsent(responsible.getId(), responsible);
+                }
+            }
+            for (User supervisor : userRepository
+                    .findByRoleNameAndActiveTrue(SUPERVISOR_ROLE_NAME)) {
+                recipients.putIfAbsent(supervisor.getId(), supervisor);
+            }
+            String codes = pending.stream()
+                    .map(item -> item.getEquipment().getCode())
+                    .collect(Collectors.joining("، "));
+            String message = "یادآوری مهلت فراخوان «" + recall.getTitle()
+                    + "» (اطلاعیه " + recall.getReferenceNo() + "، شدت خطر "
+                    + recall.getSeverity().label() + "): مهلت اقدام "
+                    + JalaliDate.format(recall.getDeadline())
+                    + (daysLeft >= 0
+                            ? " (" + daysLeft + " روز مانده)"
+                            : " (" + (-daysLeft) + " روز گذشته)")
+                    + " است و اقدام روی دستگاه‌های " + codes
+                    + " هنوز تمام نشده است."
+                    + (recall.getRequiredAction() == null ? ""
+                            : " اقدام لازم: " + recall.getRequiredAction());
+            String recallTrigger = "RECALL-" + triggerKey;
+            for (User recipient : recipients.values()) {
+                for (NotificationChannel channel : settings.getChannel().channels()) {
+                    if (logRepository
+                            .existsByRecallIdAndTriggerKeyAndRecipientUserIdAndChannel(
+                                    recall.getId(), recallTrigger,
+                                    recipient.getId(), channel)) {
+                        counters.duplicatesSkipped++;
+                        continue;
+                    }
+                    NotificationLog entry = dispatch(settings, null, recall,
+                            recall.getDeadline(), recallTrigger, recipient,
+                            channel,
+                            "یادآوری مهلت فراخوان — نگهدار سلامت", message);
+                    counters.add(entry.getStatus());
+                }
+            }
+        }
     }
 
     @Override
@@ -231,7 +345,16 @@ public class ReminderServiceImpl implements ReminderService {
     private NotificationLog dispatch(ReminderSettings settings, PmPlan plan, LocalDate dueDate,
                                      String triggerKey, User recipient,
                                      NotificationChannel channel, String message) {
+        return dispatch(settings, plan, null, dueDate, triggerKey, recipient,
+                channel, EMAIL_SUBJECT, message);
+    }
+
+    private NotificationLog dispatch(ReminderSettings settings, PmPlan plan, Recall recall,
+                                     LocalDate dueDate, String triggerKey, User recipient,
+                                     NotificationChannel channel, String subject,
+                                     String message) {
         NotificationLog entry = baseLog(plan, triggerKey, recipient, channel, message);
+        entry.setRecall(recall);
         entry.setDueDate(dueDate);
         String destination = channel == NotificationChannel.SMS
                 ? recipient.getMobile() : recipient.getEmail();
@@ -253,7 +376,7 @@ public class ReminderServiceImpl implements ReminderService {
                         : "سرور ایمیل پیکربندی نشده است؛ در همین صفحه تنظیمش کنید");
             } else {
                 try {
-                    sender.send(destination, EMAIL_SUBJECT, message);
+                    sender.send(destination, subject, message);
                     entry.setStatus(NotificationStatus.SENT);
                 } catch (Exception ex) {
                     entry.setStatus(NotificationStatus.FAILED);

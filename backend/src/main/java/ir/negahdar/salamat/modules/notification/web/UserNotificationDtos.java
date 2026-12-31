@@ -9,7 +9,7 @@ public final class UserNotificationDtos {
     }
 
     public record Response(
-            Long id, String title, String message, Long workOrderId,
+            Long id, String title, String message, Long workOrderId, Long recallId,
             boolean read, LocalDateTime createdAt
     ) {
     }

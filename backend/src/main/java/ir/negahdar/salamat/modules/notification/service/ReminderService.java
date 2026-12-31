@@ -1,6 +1,9 @@
 package ir.negahdar.salamat.modules.notification.service;
 
+import ir.negahdar.salamat.modules.contract.model.Recall;
+import ir.negahdar.salamat.modules.identity.model.User;
 import ir.negahdar.salamat.modules.notification.web.ReminderDtos;
+import java.util.Collection;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -21,6 +24,15 @@ public interface ReminderService {
 
     /** همان بررسی برای یک تاریخ مشخص؛ زمان‌بند روزانه و تست‌ها از آن استفاده می‌کنند. */
     ReminderDtos.RunResult runForDate(LocalDate today);
+
+    /**
+     * اطلاع‌رسانی فراخوان (گام ۹) از همان مسیر یادآوری: کانال و حالت تست
+     * تنظیمات یادآوری سررسید رعایت می‌شود و هر ارسال در لاگ می‌نشیند؛
+     * همان کلید ماشه به همان گیرنده از همان کانال دوبار فرستاده نمی‌شود.
+     */
+    List<ReminderDtos.LogResponse> sendRecallNotice(
+            Recall recall, Collection<User> recipients, String subject,
+            String message, String triggerKey);
 
     /** اجرای زمان‌بند: فقط وقتی ساعت فعلی با ساعت ارسال تنظیمات یکی است. */
     void runScheduledIfDue();

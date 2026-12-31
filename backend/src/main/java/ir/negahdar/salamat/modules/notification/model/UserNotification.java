@@ -40,6 +40,10 @@ public class UserNotification {
     @Column(name = "work_order_id")
     private Long workOrderId;
 
+    /** فراخوان مرتبط (گام ۹)؛ کلیک روی اعلان صفحه فراخوان‌ها را باز می‌کند. */
+    @Column(name = "recall_id")
+    private Long recallId;
+
     @Column(name = "is_read", nullable = false)
     private boolean read = false;
 
@@ -56,6 +60,8 @@ public class UserNotification {
     public void setMessage(String message) { this.message = message; }
     public Long getWorkOrderId() { return workOrderId; }
     public void setWorkOrderId(Long workOrderId) { this.workOrderId = workOrderId; }
+    public Long getRecallId() { return recallId; }
+    public void setRecallId(Long recallId) { this.recallId = recallId; }
     public boolean isRead() { return read; }
     public void setRead(boolean read) { this.read = read; }
     public LocalDateTime getCreatedAt() { return createdAt; }

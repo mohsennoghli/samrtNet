@@ -4046,3 +4046,219 @@ textarea {
   font-weight: 700;
   font-size: 0.88rem;
 }
+
+/* ---- فراخوان (Recall) دستگاه و قطعه (گام ۹) ---- */
+.success-box {
+  background: #ecfdf5;
+  border: 1px solid #6ee7b7;
+  color: #065f46;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+.recall-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 1px solid;
+}
+.recall-badge-icon {
+  width: 14px;
+  height: 14px;
+}
+.recall-pending {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fca5a5;
+}
+.recall-done {
+  background: #fffbeb;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+.recall-sev-badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 1px solid;
+}
+.recall-sev-LOW {
+  background: #f0fdf4;
+  color: #166534;
+  border-color: #86efac;
+}
+.recall-sev-MEDIUM {
+  background: #fefce8;
+  color: #854d0e;
+  border-color: #fde047;
+}
+.recall-sev-HIGH {
+  background: #fff7ed;
+  color: #9a3412;
+  border-color: #fdba74;
+}
+.recall-sev-CRITICAL {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #f87171;
+}
+.recall-action-badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0.1rem 0.55rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 1px solid;
+}
+.recall-action-IDENTIFIED {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fca5a5;
+}
+.recall-action-OUT_OF_SERVICE {
+  background: #fff7ed;
+  color: #9a3412;
+  border-color: #fdba74;
+}
+.recall-action-CORRECTED {
+  background: #eff6ff;
+  color: #1e40af;
+  border-color: #93c5fd;
+}
+.recall-action-RETURNED_TO_SERVICE {
+  background: #f0fdf4;
+  color: #166534;
+  border-color: #86efac;
+}
+.recall-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+  color: #7f1d1d;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  font-weight: 700;
+}
+.recall-warning-done {
+  background: #fffbeb;
+  border-color: #fcd34d;
+  color: #78350f;
+}
+.recall-overdue-tag {
+  color: #991b1b;
+  font-weight: 800;
+}
+.recall-closed-tag {
+  color: #6b7280;
+  font-size: 0.85rem;
+}
+.recall-required-action {
+  color: #7f1d1d;
+  font-size: 0.88rem;
+  margin-top: 0.25rem;
+}
+.recall-row-overdue td {
+  background: #fff7f7;
+}
+.recall-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem 1rem;
+  align-items: flex-end;
+  margin-bottom: 1rem;
+}
+.recall-search {
+  min-width: 240px;
+  flex: 1;
+}
+.recall-overdue-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+.recall-overdue-item {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  text-align: right;
+  background: #fff7f7;
+  border: 1px solid #fecaca;
+  border-radius: 8px;
+  padding: 0.6rem 0.9rem;
+  cursor: pointer;
+  font: inherit;
+}
+.recall-status-tag {
+  font-size: 0.85rem;
+  color: #374151;
+}
+.recall-equipment-status,
+.recall-item-note {
+  font-size: 0.85rem;
+  color: #6b7280;
+  margin-top: 0.2rem;
+}
+.recall-history {
+  margin: 0.4rem 0 0;
+  padding-inline-start: 1.1rem;
+  font-size: 0.85rem;
+  color: #374151;
+}
+.recall-row-actions {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 180px;
+}
+.recall-row-actions select,
+.recall-row-actions input {
+  width: 100%;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  font: inherit;
+}
+.recall-add-equipment,
+.recall-close-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+  margin-top: 1rem;
+}
+.recall-manual-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 0.35rem 1rem;
+  max-height: 180px;
+  overflow-y: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+}
+.recall-manual-item {
+  display: flex;
+  gap: 0.4rem;
+  align-items: flex-start;
+  font-size: 0.9rem;
+}
+.recall-preview-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 1rem 0;
+}

@@ -79,7 +79,11 @@ public final class EquipmentDtos {
             // خلاصه کلاس خطر و AEM جاری دستگاه (گام ۸) برای کارت و فهرست؛
             // دستگاه بدون ارزیابی هر چهار مقدار را خالی دارد.
             String deviceRiskClass, Integer aemScore, String riskClass,
-            Integer suggestedPmIntervalDays
+            Integer suggestedPmIntervalDays,
+            // خلاصه فراخوان‌های باز دستگاه (گام ۹) برای هشدار روی کارت؛
+            // تا بسته شدن فراخوان می‌ماند و pending یعنی اقدام تمام نشده.
+            int openRecallCount, int openRecallPendingCount,
+            String openRecallSeverity
     ) {
     }
 

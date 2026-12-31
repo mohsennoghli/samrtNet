@@ -65,14 +65,16 @@ class ReminderServiceTest {
         // برنامه +۳۰: مسئول همان سرپرست است (۱ گیرنده × ۲ کانال)
         // دو برنامه عقب‌افتاده (سی‌تی‌اسکن و گاز طبی مرکزی گام ۸): هر کدام ۱ گیرنده × ۲ کانال
         // برنامه +۷: مسئول و سرپرست جدا (۲ گیرنده × ۲ کانال)
-        assertEquals(10, first.remindersCreated());
-        assertEquals(10, first.dryRun());
+        // فراخوان باز معوق Philips (گام ۹): مسئول دستگاه و سرپرست (۲ گیرنده × ۲ کانال)
+        assertEquals(14, first.remindersCreated());
+        assertEquals(14, first.dryRun());
         assertEquals(0, first.sent());
 
         ReminderDtos.RunResult second = reminderService.runForDate(LocalDate.now());
         assertEquals(0, second.remindersCreated());
-        assertEquals(10, second.duplicatesSkipped());
-        assertEquals(10, reminderService.listLogs(50).size());
+        assertEquals(14, second.duplicatesSkipped());
+        // ۱۴ لاگ اجرای امروز + ۲ لاگ نمونه اطلاع فراخوان وزارت (گام ۹)
+        assertEquals(16, reminderService.listLogs(50).size());
     }
 
     @Test
@@ -81,11 +83,13 @@ class ReminderServiceTest {
                 true, "BOTH", List.of(30, 7, 1, 0), "08:00", "BOTH", 1,
                 "یادآوری {equipment} {dueDate}", false));
         ReminderDtos.RunResult result = reminderService.runForDate(LocalDate.now());
-        assertEquals(10, result.remindersCreated());
-        assertEquals(10, result.notConfigured());
+        assertEquals(14, result.remindersCreated());
+        assertEquals(14, result.notConfigured());
         assertEquals(0, result.sent());
-        assertTrue(reminderService.listLogs(50).stream()
-                .allMatch(l -> "NOT_CONFIGURED".equals(l.status())));
+        // لاگ‌های تازه همه «پیکربندی نشده»اند؛ ۲ لاگ نمونه فراخوان وزارت
+        // از قبل با وضعیت حالت تست در لاگ هست (گام ۹).
+        assertEquals(14, reminderService.listLogs(50).stream()
+                .filter(l -> "NOT_CONFIGURED".equals(l.status())).count());
     }
 
     @Test

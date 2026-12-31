@@ -6,6 +6,7 @@ import EquipmentDetailPage from './pages/EquipmentDetailPage.tsx';
 import PmPlanListPage from './pages/PmPlanListPage.tsx';
 import PmChecklistPage from './pages/PmChecklistPage.tsx';
 import RiskAemPage from './pages/RiskAemPage.tsx';
+import RecallPage from './pages/RecallPage.tsx';
 import RepairRequestPage from './pages/RepairRequestPage.tsx';
 import WorkOrderDetailPage from './pages/WorkOrderDetailPage.tsx';
 import WorkOrderListPage from './pages/WorkOrderListPage.tsx';
@@ -40,6 +41,7 @@ type Route =
   | { name: 'pm' }
   | { name: 'pmchecklist' }
   | { name: 'risk' }
+  | { name: 'recalls'; recallId?: number }
   | { name: 'repair' }
   | { name: 'workorders' }
   | { name: 'myworkorders' }
@@ -81,6 +83,7 @@ const MENU: MenuEntry[] = [
       { route: 'pm', label: 'سرویس دوره‌ای', icon: 'calendarCheck' },
       { route: 'pmchecklist', label: 'چک‌لیست PM تصویری', icon: 'clipboard' },
       { route: 'risk', label: 'کلاس خطر و AEM', icon: 'shield' },
+      { route: 'recalls', label: 'فراخوان دستگاه و قطعه', icon: 'alert' },
       { route: 'calendar', label: 'تقویم نت', icon: 'calendar' },
       { route: 'reminders', label: 'یادآوری سررسید', icon: 'bell' },
     ],
@@ -244,6 +247,9 @@ export default function App() {
               onOpenWorkOrder={(id) =>
                 setRoute({ name: 'workorder', workOrderId: id })
               }
+              onOpenRecall={(id) =>
+                setRoute({ name: 'recalls', recallId: id })
+              }
             />
             <span className="header-user-name">
               {user.fullName}
@@ -363,6 +369,7 @@ export default function App() {
             <EquipmentDetailPage
               equipmentId={route.equipmentId}
               onBack={() => setRoute({ name: 'list' })}
+              onOpenRecalls={() => setRoute({ name: 'recalls' })}
             />
           )}
           {route.name === 'pm' && <PmPlanListPage onOpenEquipment={openEquipment} />}
@@ -381,6 +388,16 @@ export default function App() {
               canEdit={
                 user.roleName === 'مدیر سیستم' || user.roleName === 'سرپرست نت'
               }
+              onOpenEquipment={openEquipment}
+            />
+          )}
+          {route.name === 'recalls' && (
+            <RecallPage
+              canManage={
+                user.roleName === 'مدیر سیستم' || user.roleName === 'سرپرست نت'
+              }
+              currentUserId={user.id}
+              focusRecallId={route.recallId ?? null}
               onOpenEquipment={openEquipment}
             />
           )}
