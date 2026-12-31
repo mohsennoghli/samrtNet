@@ -2,6 +2,8 @@ package ir.negahdar.salamat.modules.notification.model;
 
 import ir.negahdar.salamat.modules.identity.model.User;
 import ir.negahdar.salamat.modules.contract.model.Recall;
+import ir.negahdar.salamat.modules.contract.model.ServiceContract;
+import ir.negahdar.salamat.modules.equipment.model.Equipment;
 import ir.negahdar.salamat.modules.planned.model.PmPlan;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -49,6 +51,16 @@ public class NotificationLog {
     @JoinColumn(name = "recall_id")
     private Recall recall;
 
+    /** قرارداد مرتبط هشدار انقضا (گام ۱۰). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "service_contract_id")
+    private ServiceContract serviceContract;
+
+    /** دستگاه مرتبط هشدار انقضای گارانتی (گام ۱۰). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "equipment_id")
+    private Equipment equipment;
+
     @Column(name = "due_date")
     private LocalDate dueDate;
 
@@ -89,6 +101,10 @@ public class NotificationLog {
     public void setPmPlan(PmPlan pmPlan) { this.pmPlan = pmPlan; }
     public Recall getRecall() { return recall; }
     public void setRecall(Recall recall) { this.recall = recall; }
+    public ServiceContract getServiceContract() { return serviceContract; }
+    public void setServiceContract(ServiceContract serviceContract) { this.serviceContract = serviceContract; }
+    public Equipment getEquipment() { return equipment; }
+    public void setEquipment(Equipment equipment) { this.equipment = equipment; }
     public LocalDate getDueDate() { return dueDate; }
     public void setDueDate(LocalDate dueDate) { this.dueDate = dueDate; }
     public String getTriggerKey() { return triggerKey; }

@@ -4262,3 +4262,218 @@ textarea {
   gap: 0.75rem;
   margin: 1rem 0;
 }
+
+/* قرارداد سرویس و گارانتی (گام ۱۰) */
+.coverage-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 1px solid;
+}
+.coverage-badge-icon {
+  width: 14px;
+  height: 14px;
+}
+.coverage-ACTIVE {
+  background: #ecfdf5;
+  color: #065f46;
+  border-color: #6ee7b7;
+}
+.coverage-EXPIRING,
+.coverage-UPCOMING {
+  background: #fffbeb;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+.coverage-EXPIRED {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fca5a5;
+}
+.coverage-NONE {
+  background: #f3f4f6;
+  color: #6b7280;
+  border-color: #d1d5db;
+}
+.contract-state-badge {
+  display: inline-block;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 1px solid;
+  white-space: nowrap;
+}
+.contract-state-ACTIVE {
+  background: #ecfdf5;
+  color: #065f46;
+  border-color: #6ee7b7;
+}
+.contract-state-EXPIRING,
+.contract-state-UPCOMING {
+  background: #fffbeb;
+  color: #92400e;
+  border-color: #fcd34d;
+}
+.contract-state-EXPIRED {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fca5a5;
+}
+.contract-state-TERMINATED,
+.contract-state-RENEWED {
+  background: #f3f4f6;
+  color: #6b7280;
+  border-color: #d1d5db;
+}
+.contract-row-expired {
+  background: #fef2f2;
+}
+.contract-row-expiring {
+  background: #fffbeb;
+}
+.contract-overdue-tag {
+  color: #991b1b;
+  font-weight: 800;
+}
+.contract-previous {
+  color: #6b7280;
+  font-size: 0.85rem;
+}
+.contract-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1rem;
+}
+.contract-search {
+  flex: 1 1 260px;
+}
+.contract-expiring-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+.contract-expiring-item {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  text-align: right;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #78350f;
+  border-radius: 8px;
+  padding: 0.7rem 1rem;
+  cursor: pointer;
+  font: inherit;
+}
+.contract-expiring-overdue {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #7f1d1d;
+}
+.contract-annual-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+}
+.contract-panel-subtitle {
+  margin: 1.25rem 0 0.6rem;
+}
+.contract-cost-grid {
+  margin-bottom: 0.5rem;
+}
+.contract-warning {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #78350f;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  font-weight: 700;
+}
+.contract-warning-expired {
+  background: #fef2f2;
+  border-color: #fca5a5;
+  color: #7f1d1d;
+}
+.contract-panel-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.contract-warranty-form {
+  margin-top: 1rem;
+}
+.contract-terminate-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+  margin-top: 1.25rem;
+}
+.contract-terminate-box .field {
+  flex: 1 1 280px;
+}
+.contract-terminate-btn {
+  color: #991b1b;
+  border-color: #fca5a5;
+}
+.contract-history-list {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.contract-coverage-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+}
+.contract-coverage-checks label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.contract-equipment-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem 1rem;
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid #e5e7eb;
+  border-radius: 8px;
+  padding: 0.6rem 0.8rem;
+  margin-top: 0.75rem;
+}
+.contract-equipment-option {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+  font-size: 0.9rem;
+}
+.contract-equipment-option label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex: 1 1 260px;
+}
+.contract-allocated-input {
+  flex: 0 1 240px;
+}

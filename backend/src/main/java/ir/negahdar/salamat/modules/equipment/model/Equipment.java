@@ -69,8 +69,19 @@ public class Equipment {
     @Column(name = "purchase_date")
     private LocalDate purchaseDate;
 
+    @Column(name = "warranty_start")
+    private LocalDate warrantyStart;
+
     @Column(name = "warranty_end")
     private LocalDate warrantyEnd;
+
+    /** شرکت گارانتی‌کننده (گام ۱۰). */
+    @Column(name = "warranty_provider", length = 300)
+    private String warrantyProvider;
+
+    /** شرایط گارانتی (گام ۱۰). */
+    @Column(name = "warranty_terms", columnDefinition = "TEXT")
+    private String warrantyTerms;
 
     @OneToMany(mappedBy = "equipment", fetch = FetchType.LAZY)
     private List<EquipmentDocument> documents = new ArrayList<>();
@@ -111,8 +122,14 @@ public class Equipment {
     public void setStatus(EquipmentStatus status) { this.status = status; }
     public LocalDate getPurchaseDate() { return purchaseDate; }
     public void setPurchaseDate(LocalDate purchaseDate) { this.purchaseDate = purchaseDate; }
+    public LocalDate getWarrantyStart() { return warrantyStart; }
+    public void setWarrantyStart(LocalDate warrantyStart) { this.warrantyStart = warrantyStart; }
     public LocalDate getWarrantyEnd() { return warrantyEnd; }
     public void setWarrantyEnd(LocalDate warrantyEnd) { this.warrantyEnd = warrantyEnd; }
+    public String getWarrantyProvider() { return warrantyProvider; }
+    public void setWarrantyProvider(String warrantyProvider) { this.warrantyProvider = warrantyProvider; }
+    public String getWarrantyTerms() { return warrantyTerms; }
+    public void setWarrantyTerms(String warrantyTerms) { this.warrantyTerms = warrantyTerms; }
     public List<EquipmentDocument> getDocuments() { return documents; }
     public List<EquipmentStatusHistory> getStatusHistory() { return statusHistory; }
     public List<WorkOrder> getWorkOrders() { return workOrders; }

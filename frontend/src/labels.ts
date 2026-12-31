@@ -313,6 +313,43 @@ export const RECALL_STATUS_LABELS: Record<string, string> = {
   CLOSED: 'بسته‌شده',
 };
 
+// ---- قرارداد سرویس و گارانتی (گام ۱۰) ----
+
+export const SERVICE_LEVEL_LABELS: Record<string, string> = {
+  BASIC: 'پایه',
+  STANDARD: 'استاندارد',
+  PREMIUM: 'ویژه',
+  FULL: 'کامل',
+};
+
+export const CONTRACT_EXPIRY_LABELS: Record<string, string> = {
+  ACTIVE: 'فعال',
+  EXPIRING: 'رو به انقضا (۹۰ روز آینده)',
+  EXPIRED: 'منقضی (معوق)',
+  UPCOMING: 'شروع‌نشده',
+  TERMINATED: 'فسخ‌شده',
+  RENEWED: 'تمدیدشده',
+};
+
+// مبلغ تومان با جداکننده هزارگان فارسی: «۸۵۰٬۰۰۰٬۰۰۰ تومان»
+export function formatMoney(value?: number | null): string {
+  if (value == null) return '—';
+  return `${Math.round(value).toLocaleString('fa-IR')} تومان`;
+}
+
+// مبلغ کوتاه برای کارت‌های آماری: «۲٫۲۸۵ میلیارد تومان»
+export function formatMoneyShort(value?: number | null): string {
+  if (value == null) return '—';
+  const abs = Math.abs(value);
+  if (abs >= 1_000_000_000) {
+    return `${toFaDigits((value / 1_000_000_000).toFixed(3).replace(/\.?0+$/, '').replace('.', '٫'))} میلیارد تومان`;
+  }
+  if (abs >= 1_000_000) {
+    return `${toFaDigits((value / 1_000_000).toFixed(1).replace(/\.0$/, '').replace('.', '٫'))} میلیون تومان`;
+  }
+  return formatMoney(value);
+}
+
 export const NOTIFICATION_LOG_STATUS_LABELS: Record<string, string> = {
   SENT: 'ارسال‌شده',
   DRY_RUN: 'حالت تست (ارسال واقعی نشده)',

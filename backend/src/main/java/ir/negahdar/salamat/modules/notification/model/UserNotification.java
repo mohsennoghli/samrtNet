@@ -44,6 +44,18 @@ public class UserNotification {
     @Column(name = "recall_id")
     private Long recallId;
 
+    /** قرارداد مرتبط (گام ۱۰)؛ کلیک روی اعلان صفحه قراردادها را باز می‌کند. */
+    @Column(name = "service_contract_id")
+    private Long serviceContractId;
+
+    /** دستگاه مرتبط هشدار گارانتی (گام ۱۰)؛ کلیک پرونده دستگاه را باز می‌کند. */
+    @Column(name = "equipment_id")
+    private Long equipmentId;
+
+    /** کلید ماشه هشدار انقضا برای جلوگیری از اعلان تکراری (گام ۱۰). */
+    @Column(name = "trigger_key", length = 80)
+    private String triggerKey;
+
     @Column(name = "is_read", nullable = false)
     private boolean read = false;
 
@@ -62,6 +74,12 @@ public class UserNotification {
     public void setWorkOrderId(Long workOrderId) { this.workOrderId = workOrderId; }
     public Long getRecallId() { return recallId; }
     public void setRecallId(Long recallId) { this.recallId = recallId; }
+    public Long getServiceContractId() { return serviceContractId; }
+    public void setServiceContractId(Long serviceContractId) { this.serviceContractId = serviceContractId; }
+    public Long getEquipmentId() { return equipmentId; }
+    public void setEquipmentId(Long equipmentId) { this.equipmentId = equipmentId; }
+    public String getTriggerKey() { return triggerKey; }
+    public void setTriggerKey(String triggerKey) { this.triggerKey = triggerKey; }
     public boolean isRead() { return read; }
     public void setRead(boolean read) { this.read = read; }
     public LocalDateTime getCreatedAt() { return createdAt; }

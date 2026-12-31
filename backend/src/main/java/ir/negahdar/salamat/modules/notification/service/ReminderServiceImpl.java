@@ -5,9 +5,16 @@ import ir.negahdar.salamat.modules.contract.model.Recall;
 import ir.negahdar.salamat.modules.contract.model.RecallActionStatus;
 import ir.negahdar.salamat.modules.contract.model.RecallEquipment;
 import ir.negahdar.salamat.modules.contract.model.RecallStatus;
+import ir.negahdar.salamat.modules.contract.model.ContractStatus;
+import ir.negahdar.salamat.modules.contract.model.ServiceContract;
+import ir.negahdar.salamat.modules.contract.model.ServiceContractEquipment;
 import ir.negahdar.salamat.modules.contract.repository.RecallEquipmentRepository;
 import ir.negahdar.salamat.modules.contract.repository.RecallRepository;
+import ir.negahdar.salamat.modules.contract.repository.ServiceContractEquipmentRepository;
+import ir.negahdar.salamat.modules.contract.repository.ServiceContractRepository;
 import ir.negahdar.salamat.modules.equipment.model.Equipment;
+import ir.negahdar.salamat.modules.equipment.model.EquipmentStatus;
+import ir.negahdar.salamat.modules.equipment.repository.EquipmentRepository;
 import ir.negahdar.salamat.modules.identity.model.User;
 import ir.negahdar.salamat.modules.identity.repository.UserRepository;
 import ir.negahdar.salamat.modules.notification.model.NotificationChannel;
@@ -61,6 +68,10 @@ public class ReminderServiceImpl implements ReminderService {
     private final EmailSettingsService emailSettings;
     private final RecallRepository recallRepository;
     private final RecallEquipmentRepository recallEquipmentRepository;
+    private final ServiceContractRepository contractRepository;
+    private final ServiceContractEquipmentRepository contractEquipmentRepository;
+    private final EquipmentRepository equipmentRepository;
+    private final InAppNotificationService inAppNotificationService;
     private final Map<NotificationChannel, ChannelSender> senders;
 
     public ReminderServiceImpl(ReminderSettingsRepository settingsRepository,
@@ -71,6 +82,10 @@ public class ReminderServiceImpl implements ReminderService {
                                EmailSettingsService emailSettings,
                                RecallRepository recallRepository,
                                RecallEquipmentRepository recallEquipmentRepository,
+                               ServiceContractRepository contractRepository,
+                               ServiceContractEquipmentRepository contractEquipmentRepository,
+                               EquipmentRepository equipmentRepository,
+                               InAppNotificationService inAppNotificationService,
                                List<ChannelSender> channelSenders) {
         this.settingsRepository = settingsRepository;
         this.logRepository = logRepository;
@@ -80,6 +95,10 @@ public class ReminderServiceImpl implements ReminderService {
         this.emailSettings = emailSettings;
         this.recallRepository = recallRepository;
         this.recallEquipmentRepository = recallEquipmentRepository;
+        this.contractRepository = contractRepository;
+        this.contractEquipmentRepository = contractEquipmentRepository;
+        this.equipmentRepository = equipmentRepository;
+        this.inAppNotificationService = inAppNotificationService;
         this.senders = new EnumMap<>(NotificationChannel.class);
         for (ChannelSender sender : channelSenders) {
             this.senders.put(sender.channel(), sender);
@@ -186,6 +205,8 @@ public class ReminderServiceImpl implements ReminderService {
             }
         }
         runRecallDeadlineReminders(settings, daysBefore, today, counters);
+        runContractExpiryReminders(settings, today, counters);
+        runWarrantyExpiryReminders(settings, today, counters);
         log.info("Reminder run {}: {} plan(s) due, {} log(s), {} sent, {} dry-run, "
                         + "{} not-configured, {} failed, {} skipped, {} duplicate(s)",
                 today, counters.plansChecked, counters.created, counters.sent, counters.dryRun,
@@ -220,6 +241,239 @@ public class ReminderServiceImpl implements ReminderService {
             }
         }
         return logs;
+    }
+
+    @Override
+    public List<ReminderDtos.LogResponse> sendContractNotice(
+            ServiceContract contract, Collection<User> recipients,
+            String subject, String message, String triggerKey) {
+        ReminderSettings settings = loadSettings();
+        List<ReminderDtos.LogResponse> logs = new ArrayList<>();
+        for (User recipient : activeRecipients(recipients).values()) {
+            for (NotificationChannel channel : settings.getChannel().channels()) {
+                if (logRepository
+                        .existsByServiceContractIdAndTriggerKeyAndRecipientUserIdAndChannel(
+                                contract.getId(), triggerKey,
+                                recipient.getId(), channel)) {
+                    continue;
+                }
+                NotificationLog entry = dispatch(settings, null, null,
+                        contract, null, contract.getEndDate(), triggerKey,
+                        recipient, channel, subject, message);
+                logs.add(toLogResponse(entry));
+            }
+        }
+        return logs;
+    }
+
+    @Override
+    public List<ReminderDtos.LogResponse> sendWarrantyNotice(
+            Equipment equipment, Collection<User> recipients, String subject,
+            String message, String triggerKey) {
+        ReminderSettings settings = loadSettings();
+        List<ReminderDtos.LogResponse> logs = new ArrayList<>();
+        for (User recipient : activeRecipients(recipients).values()) {
+            for (NotificationChannel channel : settings.getChannel().channels()) {
+                if (logRepository
+                        .existsByEquipmentIdAndTriggerKeyAndRecipientUserIdAndChannel(
+                                equipment.getId(), triggerKey,
+                                recipient.getId(), channel)) {
+                    continue;
+                }
+                NotificationLog entry = dispatch(settings, null, null, null,
+                        equipment, equipment.getWarrantyEnd(), triggerKey,
+                        recipient, channel, subject, message);
+                logs.add(toLogResponse(entry));
+            }
+        }
+        return logs;
+    }
+
+    private Map<Long, User> activeRecipients(Collection<User> recipients) {
+        Map<Long, User> targets = new LinkedHashMap<>();
+        for (User recipient : recipients) {
+            if (recipient != null && recipient.isActive()) {
+                targets.putIfAbsent(recipient.getId(), recipient);
+            }
+        }
+        return targets;
+    }
+
+    /**
+     * هشدار انقضای قراردادهای سرویس فعال (گام ۱۰) در همان اجرای روزانه
+     * یادآوری: ۹۰، ۳۰ و ۷ روز قبل از پایان و روز پایان، و پس از پایان
+     * (معوق) با تکرار تنظیمات یادآوری تا ۹۰ روز پس از انقضا؛ گیرنده
+     * مسئولان دستگاه‌های تحت پوشش و سرپرست نت‌اند و هم اعلان داخل
+     * برنامه می‌گیرند و هم ایمیل/پیامک از مسیر یادآوری.
+     */
+    private void runContractExpiryReminders(ReminderSettings settings,
+                                            LocalDate today,
+                                            Counters counters) {
+        List<ServiceContract> contracts = contractRepository
+                .findByStatusAndEndDateLessThanEqualOrderByEndDateAsc(
+                        ContractStatus.ACTIVE, today.plusDays(90));
+        for (ServiceContract contract : contracts) {
+            long daysLeft = ChronoUnit.DAYS.between(today,
+                    contract.getEndDate());
+            String triggerKey = expiryTriggerKey(settings, daysLeft, today,
+                    "CONTRACT");
+            if (triggerKey == null) {
+                continue;
+            }
+            List<ServiceContractEquipment> covered = contractEquipmentRepository
+                    .findByContractId(contract.getId());
+            Map<Long, User> recipients = new LinkedHashMap<>();
+            for (ServiceContractEquipment item : covered) {
+                User responsible = item.getEquipment().getResponsibleUser();
+                if (responsible != null && responsible.isActive()) {
+                    recipients.putIfAbsent(responsible.getId(), responsible);
+                }
+            }
+            addSupervisors(recipients);
+            String codes = covered.stream()
+                    .map(item -> item.getEquipment().getCode())
+                    .collect(Collectors.joining("، "));
+            String title = "هشدار انقضای قرارداد: " + contract.getContractNo();
+            String message = contractExpiryMessage(contract, codes, daysLeft);
+            inAppNotificationService.notifyContract(recipients.keySet(),
+                    title, message, contract.getId(), triggerKey);
+            for (User recipient : recipients.values()) {
+                for (NotificationChannel channel
+                        : settings.getChannel().channels()) {
+                    if (logRepository
+                            .existsByServiceContractIdAndTriggerKeyAndRecipientUserIdAndChannel(
+                                    contract.getId(), triggerKey,
+                                    recipient.getId(), channel)) {
+                        counters.duplicatesSkipped++;
+                        continue;
+                    }
+                    NotificationLog entry = dispatch(settings, null, null,
+                            contract, null, contract.getEndDate(), triggerKey,
+                            recipient, channel,
+                            "هشدار انقضای قرارداد سرویس — نگهدار سلامت",
+                            message);
+                    counters.add(entry.getStatus());
+                }
+            }
+        }
+    }
+
+    /**
+     * هشدار انقضای گارانتی دستگاه‌ها (گام ۱۰) با همان آستانه‌های
+     * قرارداد: ۹۰/۳۰/۷ روز و روز پایان و معوق تا ۹۰ روز پس از پایان؛
+     * دستگاه اسقاط‌شده هشدار نمی‌گیرد.
+     */
+    private void runWarrantyExpiryReminders(ReminderSettings settings,
+                                            LocalDate today,
+                                            Counters counters) {
+        List<Equipment> equipment = equipmentRepository
+                .findByWarrantyEndIsNotNullAndWarrantyEndLessThanEqualOrderByWarrantyEndAsc(
+                        today.plusDays(90));
+        for (Equipment item : equipment) {
+            if (item.getStatus() == EquipmentStatus.SCRAPPED) {
+                continue;
+            }
+            long daysLeft = ChronoUnit.DAYS.between(today,
+                    item.getWarrantyEnd());
+            String triggerKey = expiryTriggerKey(settings, daysLeft, today,
+                    "WARRANTY");
+            if (triggerKey == null) {
+                continue;
+            }
+            Map<Long, User> recipients = new LinkedHashMap<>();
+            User responsible = item.getResponsibleUser();
+            if (responsible != null && responsible.isActive()) {
+                recipients.put(responsible.getId(), responsible);
+            }
+            addSupervisors(recipients);
+            String title = "هشدار انقضای گارانتی: " + item.getCode();
+            String message = warrantyExpiryMessage(item, daysLeft);
+            inAppNotificationService.notifyWarranty(recipients.keySet(),
+                    title, message, item.getId(), triggerKey);
+            for (User recipient : recipients.values()) {
+                for (NotificationChannel channel
+                        : settings.getChannel().channels()) {
+                    if (logRepository
+                            .existsByEquipmentIdAndTriggerKeyAndRecipientUserIdAndChannel(
+                                    item.getId(), triggerKey,
+                                    recipient.getId(), channel)) {
+                        counters.duplicatesSkipped++;
+                        continue;
+                    }
+                    NotificationLog entry = dispatch(settings, null, null,
+                            null, item, item.getWarrantyEnd(), triggerKey,
+                            recipient, channel,
+                            "هشدار انقضای گارانتی دستگاه — نگهدار سلامت",
+                            message);
+                    counters.add(entry.getStatus());
+                }
+            }
+        }
+    }
+
+    private void addSupervisors(Map<Long, User> recipients) {
+        for (User supervisor : userRepository
+                .findByRoleNameAndActiveTrue(SUPERVISOR_ROLE_NAME)) {
+            recipients.putIfAbsent(supervisor.getId(), supervisor);
+        }
+    }
+
+    /**
+     * کلید ماشه هشدار انقضا (گام ۱۰): ۹۰/۳۰/۷ روز قبل و روز پایان
+     * «<پیشوند>-D<روز>» و معوق «<پیشوند>-OVERDUE-<امروز>» با تکرار
+     * تنظیمات یادآوری، فقط تا ۹۰ روز پس از پایان تا گارانتی یا قرارداد
+     * قدیمی برای همیشه هشدار ندهد؛ بعد از آن در گزارش «منقضی» می‌ماند.
+     */
+    static String expiryTriggerKey(ReminderSettings settings, long daysLeft,
+                                   LocalDate today, String prefix) {
+        if (daysLeft == 90 || daysLeft == 30 || daysLeft == 7
+                || daysLeft == 0) {
+            return prefix + "-D" + daysLeft;
+        }
+        if (daysLeft >= 0 || daysLeft < -90) {
+            return null;
+        }
+        int repeat = settings.getOverdueRepeatDays();
+        if (repeat <= 0) {
+            return null;
+        }
+        long overdueDays = -daysLeft;
+        return (overdueDays - 1) % repeat == 0
+                ? prefix + "-OVERDUE-" + today : null;
+    }
+
+    public static String contractExpiryMessage(ServiceContract contract, String codes,
+                                        long daysLeft) {
+        String name = contract.getTitle() == null
+                || contract.getTitle().isBlank()
+                ? "قرارداد سرویس" : contract.getTitle();
+        return "قرارداد «" + name + "» (" + contract.getContractNo()
+                + ") با " + contract.getVendorName() + " در تاریخ "
+                + JalaliDate.format(contract.getEndDate())
+                + (daysLeft > 0
+                        ? " منقضی می‌شود (" + daysLeft + " روز مانده)"
+                        : daysLeft == 0
+                                ? " امروز منقضی می‌شود"
+                                : " منقضی شده و هنوز تمدید نشده است ("
+                                        + (-daysLeft) + " روز گذشته)")
+                + ". دستگاه‌های تحت پوشش: "
+                + (codes == null || codes.isBlank() ? "—" : codes) + ".";
+    }
+
+    public static String warrantyExpiryMessage(Equipment equipment, long daysLeft) {
+        return "گارانتی " + equipment.getName() + " (" + equipment.getCode()
+                + ")"
+                + (equipment.getWarrantyProvider() == null
+                        || equipment.getWarrantyProvider().isBlank()
+                        ? "" : " نزد " + equipment.getWarrantyProvider())
+                + " در تاریخ " + JalaliDate.format(equipment.getWarrantyEnd())
+                + (daysLeft > 0
+                        ? " تمام می‌شود (" + daysLeft + " روز مانده)"
+                        : daysLeft == 0
+                                ? " امروز تمام می‌شود"
+                                : " تمام شده است (" + (-daysLeft)
+                                        + " روز گذشته)")
+                + ".";
     }
 
     /**
@@ -345,16 +599,28 @@ public class ReminderServiceImpl implements ReminderService {
     private NotificationLog dispatch(ReminderSettings settings, PmPlan plan, LocalDate dueDate,
                                      String triggerKey, User recipient,
                                      NotificationChannel channel, String message) {
-        return dispatch(settings, plan, null, dueDate, triggerKey, recipient,
-                channel, EMAIL_SUBJECT, message);
+        return dispatch(settings, plan, null, null, null, dueDate, triggerKey,
+                recipient, channel, EMAIL_SUBJECT, message);
     }
 
     private NotificationLog dispatch(ReminderSettings settings, PmPlan plan, Recall recall,
                                      LocalDate dueDate, String triggerKey, User recipient,
                                      NotificationChannel channel, String subject,
                                      String message) {
+        return dispatch(settings, plan, recall, null, null, dueDate,
+                triggerKey, recipient, channel, subject, message);
+    }
+
+    private NotificationLog dispatch(ReminderSettings settings, PmPlan plan,
+                                     Recall recall, ServiceContract contract,
+                                     Equipment equipment, LocalDate dueDate,
+                                     String triggerKey, User recipient,
+                                     NotificationChannel channel, String subject,
+                                     String message) {
         NotificationLog entry = baseLog(plan, triggerKey, recipient, channel, message);
         entry.setRecall(recall);
+        entry.setServiceContract(contract);
+        entry.setEquipment(equipment);
         entry.setDueDate(dueDate);
         String destination = channel == NotificationChannel.SMS
                 ? recipient.getMobile() : recipient.getEmail();

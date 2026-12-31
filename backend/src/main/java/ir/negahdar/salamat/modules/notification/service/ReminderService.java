@@ -1,6 +1,8 @@
 package ir.negahdar.salamat.modules.notification.service;
 
 import ir.negahdar.salamat.modules.contract.model.Recall;
+import ir.negahdar.salamat.modules.contract.model.ServiceContract;
+import ir.negahdar.salamat.modules.equipment.model.Equipment;
 import ir.negahdar.salamat.modules.identity.model.User;
 import ir.negahdar.salamat.modules.notification.web.ReminderDtos;
 import java.util.Collection;
@@ -33,6 +35,19 @@ public interface ReminderService {
     List<ReminderDtos.LogResponse> sendRecallNotice(
             Recall recall, Collection<User> recipients, String subject,
             String message, String triggerKey);
+
+    /**
+     * هشدار انقضای قرارداد سرویس (گام ۱۰) از همان مسیر یادآوری؛ همان
+     * کلید ماشه به همان گیرنده از همان کانال دوبار فرستاده نمی‌شود.
+     */
+    List<ReminderDtos.LogResponse> sendContractNotice(
+            ServiceContract contract, Collection<User> recipients,
+            String subject, String message, String triggerKey);
+
+    /** هشدار انقضای گارانتی دستگاه (گام ۱۰) از همان مسیر یادآوری. */
+    List<ReminderDtos.LogResponse> sendWarrantyNotice(
+            Equipment equipment, Collection<User> recipients,
+            String subject, String message, String triggerKey);
 
     /** اجرای زمان‌بند: فقط وقتی ساعت فعلی با ساعت ارسال تنظیمات یکی است. */
     void runScheduledIfDue();

@@ -7,6 +7,7 @@ import PmPlanListPage from './pages/PmPlanListPage.tsx';
 import PmChecklistPage from './pages/PmChecklistPage.tsx';
 import RiskAemPage from './pages/RiskAemPage.tsx';
 import RecallPage from './pages/RecallPage.tsx';
+import ContractPage from './pages/ContractPage.tsx';
 import RepairRequestPage from './pages/RepairRequestPage.tsx';
 import WorkOrderDetailPage from './pages/WorkOrderDetailPage.tsx';
 import WorkOrderListPage from './pages/WorkOrderListPage.tsx';
@@ -42,6 +43,7 @@ type Route =
   | { name: 'pmchecklist' }
   | { name: 'risk' }
   | { name: 'recalls'; recallId?: number }
+  | { name: 'contracts'; contractId?: number }
   | { name: 'repair' }
   | { name: 'workorders' }
   | { name: 'myworkorders' }
@@ -84,6 +86,7 @@ const MENU: MenuEntry[] = [
       { route: 'pmchecklist', label: 'چک‌لیست PM تصویری', icon: 'clipboard' },
       { route: 'risk', label: 'کلاس خطر و AEM', icon: 'shield' },
       { route: 'recalls', label: 'فراخوان دستگاه و قطعه', icon: 'alert' },
+      { route: 'contracts', label: 'قرارداد سرویس و گارانتی', icon: 'shield' },
       { route: 'calendar', label: 'تقویم نت', icon: 'calendar' },
       { route: 'reminders', label: 'یادآوری سررسید', icon: 'bell' },
     ],
@@ -250,6 +253,10 @@ export default function App() {
               onOpenRecall={(id) =>
                 setRoute({ name: 'recalls', recallId: id })
               }
+              onOpenContract={(id) =>
+                setRoute({ name: 'contracts', contractId: id })
+              }
+              onOpenEquipment={openEquipment}
             />
             <span className="header-user-name">
               {user.fullName}
@@ -370,6 +377,7 @@ export default function App() {
               equipmentId={route.equipmentId}
               onBack={() => setRoute({ name: 'list' })}
               onOpenRecalls={() => setRoute({ name: 'recalls' })}
+              onOpenContracts={() => setRoute({ name: 'contracts' })}
             />
           )}
           {route.name === 'pm' && <PmPlanListPage onOpenEquipment={openEquipment} />}
@@ -398,6 +406,15 @@ export default function App() {
               }
               currentUserId={user.id}
               focusRecallId={route.recallId ?? null}
+              onOpenEquipment={openEquipment}
+            />
+          )}
+          {route.name === 'contracts' && (
+            <ContractPage
+              canManage={
+                user.roleName === 'مدیر سیستم' || user.roleName === 'سرپرست نت'
+              }
+              focusContractId={route.contractId ?? null}
               onOpenEquipment={openEquipment}
             />
           )}

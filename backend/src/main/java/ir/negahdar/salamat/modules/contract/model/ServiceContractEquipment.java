@@ -9,6 +9,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 
 @Entity
@@ -33,6 +34,13 @@ public class ServiceContractEquipment {
     @Column(name = "cover_to")
     private LocalDate coverTo;
 
+    /**
+     * سهم هزینه این دستگاه از مبلغ کل قرارداد (گام ۱۰)؛ اگر خالی باشد
+     * باقی‌مانده مبلغ بین دستگاه‌های بدون سهم، مساوی تقسیم می‌شود.
+     */
+    @Column(name = "allocated_amount", precision = 18, scale = 2)
+    private BigDecimal allocatedAmount;
+
     public ServiceContractEquipmentId getId() { return id; }
     public void setId(ServiceContractEquipmentId id) { this.id = id; }
     public ServiceContract getContract() { return contract; }
@@ -43,4 +51,6 @@ public class ServiceContractEquipment {
     public void setCoverFrom(LocalDate coverFrom) { this.coverFrom = coverFrom; }
     public LocalDate getCoverTo() { return coverTo; }
     public void setCoverTo(LocalDate coverTo) { this.coverTo = coverTo; }
+    public BigDecimal getAllocatedAmount() { return allocatedAmount; }
+    public void setAllocatedAmount(BigDecimal allocatedAmount) { this.allocatedAmount = allocatedAmount; }
 }

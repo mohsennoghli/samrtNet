@@ -22,4 +22,20 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
             NotificationChannel channel);
 
     List<NotificationLog> findTop50ByRecallIdOrderByCreatedAtDescIdDesc(Long recallId);
+
+    /** جلوگیری از ارسال تکراری همان هشدار انقضای قرارداد (گام ۱۰). */
+    boolean existsByServiceContractIdAndTriggerKeyAndRecipientUserIdAndChannel(
+            Long serviceContractId, String triggerKey, Long recipientUserId,
+            NotificationChannel channel);
+
+    List<NotificationLog> findTop50ByServiceContractIdOrderByCreatedAtDescIdDesc(
+            Long serviceContractId);
+
+    /** جلوگیری از ارسال تکراری همان هشدار انقضای گارانتی (گام ۱۰). */
+    boolean existsByEquipmentIdAndTriggerKeyAndRecipientUserIdAndChannel(
+            Long equipmentId, String triggerKey, Long recipientUserId,
+            NotificationChannel channel);
+
+    List<NotificationLog> findTop50ByEquipmentIdOrderByCreatedAtDescIdDesc(
+            Long equipmentId);
 }

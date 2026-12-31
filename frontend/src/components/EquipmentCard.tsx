@@ -2,6 +2,7 @@ import type { Equipment, EquipmentStatus } from '../types.ts';
 import { EquipmentQr } from './EquipmentQr.tsx';
 import { RiskBadge } from './RiskPanel.tsx';
 import { RecallBadge } from './RecallPanel.tsx';
+import { CoverageBadge } from './ContractPanel.tsx';
 
 // برچسب فارسی وضعیت تجهیز
 const STATUS_LABELS: Record<EquipmentStatus, string> = {
@@ -48,6 +49,13 @@ export default function EquipmentCard({
           openRecallCount={equipment.openRecallCount}
           openRecallPendingCount={equipment.openRecallPendingCount}
           openRecallSeverity={equipment.openRecallSeverity}
+        />
+        <CoverageBadge
+          coverageType={equipment.coverageType}
+          coverageState={equipment.coverageState}
+          coverageStateLabel={equipment.coverageStateLabel}
+          coverageEnd={equipment.coverageEnd}
+          coverageDaysLeft={equipment.coverageDaysLeft}
         />
         {onToggleSelect && (
           <label className="card-select">

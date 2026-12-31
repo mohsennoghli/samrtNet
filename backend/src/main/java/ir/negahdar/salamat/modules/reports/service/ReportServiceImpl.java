@@ -1,6 +1,7 @@
 package ir.negahdar.salamat.modules.reports.service;
 
 import ir.negahdar.salamat.modules.equipment.repository.EquipmentRepository;
+import ir.negahdar.salamat.modules.contract.model.ContractStatus;
 import ir.negahdar.salamat.modules.contract.model.RecallStatus;
 import ir.negahdar.salamat.modules.contract.repository.RecallRepository;
 import ir.negahdar.salamat.modules.contract.repository.ServiceContractRepository;
@@ -94,7 +95,8 @@ public class ReportServiceImpl implements ReportService {
                 // فراخوان‌های باز (گام ۹؛ بسته‌شده‌ها شمرده نمی‌شوند)
                 recallRepository.countByStatus(RecallStatus.OPEN),
                 serviceContractRepository.findAll().stream()
-                        .filter(c -> c.getEndDate() != null
+                        .filter(c -> c.getStatus() == ContractStatus.ACTIVE
+                                && c.getEndDate() != null
                                 && !c.getEndDate().isBefore(today)
                                 && !c.getEndDate().isAfter(in90))
                         .count(),

@@ -5,7 +5,10 @@ import ir.negahdar.salamat.common.exception.NotFoundException;
 import ir.negahdar.salamat.modules.contract.model.RecallEquipment;
 import ir.negahdar.salamat.modules.contract.model.RecallSeverity;
 import ir.negahdar.salamat.modules.contract.model.RecallStatus;
+import ir.negahdar.salamat.modules.contract.model.ServiceContractEquipment;
 import ir.negahdar.salamat.modules.contract.repository.RecallEquipmentRepository;
+import ir.negahdar.salamat.modules.contract.repository.ServiceContractEquipmentRepository;
+import ir.negahdar.salamat.modules.contract.service.ContractServiceImpl;
 import ir.negahdar.salamat.modules.equipment.model.Equipment;
 import ir.negahdar.salamat.modules.equipment.model.EquipmentCategory;
 import ir.negahdar.salamat.modules.equipment.model.EquipmentStatus;
@@ -52,6 +55,7 @@ public class EquipmentServiceImpl implements EquipmentService {
     private final WorkOrderAcceptanceRepository acceptanceRepository;
     private final RiskAssessmentRepository riskAssessmentRepository;
     private final RecallEquipmentRepository recallEquipmentRepository;
+    private final ServiceContractEquipmentRepository contractEquipmentRepository;
 
     private final EntityManager entityManager;
 
@@ -65,6 +69,7 @@ public class EquipmentServiceImpl implements EquipmentService {
                             WorkOrderAcceptanceRepository acceptanceRepository,
                             RiskAssessmentRepository riskAssessmentRepository,
                             RecallEquipmentRepository recallEquipmentRepository,
+                            ServiceContractEquipmentRepository contractEquipmentRepository,
                             EntityManager entityManager) {
         this.entityManager = entityManager;
         this.equipmentRepository = equipmentRepository;
@@ -77,6 +82,7 @@ public class EquipmentServiceImpl implements EquipmentService {
         this.acceptanceRepository = acceptanceRepository;
         this.riskAssessmentRepository = riskAssessmentRepository;
         this.recallEquipmentRepository = recallEquipmentRepository;
+        this.contractEquipmentRepository = contractEquipmentRepository;
     }
 
     /**
@@ -331,10 +337,27 @@ public class EquipmentServiceImpl implements EquipmentService {
             latest.putIfAbsent(assessment.getEquipment().getId(), assessment);
         }
         Map<Long, RecallSummary> recalls = openRecallSummaries();
+        Map<Long, List<ServiceContractEquipment>> contractItems =
+                contractItemsByEquipment();
         return equipment.stream()
                 .map(e -> toResponse(e, latest.get(e.getId()),
-                        recalls.get(e.getId())))
+                        recalls.get(e.getId()),
+                        ContractServiceImpl.coverageOf(e,
+                                contractItems.getOrDefault(e.getId(),
+                                        List.of()),
+                                LocalDate.now())))
                 .toList();
+    }
+
+    private Map<Long, List<ServiceContractEquipment>> contractItemsByEquipment() {
+        Map<Long, List<ServiceContractEquipment>> map =
+                new java.util.LinkedHashMap<>();
+        for (ServiceContractEquipment item
+                : contractEquipmentRepository.findAll()) {
+            map.computeIfAbsent(item.getEquipment().getId(),
+                    k -> new java.util.ArrayList<>()).add(item);
+        }
+        return map;
     }
 
     /** خلاصه فراخوان‌های باز یک دستگاه برای هشدار کارت (گام ۹). */
@@ -365,11 +388,17 @@ public class EquipmentServiceImpl implements EquipmentService {
 
     private EquipmentDtos.Response toResponse(Equipment e, RiskAssessment assessment) {
         return toResponse(e, assessment,
-                e.getId() == null ? null : openRecallSummaries().get(e.getId()));
+                e.getId() == null ? null : openRecallSummaries().get(e.getId()),
+                ContractServiceImpl.coverageOf(e,
+                        e.getId() == null ? List.of()
+                                : contractEquipmentRepository
+                                        .findByEquipmentId(e.getId()),
+                        LocalDate.now()));
     }
 
     private EquipmentDtos.Response toResponse(Equipment e, RiskAssessment assessment,
-                                              RecallSummary recall) {
+                                              RecallSummary recall,
+                                              ContractServiceImpl.Coverage coverage) {
         Integer suggested = null;
         if (assessment != null) {
             suggested = assessment.getSuggestedPmIntervalDays() != null
@@ -398,7 +427,10 @@ public class EquipmentServiceImpl implements EquipmentService {
                 recall == null ? 0 : recall.open(),
                 recall == null ? 0 : recall.pending(),
                 recall == null || recall.highestSeverity() == null ? null
-                        : recall.highestSeverity().name()
+                        : recall.highestSeverity().name(),
+                e.getWarrantyStart(), e.getWarrantyProvider(),
+                coverage.type(), coverage.state(), coverage.stateLabel(),
+                coverage.end(), coverage.daysLeft(), coverage.vendor()
         );
     }
 

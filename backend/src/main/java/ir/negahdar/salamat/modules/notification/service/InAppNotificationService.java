@@ -37,18 +37,40 @@ public class InAppNotificationService {
      */
     public void notifyUsers(Collection<Long> userIds, Long excludeUserId,
                             String title, String message, Long workOrderId) {
-        notify(userIds, excludeUserId, title, message, workOrderId, null);
+        notify(userIds, excludeUserId, title, message, workOrderId, null,
+                null, null, null);
     }
 
     /** اعلان فراخوان (گام ۹)؛ کلیک روی آن صفحه فراخوان‌ها را باز می‌کند. */
     public int notifyRecall(Collection<Long> userIds, String title,
                             String message, Long recallId) {
-        return notify(userIds, null, title, message, null, recallId);
+        return notify(userIds, null, title, message, null, recallId,
+                null, null, null);
+    }
+
+    /**
+     * اعلان هشدار انقضای قرارداد (گام ۱۰)؛ کلیک صفحه قراردادها را باز
+     * می‌کند و همان کلید ماشه به همان کاربر دوبار اعلان نمی‌سازد.
+     */
+    public int notifyContract(Collection<Long> userIds, String title,
+                              String message, Long contractId,
+                              String triggerKey) {
+        return notify(userIds, null, title, message, null, null,
+                contractId, null, triggerKey);
+    }
+
+    /** اعلان هشدار انقضای گارانتی (گام ۱۰)؛ کلیک پرونده دستگاه را باز می‌کند. */
+    public int notifyWarranty(Collection<Long> userIds, String title,
+                              String message, Long equipmentId,
+                              String triggerKey) {
+        return notify(userIds, null, title, message, null, null,
+                null, equipmentId, triggerKey);
     }
 
     private int notify(Collection<Long> userIds, Long excludeUserId,
                        String title, String message, Long workOrderId,
-                       Long recallId) {
+                       Long recallId, Long serviceContractId,
+                       Long equipmentId, String triggerKey) {
         LinkedHashSet<Long> targets = new LinkedHashSet<>();
         for (Long userId : userIds) {
             if (userId != null && !userId.equals(excludeUserId)) {
@@ -61,12 +83,27 @@ public class InAppNotificationService {
             if (user == null || !user.isActive()) {
                 continue;
             }
+            if (triggerKey != null && serviceContractId != null
+                    && notificationRepository
+                            .existsByUserIdAndServiceContractIdAndTriggerKey(
+                                    userId, serviceContractId, triggerKey)) {
+                continue;
+            }
+            if (triggerKey != null && equipmentId != null
+                    && notificationRepository
+                            .existsByUserIdAndEquipmentIdAndTriggerKey(
+                                    userId, equipmentId, triggerKey)) {
+                continue;
+            }
             UserNotification notification = new UserNotification();
             notification.setUser(user);
             notification.setTitle(title);
             notification.setMessage(message);
             notification.setWorkOrderId(workOrderId);
             notification.setRecallId(recallId);
+            notification.setServiceContractId(serviceContractId);
+            notification.setEquipmentId(equipmentId);
+            notification.setTriggerKey(triggerKey);
             notification.setRead(false);
             notification.setCreatedAt(LocalDateTime.now());
             notificationRepository.save(notification);
@@ -95,6 +132,7 @@ public class InAppNotificationService {
     private static UserNotificationDtos.Response toResponse(UserNotification n) {
         return new UserNotificationDtos.Response(
                 n.getId(), n.getTitle(), n.getMessage(), n.getWorkOrderId(),
-                n.getRecallId(), n.isRead(), n.getCreatedAt());
+                n.getRecallId(), n.getServiceContractId(), n.getEquipmentId(),
+                n.isRead(), n.getCreatedAt());
     }
 }

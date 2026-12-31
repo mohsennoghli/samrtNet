@@ -66,15 +66,22 @@ class ReminderServiceTest {
         // دو برنامه عقب‌افتاده (سی‌تی‌اسکن و گاز طبی مرکزی گام ۸): هر کدام ۱ گیرنده × ۲ کانال
         // برنامه +۷: مسئول و سرپرست جدا (۲ گیرنده × ۲ کانال)
         // فراخوان باز معوق Philips (گام ۹): مسئول دستگاه و سرپرست (۲ گیرنده × ۲ کانال)
-        assertEquals(14, first.remindersCreated());
-        assertEquals(14, first.dryRun());
+        // هشدار انقضای قرارداد (گام ۱۰): ۹۰ و ۳۰ روزه هر کدام ۱ گیرنده × ۲ کانال،
+        // معوق آنالایزر ۲ گیرنده × ۲ کانال؛ هشدار ۷ روزه سونوگرافی از قبل
+        // لاگ نمونه دارد و تکراری حساب می‌شود (۲ تکراری)
+        // هشدار انقضای گارانتی (گام ۱۰): ۹۰ و ۳۰ روزه هر کدام ۱ گیرنده × ۲ کانال،
+        // ۷ روزه الکتروکاردیوگراف ۲ گیرنده × ۲ کانال منهای ۱ لاگ نمونه پیامک
+        assertEquals(29, first.remindersCreated());
+        assertEquals(29, first.dryRun());
         assertEquals(0, first.sent());
+        assertEquals(3, first.duplicatesSkipped());
 
         ReminderDtos.RunResult second = reminderService.runForDate(LocalDate.now());
         assertEquals(0, second.remindersCreated());
-        assertEquals(14, second.duplicatesSkipped());
-        // ۱۴ لاگ اجرای امروز + ۲ لاگ نمونه اطلاع فراخوان وزارت (گام ۹)
-        assertEquals(16, reminderService.listLogs(50).size());
+        assertEquals(32, second.duplicatesSkipped());
+        // ۲۹ لاگ اجرای امروز + ۲ لاگ نمونه فراخوان وزارت (گام ۹)
+        // + ۳ لاگ نمونه هشدار انقضای قرارداد/گارانتی (گام ۱۰)
+        assertEquals(34, reminderService.listLogs(50).size());
     }
 
     @Test
@@ -83,12 +90,13 @@ class ReminderServiceTest {
                 true, "BOTH", List.of(30, 7, 1, 0), "08:00", "BOTH", 1,
                 "یادآوری {equipment} {dueDate}", false));
         ReminderDtos.RunResult result = reminderService.runForDate(LocalDate.now());
-        assertEquals(14, result.remindersCreated());
-        assertEquals(14, result.notConfigured());
+        assertEquals(29, result.remindersCreated());
+        assertEquals(29, result.notConfigured());
         assertEquals(0, result.sent());
-        // لاگ‌های تازه همه «پیکربندی نشده»اند؛ ۲ لاگ نمونه فراخوان وزارت
-        // از قبل با وضعیت حالت تست در لاگ هست (گام ۹).
-        assertEquals(14, reminderService.listLogs(50).stream()
+        // لاگ‌های تازه همه «پیکربندی نشده»اند؛ لاگ‌های نمونه فراخوان وزارت
+        // (گام ۹) و هشدار انقضای قرارداد/گارانتی (گام ۱۰) از قبل با
+        // وضعیت حالت تست در لاگ هست.
+        assertEquals(29, reminderService.listLogs(50).stream()
                 .filter(l -> "NOT_CONFIGURED".equals(l.status())).count());
     }
 

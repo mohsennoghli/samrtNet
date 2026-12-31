@@ -83,7 +83,13 @@ public final class EquipmentDtos {
             // خلاصه فراخوان‌های باز دستگاه (گام ۹) برای هشدار روی کارت؛
             // تا بسته شدن فراخوان می‌ماند و pending یعنی اقدام تمام نشده.
             int openRecallCount, int openRecallPendingCount,
-            String openRecallSeverity
+            String openRecallSeverity,
+            // گارانتی و پوشش جاری دستگاه (گام ۱۰) برای نشان روی کارت:
+            // قرارداد یا گارانتی فعال/رو به انقضا/منقضی یا بدون پوشش.
+            LocalDate warrantyStart, String warrantyProvider,
+            String coverageType, String coverageState,
+            String coverageStateLabel, LocalDate coverageEnd,
+            Long coverageDaysLeft, String coverageVendor
     ) {
     }
 

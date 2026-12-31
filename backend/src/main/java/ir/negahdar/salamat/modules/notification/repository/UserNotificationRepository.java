@@ -11,4 +11,12 @@ public interface UserNotificationRepository extends JpaRepository<UserNotificati
     long countByUserIdAndReadFalse(Long userId);
 
     Optional<UserNotification> findByIdAndUserId(Long id, Long userId);
+
+    /** جلوگیری از اعلان تکراری همان هشدار انقضای قرارداد (گام ۱۰). */
+    boolean existsByUserIdAndServiceContractIdAndTriggerKey(
+            Long userId, Long serviceContractId, String triggerKey);
+
+    /** جلوگیری از اعلان تکراری همان هشدار انقضای گارانتی (گام ۱۰). */
+    boolean existsByUserIdAndEquipmentIdAndTriggerKey(
+            Long userId, Long equipmentId, String triggerKey);
 }
