@@ -39,6 +39,9 @@ const WORK_ORDER_STATUS_COLORS: Record<string, string> = {
   IN_PROGRESS: '#f59f00',
   WAITING_PART: '#f76707',
   WAITING_DECISION: '#6c7a91',
+  DONE: '#206bc4',
+  RETURNED: '#d63939',
+  CLOSED: '#2fb344',
 };
 
 const CALIBRATION_RESULT_COLORS: Record<string, string> = {

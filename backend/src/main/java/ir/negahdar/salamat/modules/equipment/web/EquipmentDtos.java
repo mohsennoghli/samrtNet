@@ -1,6 +1,7 @@
 package ir.negahdar.salamat.modules.equipment.web;
 
 import ir.negahdar.salamat.modules.equipment.model.EquipmentStatus;
+import ir.negahdar.salamat.modules.unplanned.web.WorkOrderDtos;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -106,8 +107,11 @@ public final class EquipmentDtos {
                                    String changedAt, String note) {
     }
 
+    /** خلاصه دستور کار در پرونده دستگاه، همراه سابقه تأیید/رد تحویل (گام ۶). */
     public record WorkOrderSummaryDto(Long id, String woNo, String type, String status,
-                                      String priority, String openedAt, String closedAt) {
+                                      String priority, String openedAt, String closedAt,
+                                      String assignedToName,
+                                      List<WorkOrderDtos.AcceptanceResponse> acceptances) {
     }
 
     public record CalibrationSummaryDto(Long id, String performedAt, LocalDate nextDueDate,

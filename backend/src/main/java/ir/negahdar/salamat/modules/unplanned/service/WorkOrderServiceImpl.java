@@ -1,21 +1,30 @@
 package ir.negahdar.salamat.modules.unplanned.service;
 
+import ir.negahdar.salamat.common.exception.ForbiddenException;
 import ir.negahdar.salamat.common.exception.NotFoundException;
 import ir.negahdar.salamat.modules.equipment.model.Equipment;
 import ir.negahdar.salamat.modules.equipment.model.EquipmentStatus;
+import ir.negahdar.salamat.modules.identity.model.User;
+import ir.negahdar.salamat.modules.identity.repository.UserRepository;
+import ir.negahdar.salamat.modules.notification.service.InAppNotificationService;
+import ir.negahdar.salamat.modules.unplanned.model.AcceptanceDecision;
 import ir.negahdar.salamat.modules.unplanned.model.WorkOrder;
+import ir.negahdar.salamat.modules.unplanned.model.WorkOrderAcceptance;
 import ir.negahdar.salamat.modules.unplanned.model.WorkOrderStatus;
 import ir.negahdar.salamat.modules.unplanned.model.WorkOrderSyncOperation;
+import ir.negahdar.salamat.modules.unplanned.repository.WorkOrderAcceptanceRepository;
 import ir.negahdar.salamat.modules.unplanned.repository.WorkOrderRepository;
 import ir.negahdar.salamat.modules.unplanned.repository.WorkOrderSyncOperationRepository;
 import ir.negahdar.salamat.modules.unplanned.web.WorkOrderDtos;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Base64;
 import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -35,7 +44,12 @@ public class WorkOrderServiceImpl implements WorkOrderService {
                 WorkOrderStatus.DONE, WorkOrderStatus.CLOSED));
         ALLOWED_TRANSITIONS.put(WorkOrderStatus.WAITING_PART, Set.of(WorkOrderStatus.IN_PROGRESS, WorkOrderStatus.CLOSED));
         ALLOWED_TRANSITIONS.put(WorkOrderStatus.WAITING_DECISION, Set.of(WorkOrderStatus.IN_PROGRESS, WorkOrderStatus.CLOSED));
-        ALLOWED_TRANSITIONS.put(WorkOrderStatus.DONE, Set.of(WorkOrderStatus.CLOSED));
+        // انجام‌شده (DONE) یعنی در انتظار تأیید بخش؛ بستن آن فقط با تأیید
+        // تحویل (decideAcceptance) ممکن است، نه با تغییر وضعیت دستی.
+        ALLOWED_TRANSITIONS.put(WorkOrderStatus.DONE, Set.of());
+        // برگشت برای اصلاح: تکنسین دوباره شروع می‌کند یا نتیجه اصلاح‌شده را ثبت می‌کند.
+        ALLOWED_TRANSITIONS.put(WorkOrderStatus.RETURNED, Set.of(
+                WorkOrderStatus.IN_PROGRESS, WorkOrderStatus.DONE, WorkOrderStatus.CLOSED));
         ALLOWED_TRANSITIONS.put(WorkOrderStatus.CLOSED, Set.of());
     }
 
@@ -48,17 +62,30 @@ public class WorkOrderServiceImpl implements WorkOrderService {
         STATUS_LABELS.put(WorkOrderStatus.IN_PROGRESS, "در حال انجام");
         STATUS_LABELS.put(WorkOrderStatus.WAITING_PART, "در انتظار قطعه");
         STATUS_LABELS.put(WorkOrderStatus.WAITING_DECISION, "در انتظار تصمیم");
-        STATUS_LABELS.put(WorkOrderStatus.DONE, "انجام شده");
+        STATUS_LABELS.put(WorkOrderStatus.DONE, "انجام‌شده، در انتظار تأیید بخش");
+        STATUS_LABELS.put(WorkOrderStatus.RETURNED, "برگشت برای اصلاح");
         STATUS_LABELS.put(WorkOrderStatus.CLOSED, "بسته شده");
     }
 
+    /** سقف حجم تصویر امضا (بایت PNG) تا دیتابیس با امضای بزرگ پر نشود. */
+    private static final int MAX_SIGNATURE_BYTES = 512 * 1024;
+
     private final WorkOrderRepository workOrderRepository;
     private final WorkOrderSyncOperationRepository syncOperationRepository;
+    private final WorkOrderAcceptanceRepository acceptanceRepository;
+    private final UserRepository userRepository;
+    private final InAppNotificationService notificationService;
 
     public WorkOrderServiceImpl(WorkOrderRepository workOrderRepository,
-                                WorkOrderSyncOperationRepository syncOperationRepository) {
+                                WorkOrderSyncOperationRepository syncOperationRepository,
+                                WorkOrderAcceptanceRepository acceptanceRepository,
+                                UserRepository userRepository,
+                                InAppNotificationService notificationService) {
         this.workOrderRepository = workOrderRepository;
         this.syncOperationRepository = syncOperationRepository;
+        this.acceptanceRepository = acceptanceRepository;
+        this.userRepository = userRepository;
+        this.notificationService = notificationService;
     }
 
     @Transactional(readOnly = true)
@@ -74,7 +101,7 @@ public class WorkOrderServiceImpl implements WorkOrderService {
         } else {
             orders = workOrderRepository.findAll();
         }
-        return orders.stream().map(this::toResponse).toList();
+        return toResponses(orders);
     }
 
     @Transactional(readOnly = true)
@@ -97,8 +124,18 @@ public class WorkOrderServiceImpl implements WorkOrderService {
             throw new IllegalArgumentException("وضعیت نامعتبر: " + newStatusRaw);
         }
         WorkOrderStatus current = workOrder.getStatus();
+        if (newStatus == WorkOrderStatus.RETURNED) {
+            throw new IllegalStateException(
+                    "«برگشت برای اصلاح» فقط با رد تحویل توسط بخش درخواست‌کننده ثبت می‌شود");
+        }
+        if (current == WorkOrderStatus.DONE && newStatus == WorkOrderStatus.CLOSED) {
+            throw new IllegalStateException(
+                    "دستور کار انجام‌شده در انتظار تأیید بخش است و فقط با تأیید تحویل "
+                            + "بخش درخواست‌کننده (با امضا) بسته می‌شود");
+        }
         if (!ALLOWED_TRANSITIONS.getOrDefault(current, Set.of()).contains(newStatus)) {
-            throw new IllegalStateException("گذر وضعیت از " + current + " به " + newStatus + " مجاز نیست");
+            throw new IllegalStateException("گذر وضعیت از «" + STATUS_LABELS.get(current)
+                    + "» به «" + STATUS_LABELS.get(newStatus) + "» مجاز نیست");
         }
         workOrder.setStatus(newStatus);
         if (newStatus == WorkOrderStatus.CLOSED) {
@@ -115,21 +152,165 @@ public class WorkOrderServiceImpl implements WorkOrderService {
         WorkOrderStatus current = workOrder.getStatus();
         if (!ALLOWED_TRANSITIONS.getOrDefault(current, Set.of()).contains(WorkOrderStatus.DONE)) {
             throw new IllegalStateException(
-                    "ثبت نتیجه از وضعیت «" + current + "» مجاز نیست؛ اول دستور کار را به «در حال انجام» ببرید");
+                    "ثبت نتیجه از وضعیت «" + STATUS_LABELS.get(current)
+                            + "» مجاز نیست؛ اول دستور کار را به «در حال انجام» ببرید");
         }
         workOrder.setLaborHours(dto.laborHours());
         workOrder.setCompletedAt(dto.completedAt());
         workOrder.setDelayReason(dto.delayReason() == null ? null : dto.delayReason().trim());
         workOrder.setCompletionNotes(dto.completionNotes() == null ? null : dto.completionNotes().trim());
         workOrder.setStatus(WorkOrderStatus.DONE);
-        return toResponse(workOrderRepository.save(workOrder));
+        WorkOrder saved = workOrderRepository.save(workOrder);
+        notifyAcceptanceNeeded(saved, null);
+        return toResponse(saved);
+    }
+
+    /**
+     * تأیید/رد تحویل (گام ۶). قواعد دسترسی:
+     * تکنسین انجام‌دهنده کار خودش را تأیید نمی‌کند مگر مدیر سیستم باشد؛
+     * اگر دستور کار از درخواست تعمیر آمده، فقط همان درخواست‌کننده بخش
+     * (یا سرپرست نت/مدیر سیستم) تصمیم می‌گیرد؛ دستور کار بدون درخواست
+     * (مثل PM) را هر دارنده مجوز work_order:accept می‌تواند تأیید کند.
+     */
+    @Override
+    public WorkOrderDtos.Response decideAcceptance(Long id, Long userId, boolean isAdmin,
+                                                   boolean canAccept, boolean canManage,
+                                                   WorkOrderDtos.AcceptanceRequest dto) {
+        WorkOrder workOrder = findOrThrow(id);
+        if (workOrder.getStatus() != WorkOrderStatus.DONE) {
+            throw new IllegalStateException(
+                    "تأیید یا رد تحویل فقط برای دستور کار «انجام‌شده، در انتظار تأیید بخش» "
+                            + "ممکن است؛ وضعیت فعلی «" + STATUS_LABELS.get(workOrder.getStatus()) + "» است");
+        }
+        AcceptanceDecision decision;
+        try {
+            decision = AcceptanceDecision.valueOf(dto.decision().trim().toUpperCase());
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("تصمیم نامعتبر است؛ تأیید (APPROVED) یا رد (REJECTED) را انتخاب کنید");
+        }
+        User decider = userRepository.findById(userId)
+                .orElseThrow(() -> new NotFoundException("کاربر یافت نشد: " + userId));
+
+        boolean isAssignee = workOrder.getAssignedTo() != null
+                && workOrder.getAssignedTo().getId().equals(userId);
+        if (isAssignee && !isAdmin) {
+            throw new ForbiddenException(
+                    "تکنسین نمی‌تواند انجام کار خودش را تأیید کند؛ تحویل باید توسط بخش "
+                            + "درخواست‌کننده یا سرپرست نت تأیید شود");
+        }
+        Long requesterId = workOrder.getRequest() == null
+                ? null : workOrder.getRequest().getRequester().getId();
+        boolean eligible = isAdmin || canManage
+                || (canAccept && (requesterId == null || requesterId.equals(userId)))
+                || userId.equals(requesterId);
+        if (!eligible) {
+            throw new ForbiddenException(requesterId != null
+                    ? "فقط درخواست‌کننده همین دستور کار (بخش درخواست‌کننده)، سرپرست نت یا مدیر سیستم "
+                            + "می‌تواند تحویل را تأیید یا رد کند"
+                    : "برای تأیید تحویل، مجوز تأیید بخش (درخواست‌کننده/سرپرست نت) لازم است");
+        }
+
+        String reason = dto.reason() == null ? null : dto.reason().trim();
+        if (decision == AcceptanceDecision.REJECTED && (reason == null || reason.isBlank())) {
+            throw new IllegalArgumentException("دلیل رد تحویل الزامی است تا تکنسین بداند چه چیزی را اصلاح کند");
+        }
+        String signature = validateSignature(dto.signatureImage(),
+                decision == AcceptanceDecision.APPROVED);
+
+        WorkOrderAcceptance acceptance = new WorkOrderAcceptance();
+        acceptance.setWorkOrder(workOrder);
+        acceptance.setDecision(decision);
+        acceptance.setDecidedBy(decider);
+        acceptance.setSignerName(dto.signerName().trim());
+        acceptance.setReason(reason == null || reason.isBlank() ? null : reason);
+        acceptance.setSignatureImage(signature);
+        acceptance.setDecidedAt(LocalDateTime.now());
+        acceptanceRepository.save(acceptance);
+
+        if (decision == AcceptanceDecision.APPROVED) {
+            workOrder.setStatus(WorkOrderStatus.CLOSED);
+            workOrder.setClosedAt(LocalDateTime.now());
+            workOrder.getEquipment().setStatus(EquipmentStatus.ACTIVE);
+        } else {
+            workOrder.setStatus(WorkOrderStatus.RETURNED);
+            workOrder.setClosedAt(null);
+            if (workOrder.getEquipment().getStatus() != EquipmentStatus.SCRAPPED) {
+                workOrder.getEquipment().setStatus(EquipmentStatus.IN_REPAIR);
+            }
+        }
+        WorkOrder saved = workOrderRepository.save(workOrder);
+
+        List<Long> notifyIds = new ArrayList<>();
+        if (saved.getAssignedTo() != null) {
+            notifyIds.add(saved.getAssignedTo().getId());
+        }
+        if (saved.getSupervisor() != null) {
+            notifyIds.add(saved.getSupervisor().getId());
+        }
+        if (decision == AcceptanceDecision.APPROVED) {
+            notificationService.notifyUsers(notifyIds, userId, "تحویل تأیید شد",
+                    "تحویل دستور کار " + saved.getWoNo() + " (" + saved.getEquipment().getName()
+                            + ") توسط «" + acceptance.getSignerName()
+                            + "» تأیید و دستور کار بسته شد.",
+                    saved.getId());
+        } else {
+            notificationService.notifyUsers(notifyIds, userId, "برگشت برای اصلاح",
+                    "تحویل دستور کار " + saved.getWoNo() + " (" + saved.getEquipment().getName()
+                            + ") توسط «" + acceptance.getSignerName() + "» رد شد. دلیل: " + reason,
+                    saved.getId());
+        }
+        return toResponse(saved);
+    }
+
+    /** امضای دستی باید PNG واقعیِ canvas باشد؛ در تأیید الزامی است. */
+    private String validateSignature(String signatureImage, boolean required) {
+        if (signatureImage == null || signatureImage.isBlank()) {
+            if (required) {
+                throw new IllegalArgumentException(
+                        "امضای دستی تأییدکننده الزامی است؛ روی کادر امضا با انگشت یا ماوس امضا کنید");
+            }
+            return null;
+        }
+        String prefix = "data:image/png;base64,";
+        String value = signatureImage.trim();
+        if (!value.startsWith(prefix)) {
+            throw new IllegalArgumentException("تصویر امضا معتبر نیست؛ دوباره روی کادر امضا امضا کنید");
+        }
+        byte[] bytes;
+        try {
+            bytes = Base64.getDecoder().decode(value.substring(prefix.length()));
+        } catch (IllegalArgumentException e) {
+            throw new IllegalArgumentException("تصویر امضا معتبر نیست؛ دوباره روی کادر امضا امضا کنید");
+        }
+        // امضای PNG با بایت‌های ثابت شروع می‌شود؛ فایل دیگری به جای امضا قبول نیست.
+        if (bytes.length < 8 || bytes.length > MAX_SIGNATURE_BYTES
+                || (bytes[0] & 0xFF) != 0x89 || bytes[1] != 'P'
+                || bytes[2] != 'N' || bytes[3] != 'G') {
+            throw new IllegalArgumentException(
+                    "تصویر امضا معتبر یا بیش از حد بزرگ است؛ دوباره روی کادر امضا امضا کنید");
+        }
+        return value;
+    }
+
+    /** اعلان «در انتظار تأیید بخش» برای درخواست‌کننده و سرپرست نت. */
+    private void notifyAcceptanceNeeded(WorkOrder workOrder, Long excludeUserId) {
+        List<Long> notifyIds = new ArrayList<>();
+        if (workOrder.getRequest() != null) {
+            notifyIds.add(workOrder.getRequest().getRequester().getId());
+        }
+        if (workOrder.getSupervisor() != null) {
+            notifyIds.add(workOrder.getSupervisor().getId());
+        }
+        notificationService.notifyUsers(notifyIds, excludeUserId, "در انتظار تأیید بخش",
+                "دستور کار " + workOrder.getWoNo() + " (" + workOrder.getEquipment().getName()
+                        + ") انجام شد و در انتظار تأیید تحویل بخش است.",
+                workOrder.getId());
     }
 
     @Transactional(readOnly = true)
     @Override
     public List<WorkOrderDtos.Response> listMine(Long userId) {
-        return workOrderRepository.findByAssignedToIdOrderByOpenedAtDesc(userId)
-                .stream().map(this::toResponse).toList();
+        return toResponses(workOrderRepository.findByAssignedToIdOrderByOpenedAtDesc(userId));
     }
 
     /**
@@ -232,8 +413,10 @@ public class WorkOrderServiceImpl implements WorkOrderService {
         workOrder.setCompletionNotes(op.completionNotes() == null ? null : op.completionNotes().trim());
         workOrder.setStatus(WorkOrderStatus.DONE);
         workOrderRepository.save(workOrder);
+        notifyAcceptanceNeeded(workOrder, userId);
         return record(userId, op, "COMPLETE", WorkOrderSyncOperation.APPLIED,
-                "اتمام کار دستور " + workOrder.getWoNo() + " با ساعت کار و شرح انجام همگام شد.",
+                "اتمام کار دستور " + workOrder.getWoNo()
+                        + " همگام شد و در انتظار تأیید تحویل بخش است.",
                 workOrder);
     }
 
@@ -246,6 +429,13 @@ public class WorkOrderServiceImpl implements WorkOrderService {
         } catch (IllegalArgumentException e) {
             return record(userId, op, "STATUS", WorkOrderSyncOperation.REJECTED,
                     "وضعیت مقصد نامعتبر است: " + op.targetStatus(), workOrder);
+        }
+        if (target == WorkOrderStatus.DONE || target == WorkOrderStatus.RETURNED) {
+            return record(userId, op, "STATUS", WorkOrderSyncOperation.CONFLICT,
+                    "وضعیت «" + STATUS_LABELS.get(target) + "» با تغییر وضعیت ساده ثبت نمی‌شود؛ "
+                            + "انجام کار با ثبت نتیجه و برگشت برای اصلاح با رد تحویل بخش است. "
+                            + "ثبت آفلاین شما روی گوشی نگه داشته شد.",
+                    workOrder);
         }
         if (target == current) {
             return record(userId, op, "STATUS", WorkOrderSyncOperation.APPLIED,
@@ -300,20 +490,49 @@ public class WorkOrderServiceImpl implements WorkOrderService {
 
     @Override
     public WorkOrderDtos.Response toResponse(WorkOrder w) {
+        return toResponse(w, acceptanceRepository
+                .findByWorkOrderIdOrderByDecidedAtAscIdAsc(w.getId()));
+    }
+
+    private List<WorkOrderDtos.Response> toResponses(List<WorkOrder> orders) {
+        if (orders.isEmpty()) {
+            return List.of();
+        }
+        Map<Long, List<WorkOrderAcceptance>> byWorkOrder = acceptanceRepository
+                .findByWorkOrderIdInOrderByDecidedAtAscIdAsc(
+                        orders.stream().map(WorkOrder::getId).toList())
+                .stream()
+                .collect(Collectors.groupingBy(a -> a.getWorkOrder().getId()));
+        return orders.stream()
+                .map(w -> toResponse(w, byWorkOrder.getOrDefault(w.getId(), List.of())))
+                .toList();
+    }
+
+    private WorkOrderDtos.Response toResponse(WorkOrder w, List<WorkOrderAcceptance> acceptances) {
         return new WorkOrderDtos.Response(
                 w.getId(), w.getWoNo(),
                 w.getEquipment().getId(), w.getEquipment().getName(),
                 w.getRequest() == null ? null : w.getRequest().getId(),
+                w.getRequest() == null ? null : w.getRequest().getRequester().getId(),
+                w.getRequest() == null ? null : w.getRequest().getRequester().getFullName(),
                 w.getType().name(),
                 w.getAssignedTo() == null ? null : w.getAssignedTo().getId(),
                 w.getAssignedTo() == null ? null : w.getAssignedTo().getFullName(),
                 w.getSupervisor() == null ? null : w.getSupervisor().getId(),
+                w.getSupervisor() == null ? null : w.getSupervisor().getFullName(),
                 w.getFailureMode() == null ? null : w.getFailureMode().getId(),
                 w.getFailureCause() == null ? null : w.getFailureCause().getId(),
                 w.getPriority().name(), w.getStatus().name(),
                 w.getDowntimeHours(), w.getLaborHours(),
                 w.getOpenedAt(), w.getClosedAt(),
-                w.getCompletedAt(), w.getDelayReason(), w.getCompletionNotes()
+                w.getCompletedAt(), w.getDelayReason(), w.getCompletionNotes(),
+                acceptances.stream()
+                        .map(a -> new WorkOrderDtos.AcceptanceResponse(
+                                a.getId(), a.getDecision().name(),
+                                a.getDecidedBy().getId(), a.getDecidedBy().getFullName(),
+                                a.getSignerName(), a.getReason(), a.getSignatureImage(),
+                                a.getDecidedAt()))
+                        .toList()
         );
     }
 }

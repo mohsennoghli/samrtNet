@@ -38,6 +38,7 @@ import type {
   TranscribeResponse,
   VoiceStatus,
   UpdateUserData,
+  UserNotification,
   UserItem,
   WorkOrder,
   WorkOrderSyncOperation,
@@ -443,6 +444,40 @@ export function updateWorkOrderStatus(id: number, status: string): Promise<WorkO
   return request<WorkOrder>(`/api/work-orders/${id}/status`, {
     method: 'PATCH',
     body: JSON.stringify({ status }),
+  });
+}
+
+export interface AcceptanceDecisionData {
+  decision: 'APPROVED' | 'REJECTED';
+  signerName: string;
+  reason?: string;
+  signatureImage?: string;
+}
+
+// تأیید یا رد تحویل کار انجام‌شده توسط بخش درخواست‌کننده با امضای دستی (گام ۶):
+// تأیید دستور کار را می‌بندد؛ رد با دلیل آن را برای اصلاح برمی‌گرداند.
+export function decideWorkOrderAcceptance(
+  id: number,
+  data: AcceptanceDecisionData,
+): Promise<WorkOrder> {
+  return request<WorkOrder>(`/api/work-orders/${id}/acceptance`, {
+    method: 'POST',
+    body: JSON.stringify(data),
+  });
+}
+
+// ---- اعلان‌های داخل برنامه (زنگوله بالای صفحه) ----
+
+export function listMyNotifications(): Promise<{
+  items: UserNotification[];
+  unreadCount: number;
+}> {
+  return request('/api/my-notifications');
+}
+
+export function markNotificationRead(id: number): Promise<UserNotification> {
+  return request<UserNotification>(`/api/my-notifications/${id}/read`, {
+    method: 'POST',
   });
 }
 

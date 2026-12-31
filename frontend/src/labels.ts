@@ -41,9 +41,25 @@ export const WORK_ORDER_STATUS_LABELS: Record<string, string> = {
   IN_PROGRESS: 'در حال انجام',
   WAITING_PART: 'در انتظار قطعه',
   WAITING_DECISION: 'در انتظار تصمیم',
-  DONE: 'انجام شده',
+  DONE: 'انجام‌شده، در انتظار تأیید بخش',
+  RETURNED: 'برگشت برای اصلاح',
   CLOSED: 'بسته شده',
 };
+
+// برچسب وضعیت دستور کار؛ بسته‌شده‌ای که سابقه تأیید تحویل دارد
+// «بسته‌شده با تأیید بخش» است تا از بستن دستی/لغو جدا دیده شود (گام ۶).
+export function workOrderStatusLabel(order: {
+  status: string;
+  acceptances?: { decision: string }[] | null;
+}): string {
+  if (
+    order.status === 'CLOSED' &&
+    (order.acceptances ?? []).some((a) => a.decision === 'APPROVED')
+  ) {
+    return 'بسته‌شده با تأیید بخش';
+  }
+  return WORK_ORDER_STATUS_LABELS[order.status] ?? order.status;
+}
 
 export const WORK_ORDER_STATUSES = Object.keys(WORK_ORDER_STATUS_LABELS);
 
@@ -131,4 +147,14 @@ export function daysUntil(date?: string | null): number | null {
   today.setHours(0, 0, 0, 0);
   const due = new Date(`${date}T00:00:00`);
   return Math.round((due.getTime() - today.getTime()) / 86400000);
+}
+
+// تاریخ و ساعت میلادی سرور (yyyy-mm-ddTHH:mm:ss) به شمسی با ساعت؛
+// مثلاً «۱۰ دی ۱۴۰۵، ساعت ۱۴:۳۰». برای تاریخ تأیید تحویل و امضا.
+export function showJalaliDateTime(value?: string | null): string {
+  if (!value) return '—';
+  const [datePart, timePart] = value.split('T');
+  const jalali = showJalaliDate(datePart);
+  if (!timePart) return jalali;
+  return `${jalali}، ساعت ${toFaDigits(timePart.slice(0, 5))}`;
 }

@@ -137,15 +137,18 @@ public class RepairRequestServiceImpl implements RepairRequestService {
         return new WorkOrderDtos.Response(
                 workOrder.getId(), workOrder.getWoNo(),
                 workOrder.getEquipment().getId(), workOrder.getEquipment().getName(),
-                request.getId(), workOrder.getType().name(),
+                request.getId(), request.getRequester().getId(),
+                request.getRequester().getFullName(),
+                workOrder.getType().name(),
                 null, null,
                 workOrder.getSupervisor() == null ? null : workOrder.getSupervisor().getId(),
+                workOrder.getSupervisor() == null ? null : workOrder.getSupervisor().getFullName(),
                 workOrder.getFailureMode() == null ? null : workOrder.getFailureMode().getId(),
                 workOrder.getFailureCause() == null ? null : workOrder.getFailureCause().getId(),
                 workOrder.getPriority().name(), workOrder.getStatus().name(),
                 workOrder.getDowntimeHours(), workOrder.getLaborHours(),
                 workOrder.getOpenedAt(), workOrder.getClosedAt(),
-                null, null, null);
+                null, null, null, List.of());
     }
 
     /** رد درخواست با دلیل؛ دلیل در rejection_reason ذخیره می‌شود. */

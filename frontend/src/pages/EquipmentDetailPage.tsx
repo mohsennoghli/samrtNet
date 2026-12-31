@@ -1,7 +1,13 @@
 import { useEffect, useState } from 'react';
 import { getCompleteRecord } from '../api.ts';
 import type { CalibrationResult, Equipment, EquipmentStatus } from '../types.ts';
-import { showJalaliDate } from '../labels.ts';
+import {
+  WORK_ORDER_PRIORITY_LABELS,
+  WORK_ORDER_TYPE_LABELS,
+  showJalaliDate,
+  showJalaliDateTime,
+  workOrderStatusLabel,
+} from '../labels.ts';
 import EquipmentForm from '../components/EquipmentForm.tsx';
 import LabelPrintModal from '../components/LabelPrintModal.tsx';
 import { EquipmentBarcode, EquipmentQr } from '../components/EquipmentQr.tsx';
@@ -258,9 +264,11 @@ export default function EquipmentDetailPage({ equipmentId, onBack }: EquipmentDe
                   {workOrders.map((wo) => (
                     <tr key={wo.id}>
                       <td>{wo.woNo}</td>
-                      <td>{wo.type}</td>
-                      <td>{wo.priority}</td>
-                      <td>{wo.status}</td>
+                      <td>{WORK_ORDER_TYPE_LABELS[wo.type] ?? wo.type}</td>
+                      <td>
+                        {WORK_ORDER_PRIORITY_LABELS[wo.priority] ?? wo.priority}
+                      </td>
+                      <td>{workOrderStatusLabel(wo)}</td>
                       <td>{wo.assignedToName ?? '—'}</td>
                       <td>{showDate(wo.openedAt)}</td>
                       <td>{showDate(wo.closedAt)}</td>
@@ -269,6 +277,50 @@ export default function EquipmentDetailPage({ equipmentId, onBack }: EquipmentDe
                 </tbody>
               </table>
             </div>
+          )}
+        </section>
+
+        {/* سابقه تأیید/رد تحویل دستور کارهای این دستگاه (گام ۶) */}
+        <section className="detail-section">
+          <h2>سابقه تأیید/رد تحویل</h2>
+          {workOrders.every((wo) => (wo.acceptances ?? []).length === 0) ? (
+            <p className="empty-note">
+              هنوز تأیید یا رد تحویلی برای دستور کارهای این دستگاه ثبت نشده است.
+            </p>
+          ) : (
+            <ul className="acceptance-history">
+              {workOrders.flatMap((wo) =>
+                (wo.acceptances ?? []).map((a) => (
+                  <li key={`${wo.id}-${a.id}`} className="acceptance-item">
+                    <div className="acceptance-item-head">
+                      <span
+                        className={`status-badge ${
+                          a.decision === 'APPROVED'
+                            ? 'status-ACTIVE'
+                            : 'status-STOPPED'
+                        }`}
+                      >
+                        {a.decision === 'APPROVED'
+                          ? 'تأیید تحویل'
+                          : 'رد تحویل — برگشت برای اصلاح'}
+                      </span>
+                      <span>
+                        {wo.woNo} · {a.signerName} ·{' '}
+                        {showJalaliDateTime(a.decidedAt)}
+                      </span>
+                    </div>
+                    {a.reason && <p className="acceptance-reason">{a.reason}</p>}
+                    {a.signatureImage && (
+                      <img
+                        className="acceptance-signature"
+                        src={a.signatureImage}
+                        alt={`امضای ${a.signerName}`}
+                      />
+                    )}
+                  </li>
+                )),
+              )}
+            </ul>
           )}
         </section>
 

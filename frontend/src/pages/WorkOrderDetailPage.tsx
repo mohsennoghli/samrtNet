@@ -12,13 +12,14 @@ import {
   getCachedWorkOrders,
   syncQueue,
 } from '../offline.ts';
-import type { RepairRequest, WorkOrder } from '../types.ts';
+import type { AuthUser, RepairRequest, WorkOrder } from '../types.ts';
 import AttachmentPanel from '../components/AttachmentPanel.tsx';
+import AcceptancePanel from '../components/AcceptancePanel.tsx';
 import {
   WORK_ORDER_PRIORITY_LABELS,
-  WORK_ORDER_STATUS_LABELS,
   WORK_ORDER_TYPE_LABELS,
   showDate,
+  workOrderStatusLabel,
 } from '../labels.ts';
 
 // ثبت اتمام از هر وضعیت باز ممکن است؛ ثبت از راه صف آفلاین می‌رود و
@@ -30,8 +31,15 @@ const COMPLETABLE = new Set([
   'IN_PROGRESS',
   'WAITING_PART',
   'WAITING_DECISION',
+  'RETURNED',
 ]);
-const STARTABLE = new Set(['NEW', 'ASSIGNED', 'WAITING_PART', 'WAITING_DECISION']);
+const STARTABLE = new Set([
+  'NEW',
+  'ASSIGNED',
+  'WAITING_PART',
+  'WAITING_DECISION',
+  'RETURNED',
+]);
 
 function toLocalInput(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -40,10 +48,12 @@ function toLocalInput(d: Date): string {
 
 export default function WorkOrderDetailPage({
   workOrderId,
+  currentUser,
   onBack,
   onOpenEquipment,
 }: {
   workOrderId: number;
+  currentUser: AuthUser;
   onBack: () => void;
   onOpenEquipment: (id: number) => void;
 }) {
@@ -243,7 +253,7 @@ export default function WorkOrderDetailPage({
           </div>
           <div>
             <dt>وضعیت</dt>
-            <dd>{WORK_ORDER_STATUS_LABELS[order.status] ?? order.status}</dd>
+            <dd>{workOrderStatusLabel(order)}</dd>
           </div>
           <div>
             <dt>اولویت</dt>
@@ -281,7 +291,9 @@ export default function WorkOrderDetailPage({
         <AttachmentPanel ownerType="WORK_ORDER" ownerId={order.id} ownerLabel={order.woNo} />
       </section>
 
-      {(order.status === 'DONE' || order.status === 'CLOSED') && (
+      {(order.status === 'DONE' ||
+        order.status === 'CLOSED' ||
+        order.status === 'RETURNED') && (
         <section className="detail-section">
           <h2>نتیجه ثبت‌شده کار</h2>
           <dl className="spec-grid">
@@ -312,6 +324,20 @@ export default function WorkOrderDetailPage({
           </dl>
         </section>
       )}
+
+      {/* تأیید تحویل بخش درخواست‌کننده با امضای دستی و سابقه تأیید/رد (گام ۶) */}
+      <AcceptancePanel
+        order={order}
+        currentUser={currentUser}
+        onDecided={(updated) => {
+          setOrder(updated);
+          setNotice(
+            updated.status === 'CLOSED'
+              ? `تحویل دستور کار ${updated.woNo} تأیید و دستور کار بسته شد.`
+              : `تحویل دستور کار ${updated.woNo} رد شد و برای اصلاح برگشت.`,
+          );
+        }}
+      />
 
       {canComplete && (
         <section className="detail-section form-section">
@@ -361,14 +387,14 @@ export default function WorkOrderDetailPage({
             {formError && <p className="form-error form-span">{formError}</p>}
             <div className="form-span">
               <button className="btn" type="submit" disabled={saving}>
-                {saving ? 'در حال ثبت…' : 'ثبت نتیجه و انجام شده'}
+                {saving ? 'در حال ثبت…' : 'ثبت نتیجه و ارسال برای تأیید بخش'}
               </button>
             </div>
           </form>
         </section>
       )}
 
-      {!canComplete && order.status !== 'DONE' && order.status !== 'CLOSED' && (
+      {!canComplete && order.status !== 'DONE' && order.status !== 'CLOSED' && order.status !== 'RETURNED' && (
         <p className="empty-note">برای این دستور کار ثبت نتیجه ممکن نیست.</p>
       )}
     </div>

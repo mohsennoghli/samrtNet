@@ -25,8 +25,15 @@ const OPEN_STATUSES = new Set([
   'IN_PROGRESS',
   'WAITING_PART',
   'WAITING_DECISION',
+  'RETURNED',
 ]);
-const STARTABLE = new Set(['NEW', 'ASSIGNED', 'WAITING_PART', 'WAITING_DECISION']);
+const STARTABLE = new Set([
+  'NEW',
+  'ASSIGNED',
+  'WAITING_PART',
+  'WAITING_DECISION',
+  'RETURNED',
+]);
 
 function toLocalInput(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -124,7 +131,7 @@ export default function MyWorkOrdersPage({
       (o) => o.state === 'pending',
     );
     if (ops.some((o) => o.kind === 'COMPLETE')) {
-      return { label: 'انجام شده (در انتظار همگام‌سازی)', pending: true };
+      return { label: 'انجام‌شده (در انتظار همگام‌سازی)', pending: true };
     }
     if (ops.some((o) => o.kind === 'START')) {
       return { label: 'در حال انجام (در انتظار همگام‌سازی)', pending: true };
@@ -328,7 +335,7 @@ export default function MyWorkOrdersPage({
                   {order.woNo}
                 </button>
                 <span
-                  className={`status-badge ${status.pending ? 'status-RESERVED' : order.status === 'DONE' || order.status === 'CLOSED' ? 'status-ACTIVE' : 'status-IN_REPAIR'}`}
+                  className={`status-badge ${status.pending ? 'status-RESERVED' : order.status === 'CLOSED' ? 'status-ACTIVE' : order.status === 'RETURNED' ? 'status-STOPPED' : 'status-IN_REPAIR'}`}
                 >
                   {status.label}
                 </span>

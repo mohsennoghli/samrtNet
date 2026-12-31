@@ -271,7 +271,9 @@ public class AssistantTools {
         return "نمی‌شود دستور کار " + order.woNo() + " را از وضعیت «"
                 + workOrderStatusFa(order.status()) + "» مستقیم به «"
                 + workOrderStatusFa(targetStatus) + "» برد؛ "
-                + "ترتیب وضعیت‌ها باید رعایت شود (جدید ← ارجاع‌شده ← در حال انجام ← انجام‌شده ← بسته‌شده).";
+                + "ترتیب وضعیت‌ها باید رعایت شود (جدید ← ارجاع‌شده ← در حال انجام ← انجام‌شده، "
+                + "در انتظار تأیید بخش ← بسته‌شده با تأیید بخش)؛ بستن کار انجام‌شده فقط با "
+                + "تأیید تحویل و امضای بخش درخواست‌کننده در صفحه دستور کار ممکن است.";
     }
 
     public String workOrderStatusFa(String status) {
@@ -281,7 +283,8 @@ public class AssistantTools {
                 "IN_PROGRESS", "در حال انجام",
                 "WAITING_PART", "در انتظار قطعه",
                 "WAITING_DECISION", "در انتظار تصمیم",
-                "DONE", "انجام‌شده",
+                "DONE", "انجام‌شده، در انتظار تأیید بخش",
+                "RETURNED", "برگشت برای اصلاح",
                 "CLOSED", "بسته‌شده").getOrDefault(status, status);
     }
 

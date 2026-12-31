@@ -67,16 +67,41 @@ export interface StatusHistory {
   note?: string;
 }
 
+// سابقه تأیید/رد تحویل دستور کار توسط بخش درخواست‌کننده (گام ۶)
+export interface WorkOrderAcceptance {
+  id: number;
+  decision: 'APPROVED' | 'REJECTED';
+  decidedById: number;
+  decidedByName: string;
+  signerName: string;
+  reason?: string | null;
+  signatureImage?: string | null;
+  decidedAt: string;
+}
+
+// اعلان داخل برنامه (زنگوله بالای صفحه)
+export interface UserNotification {
+  id: number;
+  title: string;
+  message?: string | null;
+  workOrderId?: number | null;
+  read: boolean;
+  createdAt: string;
+}
+
 export interface WorkOrder {
   id: number;
   woNo: string;
   equipmentId: number;
   equipmentName: string;
   requestId?: number;
+  requesterId?: number;
+  requesterName?: string;
   type: string;
   assignedToId?: number;
   assignedToName?: string;
   supervisorId?: number;
+  supervisorName?: string;
   failureModeId?: number;
   failureCauseId?: number;
   priority: string;
@@ -88,6 +113,7 @@ export interface WorkOrder {
   completedAt?: string;
   delayReason?: string;
   completionNotes?: string;
+  acceptances?: WorkOrderAcceptance[];
 }
 
 // همگام‌سازی آفلاین دستور کار (گام ۵) — مطابق DTOهای بک‌اند

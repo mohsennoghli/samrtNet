@@ -13,6 +13,7 @@ import {
   WORK_ORDER_STATUS_LABELS,
   WORK_ORDER_TYPE_LABELS,
   showDate,
+  workOrderStatusLabel,
 } from '../labels.ts';
 
 type StatusFilter = 'ALL' | string;
@@ -192,14 +193,16 @@ export default function WorkOrderListPage({
                   <td>
                     <span
                       className={`status-badge ${
-                        order.status === 'CLOSED' || order.status === 'DONE'
+                        order.status === 'CLOSED'
                           ? 'status-ACTIVE'
-                          : order.status === 'NEW'
-                            ? 'status-RESERVED'
-                            : 'status-IN_REPAIR'
+                          : order.status === 'RETURNED'
+                            ? 'status-STOPPED'
+                            : order.status === 'NEW'
+                              ? 'status-RESERVED'
+                              : 'status-IN_REPAIR'
                       }`}
                     >
-                      {WORK_ORDER_STATUS_LABELS[order.status] ?? order.status}
+                      {workOrderStatusLabel(order)}
                     </span>
                   </td>
                   <td>{order.assignedToName ?? '—'}</td>
@@ -208,11 +211,23 @@ export default function WorkOrderListPage({
                     <select
                       className="status-select"
                       value={order.status}
-                      disabled={updatingId === order.id || order.status === 'CLOSED'}
+                      disabled={
+                        updatingId === order.id ||
+                        order.status === 'CLOSED' ||
+                        order.status === 'DONE'
+                      }
+                      title={
+                        order.status === 'DONE'
+                          ? 'در انتظار تأیید تحویل بخش است؛ از صفحه دستور کار تأیید یا رد می‌شود'
+                          : undefined
+                      }
                       onChange={(e) => void handleStatusChange(order, e.target.value)}
                       aria-label={`تغییر وضعیت دستور کار ${order.woNo}`}
                     >
-                      {WORK_ORDER_STATUSES.map((status) => (
+                      {WORK_ORDER_STATUSES.filter(
+                        (status) =>
+                          status !== 'RETURNED' || order.status === 'RETURNED',
+                      ).map((status) => (
                         <option key={status} value={status}>
                           {WORK_ORDER_STATUS_LABELS[status]}
                         </option>

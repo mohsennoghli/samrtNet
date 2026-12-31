@@ -10,9 +10,21 @@ public interface WorkOrderService {
     public List<WorkOrderDtos.Response> list(Long equipmentId, WorkOrderStatus status);
     public WorkOrderDtos.Response getById(Long id);
     public WorkOrderDtos.Response updateStatus(Long id, String newStatusRaw);
-    /** ثبت نتیجه کار؛ وضعیت به «انجام شده» می‌رود و تاریخ انجام، ساعت کارکرد،
-     * علت تأخیر و شرح نتیجه ثبت می‌شود. فقط از وضعیت‌هایی که گذر به DONE دارند. */
+    /** ثبت نتیجه کار؛ وضعیت به «انجام‌شده، در انتظار تأیید بخش» (DONE) می‌رود
+     * و تاریخ انجام، ساعت کارکرد، علت تأخیر و شرح نتیجه ثبت می‌شود و برای
+     * بخش درخواست‌کننده و سرپرست اعلان داخل برنامه ساخته می‌شود.
+     * فقط از وضعیت‌هایی که گذر به DONE دارند (در حال انجام / برگشت برای اصلاح). */
     public WorkOrderDtos.Response complete(Long id, WorkOrderDtos.Complete dto);
+    /**
+     * تأیید یا رد تحویل کار انجام‌شده توسط بخش درخواست‌کننده (گام ۶) با
+     * امضای دستی: تأیید یعنی بستن دستور کار (CLOSED) و رد یعنی برگشت
+     * برای اصلاح (RETURNED) با دلیل الزامی. تکنسین نمی‌تواند کار خودش را
+     * تأیید کند مگر مدیر سیستم باشد؛ درخواست‌کننده فقط دستور کار درخواست
+     * خودش را تأیید می‌کند و سرپرست نت و مدیر سیستم هم مجازند.
+     */
+    public WorkOrderDtos.Response decideAcceptance(Long id, Long userId, boolean isAdmin,
+                                                   boolean canAccept, boolean canManage,
+                                                   WorkOrderDtos.AcceptanceRequest dto);
     /** دستور کارهای ارجاع‌شده به کاربر جاری («کارهای من» تکنسین در موبایل). */
     public List<WorkOrderDtos.Response> listMine(Long userId);
     /**

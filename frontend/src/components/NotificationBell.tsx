@@ -1,0 +1,116 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { listMyNotifications, markNotificationRead } from '../api.ts';
+import { showJalaliDateTime, toFaDigits } from '../labels.ts';
+import type { UserNotification } from '../types.ts';
+import Icon from './icons.tsx';
+
+/**
+ * زنگوله اعلان‌های داخل برنامه (گام ۶): «در انتظار تأیید بخش» برای
+ * درخواست‌کننده/سرپرست و «تحویل تأیید شد/برگشت برای اصلاح» برای تکنسین.
+ * با کلیک روی اعلان، خوانده می‌شود و دستور کارش باز می‌شود.
+ */
+export default function NotificationBell({
+  onOpenWorkOrder,
+}: {
+  onOpenWorkOrder: (id: number) => void;
+}) {
+  const [items, setItems] = useState<UserNotification[]>([]);
+  const [unread, setUnread] = useState(0);
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+
+  const load = useCallback(() => {
+    listMyNotifications()
+      .then((data) => {
+        setItems(data.items);
+        setUnread(data.unreadCount);
+      })
+      .catch(() => {
+        // اعلان نیاید، بقیه برنامه نباید خراب شود.
+      });
+  }, []);
+
+  useEffect(() => {
+    load();
+    const timer = window.setInterval(load, 60000);
+    return () => window.clearInterval(timer);
+  }, [load]);
+
+  useEffect(() => {
+    if (!open) return;
+    function onClickOutside(event: MouseEvent) {
+      if (rootRef.current && !rootRef.current.contains(event.target as Node)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', onClickOutside);
+    return () => document.removeEventListener('mousedown', onClickOutside);
+  }, [open]);
+
+  async function handleClick(item: UserNotification) {
+    if (!item.read) {
+      try {
+        await markNotificationRead(item.id);
+      } catch {
+        // خوانده‌نشدن اعلان جلوی باز شدن دستور کار را نمی‌گیرد.
+      }
+      setItems((prev) =>
+        prev.map((n) => (n.id === item.id ? { ...n, read: true } : n)),
+      );
+      setUnread((prev) => Math.max(0, prev - 1));
+    }
+    setOpen(false);
+    if (item.workOrderId) {
+      onOpenWorkOrder(item.workOrderId);
+    }
+  }
+
+  return (
+    <div className="notification-bell" ref={rootRef}>
+      <button
+        type="button"
+        className="logout-btn notification-bell-btn"
+        aria-label={`اعلان‌ها${unread > 0 ? ` (${toFaDigits(unread)} خوانده‌نشده)` : ''}`}
+        onClick={() => {
+          setOpen((v) => !v);
+          if (!open) load();
+        }}
+      >
+        <Icon name="bell" />
+        {unread > 0 && (
+          <span className="notification-badge">{toFaDigits(unread)}</span>
+        )}
+      </button>
+      {open && (
+        <div className="notification-dropdown" role="menu">
+          <p className="notification-dropdown-title">اعلان‌ها</p>
+          {items.length === 0 ? (
+            <p className="empty-note">اعلانی ندارید.</p>
+          ) : (
+            <ul className="notification-list">
+              {items.map((item) => (
+                <li key={item.id}>
+                  <button
+                    type="button"
+                    className={`notification-item${item.read ? '' : ' unread'}`}
+                    onClick={() => void handleClick(item)}
+                  >
+                    <span className="notification-item-title">{item.title}</span>
+                    {item.message && (
+                      <span className="notification-item-message">
+                        {item.message}
+                      </span>
+                    )}
+                    <span className="notification-item-date">
+                      {showJalaliDateTime(item.createdAt)}
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

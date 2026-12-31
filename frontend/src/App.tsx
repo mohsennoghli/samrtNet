@@ -9,6 +9,7 @@ import WorkOrderDetailPage from './pages/WorkOrderDetailPage.tsx';
 import WorkOrderListPage from './pages/WorkOrderListPage.tsx';
 import MyWorkOrdersPage from './pages/MyWorkOrdersPage.tsx';
 import SyncStatusBar from './components/SyncStatusBar.tsx';
+import NotificationBell from './components/NotificationBell.tsx';
 import FailureCatalogPage from './pages/FailureCatalogPage.tsx';
 import LoginPage from './pages/LoginPage.tsx';
 import UsersPage from './pages/UsersPage.tsx';
@@ -233,6 +234,11 @@ export default function App() {
             <span className="logo-mark">◆</span> نگهدار سلامت
           </span>
           <div className="header-user">
+            <NotificationBell
+              onOpenWorkOrder={(id) =>
+                setRoute({ name: 'workorder', workOrderId: id })
+              }
+            />
             <span className="header-user-name">
               {user.fullName}
               {user.roleName ? ` — ${user.roleName}` : ''}
@@ -394,6 +400,7 @@ export default function App() {
           {route.name === 'workorder' && (
             <WorkOrderDetailPage
               workOrderId={route.workOrderId}
+              currentUser={user}
               onBack={() => setRoute({ name: 'workorders' })}
               onOpenEquipment={openEquipment}
             />

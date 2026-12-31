@@ -20,7 +20,8 @@ public class DashboardServiceImpl implements DashboardService {
     /** دستور کارهای باز: هنوز بسته نشده‌اند */
     private static final List<WorkOrderStatus> OPEN_STATUSES = List.of(
             WorkOrderStatus.NEW, WorkOrderStatus.ASSIGNED, WorkOrderStatus.IN_PROGRESS,
-            WorkOrderStatus.WAITING_PART, WorkOrderStatus.WAITING_DECISION);
+            WorkOrderStatus.WAITING_PART, WorkOrderStatus.WAITING_DECISION,
+            WorkOrderStatus.RETURNED);
 
     private final EquipmentRepository equipmentRepository;
     private final WorkOrderRepository workOrderRepository;

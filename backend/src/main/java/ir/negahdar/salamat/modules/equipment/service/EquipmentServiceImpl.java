@@ -16,11 +16,16 @@ import ir.negahdar.salamat.modules.equipment.repository.ManufacturerRepository;
 import ir.negahdar.salamat.modules.equipment.web.EquipmentDtos;
 import ir.negahdar.salamat.modules.identity.model.User;
 import ir.negahdar.salamat.modules.identity.service.UserService;
+import ir.negahdar.salamat.modules.unplanned.model.WorkOrderAcceptance;
+import ir.negahdar.salamat.modules.unplanned.repository.WorkOrderAcceptanceRepository;
 import ir.negahdar.salamat.modules.unplanned.service.WorkOrderService;
+import ir.negahdar.salamat.modules.unplanned.web.WorkOrderDtos;
 import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -37,6 +42,7 @@ public class EquipmentServiceImpl implements EquipmentService {
     private final EquipmentStatusHistoryRepository statusHistoryRepository;
     private final UserService userService;
     private final WorkOrderService workOrderService;
+    private final WorkOrderAcceptanceRepository acceptanceRepository;
 
     private final EntityManager entityManager;
 
@@ -47,6 +53,7 @@ public class EquipmentServiceImpl implements EquipmentService {
                             EquipmentStatusHistoryRepository statusHistoryRepository,
                             UserService userService,
                             WorkOrderService workOrderService,
+                            WorkOrderAcceptanceRepository acceptanceRepository,
                             EntityManager entityManager) {
         this.entityManager = entityManager;
         this.equipmentRepository = equipmentRepository;
@@ -56,6 +63,7 @@ public class EquipmentServiceImpl implements EquipmentService {
         this.statusHistoryRepository = statusHistoryRepository;
         this.userService = userService;
         this.workOrderService = workOrderService;
+        this.acceptanceRepository = acceptanceRepository;
     }
 
     /**
@@ -249,12 +257,7 @@ public class EquipmentServiceImpl implements EquipmentService {
                                 h.getChangedBy() == null ? null : h.getChangedBy().getId(),
                                 h.getChangedAt() == null ? null : h.getChangedAt().toString(), h.getNote()))
                         .toList(),
-                equipment.getWorkOrders().stream()
-                        .map(w -> new EquipmentDtos.WorkOrderSummaryDto(w.getId(), w.getWoNo(), w.getType().name(),
-                                w.getStatus().name(), w.getPriority().name(),
-                                w.getOpenedAt() == null ? null : w.getOpenedAt().toString(),
-                                w.getClosedAt() == null ? null : w.getClosedAt().toString()))
-                        .toList(),
+                workOrderSummaries(equipment),
                 equipment.getCalibrations().stream()
                         .map(c -> new EquipmentDtos.CalibrationSummaryDto(c.getId(),
                                 c.getPerformedAt() == null ? null : c.getPerformedAt().toString(),
@@ -265,6 +268,32 @@ public class EquipmentServiceImpl implements EquipmentService {
                                 p.getIntervalValue(), p.getNextDueDate(), p.getNextDueMeter(), p.isActive()))
                         .toList()
         );
+    }
+
+    /** دستور کارهای پرونده دستگاه همراه سابقه تأیید/رد تحویل هر کدام (گام ۶). */
+    private List<EquipmentDtos.WorkOrderSummaryDto> workOrderSummaries(Equipment equipment) {
+        List<Long> workOrderIds = equipment.getWorkOrders().stream()
+                .map(w -> w.getId()).toList();
+        Map<Long, List<WorkOrderAcceptance>> acceptancesByWorkOrder = workOrderIds.isEmpty()
+                ? Map.of()
+                : acceptanceRepository
+                        .findByWorkOrderIdInOrderByDecidedAtAscIdAsc(workOrderIds)
+                        .stream()
+                        .collect(Collectors.groupingBy(a -> a.getWorkOrder().getId()));
+        return equipment.getWorkOrders().stream()
+                .map(w -> new EquipmentDtos.WorkOrderSummaryDto(w.getId(), w.getWoNo(),
+                        w.getType().name(), w.getStatus().name(), w.getPriority().name(),
+                        w.getOpenedAt() == null ? null : w.getOpenedAt().toString(),
+                        w.getClosedAt() == null ? null : w.getClosedAt().toString(),
+                        w.getAssignedTo() == null ? null : w.getAssignedTo().getFullName(),
+                        acceptancesByWorkOrder.getOrDefault(w.getId(), List.of()).stream()
+                                .map(a -> new WorkOrderDtos.AcceptanceResponse(
+                                        a.getId(), a.getDecision().name(),
+                                        a.getDecidedBy().getId(), a.getDecidedBy().getFullName(),
+                                        a.getSignerName(), a.getReason(), a.getSignatureImage(),
+                                        a.getDecidedAt()))
+                                .toList()))
+                .toList();
     }
 
     @Override

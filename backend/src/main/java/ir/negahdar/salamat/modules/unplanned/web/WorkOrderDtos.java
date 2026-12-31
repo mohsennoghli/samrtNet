@@ -79,18 +79,42 @@ public final class WorkOrderDtos {
     public record SyncResponse(List<SyncResult> results) {
     }
 
+    /**
+     * تصمیم بخش درخواست‌کننده درباره تحویل کار انجام‌شده (گام ۶):
+     * decision یکی از APPROVED (تأیید تحویل و بستن) یا REJECTED (رد با
+     * دلیل و برگشت برای اصلاح) است. امضای دستی تصویر PNG روی canvas است
+     * (data URL)؛ در تأیید الزامی و در رد اختیاری است. دلیل در رد الزامی است.
+     */
+    public record AcceptanceRequest(
+            @NotBlank(message = "تصمیم تأیید یا رد تحویل الزامی است") String decision,
+            @NotBlank(message = "نام تأییدکننده الزامی است")
+            @Size(max = 200, message = "نام تأییدکننده بیش از حد بلند است") String signerName,
+            @Size(max = 2000, message = "دلیل یا توضیح بیش از حد بلند است") String reason,
+            String signatureImage
+    ) {
+    }
+
+    /** یک سطر سابقه تأیید/رد تحویل، همراه تصویر امضا و تاریخ تصمیم. */
+    public record AcceptanceResponse(
+            Long id, String decision,
+            Long decidedById, String decidedByName, String signerName,
+            String reason, String signatureImage, LocalDateTime decidedAt
+    ) {
+    }
+
     public record Response(
             Long id, String woNo,
             Long equipmentId, String equipmentName,
-            Long requestId,
+            Long requestId, Long requesterId, String requesterName,
             String type,
             Long assignedToId, String assignedToName,
-            Long supervisorId,
+            Long supervisorId, String supervisorName,
             Long failureModeId, Long failureCauseId,
             String priority, String status,
             BigDecimal downtimeHours, BigDecimal laborHours,
             LocalDateTime openedAt, LocalDateTime closedAt,
-            LocalDateTime completedAt, String delayReason, String completionNotes
+            LocalDateTime completedAt, String delayReason, String completionNotes,
+            List<AcceptanceResponse> acceptances
     ) {
     }
 }

@@ -71,4 +71,24 @@ public class WorkOrderController {
                                            @Valid @RequestBody WorkOrderDtos.Complete dto) {
         return workOrderService.complete(id, dto);
     }
+
+    /**
+     * تأیید یا رد تحویل کار انجام‌شده توسط بخش درخواست‌کننده (گام ۶) با
+     * امضای دستی: تأیید دستور کار را می‌بندد و رد با دلیل آن را برای
+     * اصلاح برمی‌گرداند. تکنسین کار خودش را تأیید نمی‌کند مگر مدیر سیستم.
+     */
+    @PostMapping("/{id}/acceptance")
+    public WorkOrderDtos.Response decideAcceptance(
+            @AuthenticationPrincipal AppUserDetails principal,
+            @PathVariable Long id,
+            @Valid @RequestBody WorkOrderDtos.AcceptanceRequest body) {
+        boolean isAdmin = principal.getAuthorities().stream().anyMatch(a ->
+                SecurityAuthorities.ADMIN.equals(a.getAuthority()));
+        boolean canAccept = principal.getAuthorities().stream().anyMatch(a ->
+                "work_order:accept".equals(a.getAuthority()));
+        boolean canManage = principal.getAuthorities().stream().anyMatch(a ->
+                "work_order:manage".equals(a.getAuthority()));
+        return workOrderService.decideAcceptance(
+                id, principal.getUserId(), isAdmin, canAccept, canManage, body);
+    }
 }

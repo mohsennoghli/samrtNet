@@ -23,7 +23,8 @@ public class PmPlanServiceImpl implements PmPlanService {
     /** دستور کارهای باز: هنوز بسته نشده‌اند */
     private static final List<WorkOrderStatus> OPEN_STATUSES = List.of(
             WorkOrderStatus.NEW, WorkOrderStatus.ASSIGNED, WorkOrderStatus.IN_PROGRESS,
-            WorkOrderStatus.WAITING_PART, WorkOrderStatus.WAITING_DECISION);
+            WorkOrderStatus.WAITING_PART, WorkOrderStatus.WAITING_DECISION,
+            WorkOrderStatus.RETURNED);
 
     private final PmPlanRepository pmPlanRepository;
     private final WorkOrderRepository workOrderRepository;
