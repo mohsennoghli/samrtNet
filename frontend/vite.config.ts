@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
@@ -5,6 +6,10 @@ import react from '@vitejs/plugin-react';
 // در حالت داکر، nginx همین کار را می‌کند (نگاه کنید به nginx.conf).
 export default defineConfig({
   plugins: [react()],
+  resolve: {
+    // alias مسیر: @/ یعنی src/ (هم‌خوان با paths در tsconfig.json)
+    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+  },
   server: {
     port: 5173,
     proxy: {

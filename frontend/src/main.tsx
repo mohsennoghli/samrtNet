@@ -1,7 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import './index.css';
-import App from './App.tsx';
+import '@/shared/styles/index.css';
+import App from '@/app/App.tsx';
 
 // PWA سبک (گام ۵): پوسته برنامه کش می‌شود تا آفلاین هم باز شود.
 // فقط در بیلد نهایی؛ در توسعه (npm run dev) سرویس‌ورکر ثبت نمی‌شود.

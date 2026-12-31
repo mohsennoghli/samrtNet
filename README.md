@@ -234,18 +234,27 @@ negahdar-salamat-skeleton/
     ├── vite.config.ts
     ├── tsconfig.json
     ├── index.html
-    └── src/
-        ├── main.tsx
-        ├── App.tsx         # مسیریابی ساده بدون کتابخانه
-        ├── index.css       # پالت ایرانی-مدرن، راست‌به‌چپ
-        ├── api.ts          # لایه ارتباط با API
-        ├── types.ts        # تایپ‌های مطابق قرارداد API
-        ├── components/
-        │   └── EquipmentCard.tsx
-        └── pages/
-            ├── HomePage.tsx            # جست‌وجوی اول
-            ├── EquipmentListPage.tsx   # فهرست تجهیزات + فیلتر وضعیت
-            └── EquipmentDetailPage.tsx # پرونده کامل تجهیز
+    └── src/                # معماری ماژول‌محور (feature-based)؛ importها با alias ‏@/‎
+        ├── main.tsx        # نقطه ورود + ثبت سرویس‌ورکر PWA
+        ├── app/
+        │   └── App.tsx     # پوسته و مسیریابی ساده بدون کتابخانه
+        ├── features/       # هر ماژول فرایندی: pages/ + components/ + api.ts + types.ts + labels.ts
+        │   ├── equipment/      # تجهیزات، پرونده دستگاه، اسکن QR
+        │   ├── work-orders/    # دستور کار، درخواست تعمیر، کاتالوگ خرابی
+        │   ├── pm/             # نت برنامه‌ای: سرویس دوره‌ای و چک‌لیست PM
+        │   ├── inventory/      # انبار قطعات
+        │   ├── reports/        # گزارش اعتباربخشی و داشبورد مدیر
+        │   ├── assistant/      # دستیار چتی و فرمان صوتی (hooks/)
+        │   ├── admin/          # کاربران، یادآوری سررسید، آماده‌سازی پایلوت
+        │   ├── auth/ · home/ · support/
+        │   └── risk/ · recall/ · contracts/ · loaner/ · missing/
+        │       same-model/ · lifecycle/ · prediction/
+        └── shared/         # مشترک بین ماژول‌ها
+            ├── api/        # client.ts (توکن، خطا، دانلود) + پیوست و اعلان
+            ├── components/ # Modal، ComboBox، آیکن‌ها، نمودار و…
+            ├── lib/        # قالب‌بندی شمسی/فارسی، QR، صف آفلاین، خطا
+            ├── types/      # تایپ‌های مشترک (اعلان‌ها)
+            └── styles/     # index.css — پالت ایرانی-مدرن، راست‌به‌چپ
 ```
 
 ## مایلستون بعدی
