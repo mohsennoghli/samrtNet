@@ -24,6 +24,8 @@ import type {
   ReminderRunResult,
   ReminderSettings,
   ReminderSettingsUpdate,
+  EmailSettings,
+  EmailSettingsUpdate,
   RepairRequestCreateData,
   RoleItem,
   TranscribeResponse,
@@ -511,5 +513,18 @@ export function sendReminderTest(): Promise<{ logs: NotificationLogItem[] }> {
 export function runRemindersNow(): Promise<ReminderRunResult> {
   return request<ReminderRunResult>('/api/notifications/run-now', {
     method: 'POST',
+  });
+}
+
+export function getEmailSettings(): Promise<EmailSettings> {
+  return request<EmailSettings>('/api/notifications/email-settings');
+}
+
+export function updateEmailSettings(
+  data: EmailSettingsUpdate,
+): Promise<EmailSettings> {
+  return request<EmailSettings>('/api/notifications/email-settings', {
+    method: 'PUT',
+    body: JSON.stringify(data),
   });
 }

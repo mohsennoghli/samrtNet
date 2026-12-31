@@ -81,4 +81,32 @@ public final class ReminderDtos {
 
     public record TestResult(List<LogResponse> logs) {
     }
+
+    /**
+     * تنظیم سرور ایمیل از داخل برنامه؛ رمز خالی یعنی رمز قبلی بماند.
+     * هاست خالی یعنی تنظیم دیتابیس پاک شود و env پیش‌فرض برگردد.
+     */
+    public record EmailSettingsUpdate(
+            @Size(max = 200, message = "هاست سرور ایمیل حداکثر ۲۰۰ کاراکتر باشد") String host,
+            @Min(value = 1, message = "پورت سرور ایمیل نامعتبر است")
+            @Max(value = 65535, message = "پورت سرور ایمیل نامعتبر است") int port,
+            @Size(max = 200, message = "نام کاربری ایمیل حداکثر ۲۰۰ کاراکتر باشد") String username,
+            @Size(max = 500, message = "رمز ایمیل حداکثر ۵۰۰ کاراکتر باشد") String password,
+            @Size(max = 200, message = "ایمیل فرستنده حداکثر ۲۰۰ کاراکتر باشد") String mailFrom,
+            String securityMode
+    ) {
+    }
+
+    /** پاسخ تنظیم سرور ایمیل؛ خود رمز هرگز برنمی‌گردد، فقط ثبت بودنش. */
+    public record EmailSettingsResponse(
+            String host,
+            int port,
+            String username,
+            boolean passwordSet,
+            String mailFrom,
+            String securityMode,
+            boolean configured,
+            boolean fromDatabase
+    ) {
+    }
 }

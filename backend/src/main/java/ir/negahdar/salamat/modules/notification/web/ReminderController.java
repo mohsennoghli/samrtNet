@@ -1,6 +1,7 @@
 package ir.negahdar.salamat.modules.notification.web;
 
 import ir.negahdar.salamat.modules.identity.service.AppUserDetails;
+import ir.negahdar.salamat.modules.notification.service.EmailSettingsService;
 import ir.negahdar.salamat.modules.notification.service.ReminderService;
 import jakarta.validation.Valid;
 import java.util.List;
@@ -22,9 +23,24 @@ import org.springframework.web.bind.annotation.RestController;
 public class ReminderController {
 
     private final ReminderService reminderService;
+    private final EmailSettingsService emailSettingsService;
 
-    public ReminderController(ReminderService reminderService) {
+    public ReminderController(ReminderService reminderService,
+                              EmailSettingsService emailSettingsService) {
         this.reminderService = reminderService;
+        this.emailSettingsService = emailSettingsService;
+    }
+
+    /** تنظیم سرور ایمیل (SMTP) داخل برنامه؛ پاسخ رمز را برنمی‌گرداند. */
+    @GetMapping("/email-settings")
+    public ReminderDtos.EmailSettingsResponse getEmailSettings() {
+        return emailSettingsService.getSettings();
+    }
+
+    @PutMapping("/email-settings")
+    public ReminderDtos.EmailSettingsResponse updateEmailSettings(
+            @Valid @RequestBody ReminderDtos.EmailSettingsUpdate dto) {
+        return emailSettingsService.updateSettings(dto);
     }
 
     @GetMapping("/settings")

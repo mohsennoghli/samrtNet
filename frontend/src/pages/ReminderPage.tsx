@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
+  getEmailSettings,
   getReminderSettings,
   listNotificationLogs,
   runRemindersNow,
   sendReminderTest,
+  updateEmailSettings,
   updateReminderSettings,
 } from '../api.ts';
 import type {
+  EmailSecurityMode,
+  EmailSettings,
   NotificationLogItem,
   NotificationStatus,
   RecipientMode,
@@ -54,16 +58,22 @@ export default function ReminderPage() {
   const [busyAction, setBusyAction] = useState<string | null>(null);
   const [note, setNote] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
+  const [emailSettings, setEmailSettings] = useState<EmailSettings | null>(null);
+  const [emailPassword, setEmailPassword] = useState('');
+  const [savingEmail, setSavingEmail] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [loadedSettings, loadedLogs] = await Promise.all([
+      const [loadedSettings, loadedLogs, loadedEmail] = await Promise.all([
         getReminderSettings(),
         listNotificationLogs(50),
+        getEmailSettings(),
       ]);
       setSettings(loadedSettings);
+      setEmailSettings(loadedEmail);
+      setEmailPassword('');
       setLogs(loadedLogs);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'دریافت تنظیمات یادآوری ناموفق بود');
@@ -156,6 +166,42 @@ export default function ReminderPage() {
       setFormError(err instanceof Error ? err.message : 'بررسی یادآوری‌ها ناموفق بود');
     } finally {
       setBusyAction(null);
+    }
+  }
+
+  function patchEmail(partial: Partial<EmailSettings>) {
+    setEmailSettings((prev) => (prev ? { ...prev, ...partial } : prev));
+  }
+
+  async function handleSaveEmail(event: FormEvent) {
+    event.preventDefault();
+    if (!emailSettings) return;
+    setSavingEmail(true);
+    setFormError(null);
+    setNote(null);
+    try {
+      const saved = await updateEmailSettings({
+        host: emailSettings.host.trim(),
+        port: emailSettings.port,
+        username: emailSettings.username.trim(),
+        password: emailPassword,
+        mailFrom: emailSettings.mailFrom.trim(),
+        securityMode: emailSettings.securityMode,
+      });
+      setEmailSettings(saved);
+      setEmailPassword('');
+      setSettings((prev) =>
+        prev ? { ...prev, emailConfigured: saved.configured } : prev,
+      );
+      setNote(
+        saved.configured
+          ? 'تنظیم سرور ایمیل ذخیره شد. حالا حالت تست را خاموش و «ارسال آزمایشی به من» را بزنید.'
+          : 'تنظیم سرور ایمیل پاک شد و سرور ایمیل پیکربندی نشده است.',
+      );
+    } catch (err) {
+      setFormError(err instanceof Error ? err.message : 'ذخیره تنظیم سرور ایمیل ناموفق بود');
+    } finally {
+      setSavingEmail(false);
     }
   }
 
@@ -325,6 +371,109 @@ export default function ReminderPage() {
               </button>
             </div>
           </form>
+
+
+          {emailSettings && (
+            <form className="form" onSubmit={handleSaveEmail}>
+              <h2 className="page-title" style={{ marginTop: '2rem' }}>
+                تنظیم سرور ایمیل
+              </h2>
+              <p className="form-note">
+                مشخصات سرور ایمیل (SMTP) همین‌جا داخل برنامه ذخیره می‌شود و نیازی
+                به فایل .env یا متغیر محیطی نیست. برای جیمیل: هاست{' '}
+                <span dir="ltr">smtp.gmail.com</span>، پورت 587، حالت امنیتی
+                STARTTLS و به‌جای رمز اصلی، «رمز برنامه» جیمیل را وارد کنید.
+                رمز ذخیره‌شده دوباره نشان داده نمی‌شود؛ خالی گذاشتنش یعنی همان
+                رمز قبلی بماند.
+              </p>
+              <div className="form-grid">
+                <label className="field">
+                  <span>هاست سرور ایمیل</span>
+                  <input
+                    dir="ltr"
+                    value={emailSettings.host}
+                    onChange={(e) => patchEmail({ host: e.target.value })}
+                    placeholder="smtp.gmail.com"
+                  />
+                </label>
+                <label className="field">
+                  <span>پورت</span>
+                  <input
+                    dir="ltr"
+                    type="number"
+                    min={1}
+                    max={65535}
+                    value={emailSettings.port}
+                    onChange={(e) =>
+                      patchEmail({ port: Number(e.target.value) || 587 })
+                    }
+                    required
+                  />
+                </label>
+                <label className="field">
+                  <span>نام کاربری (ایمیل)</span>
+                  <input
+                    dir="ltr"
+                    type="email"
+                    value={emailSettings.username}
+                    onChange={(e) => patchEmail({ username: e.target.value })}
+                    placeholder="you@gmail.com"
+                  />
+                </label>
+                <label className="field">
+                  <span>
+                    رمز{emailSettings.passwordSet ? ' (ثبت شده است؛ خالی یعنی همان بماند)' : ''}
+                  </span>
+                  <input
+                    dir="ltr"
+                    type="password"
+                    autoComplete="new-password"
+                    value={emailPassword}
+                    onChange={(e) => setEmailPassword(e.target.value)}
+                    placeholder={emailSettings.passwordSet ? '••••••••' : 'رمز برنامه جیمیل'}
+                  />
+                </label>
+                <label className="field">
+                  <span>ایمیل فرستنده</span>
+                  <input
+                    dir="ltr"
+                    type="email"
+                    value={emailSettings.mailFrom}
+                    onChange={(e) => patchEmail({ mailFrom: e.target.value })}
+                    placeholder="you@gmail.com"
+                  />
+                </label>
+                <label className="field">
+                  <span>حالت امنیتی</span>
+                  <select
+                    value={emailSettings.securityMode}
+                    onChange={(e) =>
+                      patchEmail({
+                        securityMode: e.target.value as EmailSecurityMode,
+                      })
+                    }
+                  >
+                    <option value="STARTTLS">STARTTLS (پورت 587)</option>
+                    <option value="SSL">SSL (پورت 465)</option>
+                    <option value="NONE">بدون رمزنگاری</option>
+                  </select>
+                </label>
+              </div>
+              <div className="chip-row">
+                <button type="submit" className="btn btn-gold" disabled={savingEmail}>
+                  {savingEmail ? 'در حال ذخیره…' : 'ذخیره سرور ایمیل'}
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-outline"
+                  onClick={handleTest}
+                  disabled={busyAction !== null}
+                >
+                  {busyAction === 'test' ? 'در حال ارسال…' : 'ارسال آزمایشی به من'}
+                </button>
+              </div>
+            </form>
+          )}
 
           <h2 className="page-title" style={{ marginTop: '2rem' }}>
             آخرین ارسال‌ها

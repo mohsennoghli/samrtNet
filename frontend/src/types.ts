@@ -358,6 +358,30 @@ export type ReminderSettingsUpdate = Omit<
   'emailConfigured' | 'smsConfigured'
 >;
 
+export type EmailSecurityMode = 'STARTTLS' | 'SSL' | 'NONE';
+
+// تنظیم سرور ایمیل داخل برنامه؛ رمز در پاسخ برنمی‌گردد، فقط ثبت بودنش.
+export interface EmailSettings {
+  host: string;
+  port: number;
+  username: string;
+  passwordSet: boolean;
+  mailFrom: string;
+  securityMode: EmailSecurityMode;
+  configured: boolean;
+  fromDatabase: boolean;
+}
+
+export interface EmailSettingsUpdate {
+  host: string;
+  port: number;
+  username: string;
+  // رمز خالی یعنی رمز قبلی بماند.
+  password: string;
+  mailFrom: string;
+  securityMode: EmailSecurityMode;
+}
+
 export interface NotificationLogItem {
   id: number;
   pmPlanId: number | null;

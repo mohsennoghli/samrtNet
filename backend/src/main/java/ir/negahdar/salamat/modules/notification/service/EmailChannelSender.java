@@ -1,22 +1,20 @@
 package ir.negahdar.salamat.modules.notification.service;
 
 import ir.negahdar.salamat.modules.notification.model.NotificationChannel;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.mail.SimpleMailMessage;
-import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
 
-/** ارسال ایمیل با Spring Mail؛ مشخصات SMTP از متغیر محیطی می‌آید. */
+/**
+ * ارسال ایمیل با تنظیم سرور ایمیلی که مدیر در صفحه «یادآوری سررسید»
+ * ذخیره کرده است (وگرنه متغیرهای محیطی نصب داکری).
+ */
 @Component
 public class EmailChannelSender implements ChannelSender {
 
-    private final ObjectProvider<JavaMailSender> mailSenderProvider;
-    private final NotificationProperties properties;
+    private final EmailSettingsService emailSettings;
 
-    public EmailChannelSender(ObjectProvider<JavaMailSender> mailSenderProvider,
-                              NotificationProperties properties) {
-        this.mailSenderProvider = mailSenderProvider;
-        this.properties = properties;
+    public EmailChannelSender(EmailSettingsService emailSettings) {
+        this.emailSettings = emailSettings;
     }
 
     @Override
@@ -26,22 +24,20 @@ public class EmailChannelSender implements ChannelSender {
 
     @Override
     public boolean isConfigured() {
-        return properties.isEmailConfigured() && mailSenderProvider.getIfAvailable() != null;
+        return emailSettings.isConfigured();
     }
 
     @Override
     public void send(String destination, String subject, String message) {
-        JavaMailSender mailSender = mailSenderProvider.getIfAvailable();
-        if (mailSender == null) {
-            throw new IllegalStateException("سرور ایمیل (SMTP) پیکربندی نشده است");
-        }
+        EmailSettingsService.Effective effective = emailSettings.effective();
         SimpleMailMessage mail = new SimpleMailMessage();
-        if (properties.getMailFrom() != null && !properties.getMailFrom().isBlank()) {
-            mail.setFrom(properties.getMailFrom());
+        String from = effective.mailFrom() != null ? effective.mailFrom() : effective.username();
+        if (from != null && !from.isBlank()) {
+            mail.setFrom(from);
         }
         mail.setTo(destination);
         mail.setSubject(subject);
         mail.setText(message);
-        mailSender.send(mail);
+        emailSettings.buildMailSender().send(mail);
     }
 }

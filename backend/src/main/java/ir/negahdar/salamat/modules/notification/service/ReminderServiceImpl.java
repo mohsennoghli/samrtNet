@@ -51,6 +51,7 @@ public class ReminderServiceImpl implements ReminderService {
     private final PmPlanRepository pmPlanRepository;
     private final UserRepository userRepository;
     private final NotificationProperties properties;
+    private final EmailSettingsService emailSettings;
     private final Map<NotificationChannel, ChannelSender> senders;
 
     public ReminderServiceImpl(ReminderSettingsRepository settingsRepository,
@@ -58,12 +59,14 @@ public class ReminderServiceImpl implements ReminderService {
                                PmPlanRepository pmPlanRepository,
                                UserRepository userRepository,
                                NotificationProperties properties,
+                               EmailSettingsService emailSettings,
                                List<ChannelSender> channelSenders) {
         this.settingsRepository = settingsRepository;
         this.logRepository = logRepository;
         this.pmPlanRepository = pmPlanRepository;
         this.userRepository = userRepository;
         this.properties = properties;
+        this.emailSettings = emailSettings;
         this.senders = new EnumMap<>(NotificationChannel.class);
         for (ChannelSender sender : channelSenders) {
             this.senders.put(sender.channel(), sender);
@@ -247,7 +250,7 @@ public class ReminderServiceImpl implements ReminderService {
                 entry.setStatus(NotificationStatus.NOT_CONFIGURED);
                 entry.setErrorMessage(channel == NotificationChannel.SMS
                         ? "پنل پیامک پیکربندی نشده است (KAVENEGAR_API_KEY)"
-                        : "سرور ایمیل پیکربندی نشده است (SMTP_HOST)");
+                        : "سرور ایمیل پیکربندی نشده است؛ در همین صفحه تنظیمش کنید");
             } else {
                 try {
                     sender.send(destination, EMAIL_SUBJECT, message);
@@ -317,7 +320,7 @@ public class ReminderServiceImpl implements ReminderService {
                 settings.getOverdueRepeatDays(),
                 settings.getMessageTemplate(),
                 settings.isDryRun(),
-                properties.isEmailConfigured(),
+                emailSettings.isConfigured(),
                 properties.isSmsConfigured());
     }
 
