@@ -7,6 +7,7 @@ import {
   listRepairRequests,
 } from '../api.ts';
 import type { RepairRequest, WorkOrder } from '../types.ts';
+import AttachmentPanel from '../components/AttachmentPanel.tsx';
 import {
   WORK_ORDER_PRIORITY_LABELS,
   WORK_ORDER_STATUS_LABELS,
@@ -187,6 +188,12 @@ export default function WorkOrderDetailPage({
         {request && (
           <p className="modal-note">درخواست مرتبط ({request.requestNo}): {request.description}</p>
         )}
+      </section>
+
+      {/* عکس و سند دستور کار: عکس قبل/بعد تعمیر، گزارش سرویس و صورت‌جلسه */}
+      <section className="detail-section">
+        <h2>عکس و سند دستور کار</h2>
+        <AttachmentPanel ownerType="WORK_ORDER" ownerId={order.id} />
       </section>
 
       {(order.status === 'DONE' || order.status === 'CLOSED') && (

@@ -3359,3 +3359,135 @@ textarea {
     margin: 10mm;
   }
 }
+
+/* ---- عکس و سند دستگاه و دستور کار (گام ۴) ---- */
+.attachment-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.attachment-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.attachment-thumb {
+  border: none;
+  padding: 0;
+  background: #eef3f8;
+  cursor: zoom-in;
+  height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.attachment-thumb img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.attachment-thumb-loading {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+
+.attachment-file-icon {
+  height: 160px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #eef3f8;
+  color: var(--primary-dark);
+  font-weight: 800;
+  font-size: 1.6rem;
+  letter-spacing: 0.05em;
+}
+
+.attachment-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  padding: 0.75rem 0.9rem 0.25rem;
+}
+
+.attachment-doc-type {
+  align-self: flex-start;
+  background: #e8f0fa;
+  color: var(--primary-dark);
+  border-radius: 999px;
+  padding: 0.1rem 0.65rem;
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+.attachment-name {
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.attachment-description {
+  color: var(--text);
+  font-size: 0.92rem;
+  line-height: 1.7;
+}
+
+.attachment-sub {
+  color: var(--muted);
+  font-size: 0.85rem;
+}
+
+.attachment-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  padding: 0.65rem 0.9rem 0.9rem;
+  margin-top: auto;
+}
+
+.attachment-form {
+  border-top: 1px dashed var(--border);
+  padding-top: 1.1rem;
+}
+
+.attachment-form-error {
+  margin-bottom: 1rem;
+}
+
+.attachment-count {
+  margin-inline-start: 0.9rem;
+}
+
+.attachment-lightbox-img {
+  max-width: 100%;
+  max-height: 70vh;
+  display: block;
+  margin: 0 auto 1rem;
+  border-radius: var(--radius);
+}
+
+.attachment-confirm-actions {
+  display: flex;
+  gap: 0.75rem;
+  margin-top: 1rem;
+}
+
+.btn-danger {
+  background: var(--danger);
+  border: 2px solid var(--danger);
+  color: #fff;
+}
+
+.btn-danger:hover {
+  background: #b92c2c;
+}

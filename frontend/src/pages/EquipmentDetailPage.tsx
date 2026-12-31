@@ -6,6 +6,7 @@ import EquipmentForm from '../components/EquipmentForm.tsx';
 import LabelPrintModal from '../components/LabelPrintModal.tsx';
 import { EquipmentBarcode, EquipmentQr } from '../components/EquipmentQr.tsx';
 import { equipmentQrPayload } from '../qr.ts';
+import AttachmentPanel from '../components/AttachmentPanel.tsx';
 
 interface EquipmentDetailPageProps {
   equipmentId: number;
@@ -86,7 +87,6 @@ export default function EquipmentDetailPage({ equipmentId, onBack }: EquipmentDe
 
   if (!equipment) return <p className="empty-state">تجهیز پیدا نشد.</p>;
 
-  const documents = equipment.documents ?? [];
   const statusHistory = equipment.statusHistory ?? [];
   const workOrders = equipment.workOrders ?? [];
   const calibrations = equipment.calibrations ?? [];
@@ -196,33 +196,10 @@ export default function EquipmentDetailPage({ equipmentId, onBack }: EquipmentDe
           </div>
         </section>
 
-        {/* اسناد */}
+        {/* عکس و سند دستگاه: آپلود، پیش‌نمایش، دانلود و حذف */}
         <section className="detail-section">
-          <h2>اسناد</h2>
-          {documents.length === 0 ? (
-            <p className="empty-note">سندی ثبت نشده است.</p>
-          ) : (
-            <div className="table-wrap">
-              <table>
-                <thead>
-                  <tr>
-                    <th>نوع سند</th>
-                    <th>مسیر فایل</th>
-                    <th>تاریخ انقضا</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {documents.map((doc) => (
-                    <tr key={doc.id}>
-                      <td>{doc.docType}</td>
-                      <td>{doc.filePath}</td>
-                      <td>{showDate(doc.expiryDate)}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
+          <h2>عکس و سند دستگاه</h2>
+          <AttachmentPanel ownerType="EQUIPMENT" ownerId={equipment.id} />
         </section>
 
         {/* تاریخچه وضعیت */}

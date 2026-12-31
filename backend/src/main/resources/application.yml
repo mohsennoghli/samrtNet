@@ -22,9 +22,10 @@ spring:
     default: h2
   servlet:
     multipart:
-      # سقف آپلود فایل ایمپورت اکسل دستگاه‌ها
-      max-file-size: 10MB
-      max-request-size: 12MB
+      # سقف کلی آپلود (ایمپورت اکسل و عکس/سند)؛ سقف هر پیوست جداگانه در
+      # app.attachments.max-size-bytes است و خطای فارسی خودش را می‌دهد.
+      max-file-size: 25MB
+      max-request-size: 26MB
   jpa:
     hibernate:
       ddl-auto: validate
@@ -57,6 +58,15 @@ app:
     # DEV ONLY — مقدار پیش‌فرض توسعه است؛ در تولید حتماً با متغیر محیطی JWT_SECRET
     # یک راز تصادفی حداقل ۳۲ کاراکتری جایگزین شود.
     secret: ${JWT_SECRET:dev-only-change-me-in-production-0123456789abcdef}
+
+  attachments:
+    # عکس و سند دستگاه و دستور کار روی دیسک سرور ذخیره می‌شود؛ مسیر با
+    # متغیر محیطی ATTACHMENT_STORAGE_DIR قابل تنظیم است (در Docker روی volume).
+    storage-dir: ${ATTACHMENT_STORAGE_DIR:./data/attachments}
+    # سقف حجم هر فایل پیوست (پیش‌فرض ۱۰ مگابایت)
+    max-size-bytes: ${ATTACHMENT_MAX_SIZE_BYTES:10485760}
+    # نمونه نمایشی عکس/سند فقط در اجرای محلی (پروفایل h2) ساخته می‌شود.
+    demo-seed: false
 
   notification:
     # یادآوری سررسید برنامه‌های نت با پیامک/ایمیل (صفحه «یادآوری سررسید»).

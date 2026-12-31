@@ -81,6 +81,28 @@ public class GlobalExceptionHandler {
                 HttpStatus.CONFLICT);
     }
 
+    /** فایل بزرگ‌تر از سقف کلی آپلود سرور → 413 فارسی */
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<Map<String, Object>> handleMaxUpload(
+            org.springframework.web.multipart.MaxUploadSizeExceededException ex) {
+        return error("حجم فایل بیشتر از سقف مجاز آپلود است؛ فایل کوچک‌تری انتخاب کنید",
+                HttpStatus.PAYLOAD_TOO_LARGE);
+    }
+
+    /** بخش اجباری فرم آپلود (فایل/نوع سند) فرستاده نشده است → 400 فارسی */
+    @ExceptionHandler({org.springframework.web.multipart.support.MissingServletRequestPartException.class,
+            org.springframework.web.bind.MissingServletRequestParameterException.class})
+    public ResponseEntity<Map<String, Object>> handleMissingPart(Exception ex) {
+        return error("فایل و نوع سند را انتخاب کنید و دوباره تلاش کنید", HttpStatus.BAD_REQUEST);
+    }
+
+    /** مقدار انتخابی نامعتبر (مثلاً نوع سند ناشناخته) → 400 فارسی */
+    @ExceptionHandler(org.springframework.web.method.annotation.MethodArgumentTypeMismatchException.class)
+    public ResponseEntity<Map<String, Object>> handleTypeMismatch(
+            org.springframework.web.method.annotation.MethodArgumentTypeMismatchException ex) {
+        return error("مقدار انتخابی معتبر نیست؛ نوع سند را از فهرست انتخاب کنید", HttpStatus.BAD_REQUEST);
+    }
+
     private ResponseEntity<Map<String, Object>> error(String message, HttpStatus status) {
         return ResponseEntity.status(status).body(Map.of(
                 "message", message,

@@ -1,7 +1,31 @@
 // برچسب‌های فارسی برای کدهای انگلیسی بک‌اند؛ همه رشته‌های نمایشی فارسی می‌مانند.
 
 import { toJalaali } from 'jalaali-js';
-import type { EquipmentStatus } from './types.ts';
+import type { AttachmentDocType, EquipmentStatus } from './types.ts';
+
+export const ATTACHMENT_DOC_TYPE_LABELS: Record<AttachmentDocType, string> = {
+  EQUIPMENT_PHOTO: 'عکس دستگاه',
+  WORK_PHOTO: 'عکس کار',
+  BEFORE_PHOTO: 'عکس قبل از تعمیر',
+  AFTER_PHOTO: 'عکس بعد از تعمیر',
+  MANUAL: 'دفترچه راهنما',
+  WARRANTY: 'گارانتی',
+  INVOICE: 'فاکتور',
+  MINUTES: 'صورت‌جلسه',
+  CERTIFICATE: 'گواهی / مجوز',
+  SERVICE_REPORT: 'گزارش سرویس / تعمیر',
+  CONTRACT: 'قرارداد',
+  OTHER: 'سایر',
+};
+
+// حجم فایل به فارسی: «۲٫۴ مگابایت»
+export function showFileSize(bytes: number): string {
+  if (bytes >= 1024 * 1024) {
+    return `${toFaDigits((bytes / (1024 * 1024)).toFixed(1).replace('.', '٫'))} مگابایت`;
+  }
+  if (bytes >= 1024) return `${toFaDigits(Math.round(bytes / 1024))} کیلوبایت`;
+  return `${toFaDigits(bytes)} بایت`;
+}
 
 export const EQUIPMENT_STATUS_LABELS: Record<EquipmentStatus, string> = {
   ACTIVE: 'فعال',

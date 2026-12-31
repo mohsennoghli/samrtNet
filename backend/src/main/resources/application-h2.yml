@@ -14,3 +14,9 @@ spring:
       # (JDBC URL همان مقدار بالا، کاربر sa، بدون رمز)
       enabled: true
       path: /h2-console
+
+app:
+  attachments:
+    # در اجرای محلی نمونه نمایشی عکس و سند ساخته می‌شود تا پیش‌نمایش و
+    # دانلود از همان اول دیده شود؛ در PostgreSQL/تولید ساخته نمی‌شود.
+    demo-seed: true

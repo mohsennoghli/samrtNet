@@ -19,6 +19,47 @@ export interface EquipmentDocument {
   expiryDate?: string;
 }
 
+// عکس و سند پیوست دستگاه یا دستور کار (گام ۴)
+export type AttachmentOwnerType = 'EQUIPMENT' | 'WORK_ORDER';
+
+export type AttachmentDocType =
+  | 'EQUIPMENT_PHOTO'
+  | 'WORK_PHOTO'
+  | 'BEFORE_PHOTO'
+  | 'AFTER_PHOTO'
+  | 'MANUAL'
+  | 'WARRANTY'
+  | 'INVOICE'
+  | 'MINUTES'
+  | 'CERTIFICATE'
+  | 'SERVICE_REPORT'
+  | 'CONTRACT'
+  | 'OTHER';
+
+export interface AttachmentItem {
+  id: number;
+  ownerType: AttachmentOwnerType;
+  ownerId: number;
+  docType: AttachmentDocType;
+  description?: string | null;
+  originalName: string;
+  contentType: string;
+  sizeBytes: number;
+  image: boolean;
+  expiryDate?: string | null;
+  uploadedByName?: string | null;
+  uploadedAt: string;
+  canDelete: boolean;
+}
+
+export interface AttachmentListing {
+  items: AttachmentItem[];
+  canUpload: boolean;
+  canDelete: boolean;
+  maxSizeBytes: number;
+  allowedExtensions: string[];
+}
+
 export interface StatusHistory {
   id: number;
   status: EquipmentStatus;

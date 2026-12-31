@@ -42,6 +42,11 @@ services:
       MAIL_FROM: ${MAIL_FROM:-}
       KAVENEGAR_API_KEY: ${KAVENEGAR_API_KEY:-}
       KAVENEGAR_SENDER: ${KAVENEGAR_SENDER:-}
+      # عکس و سند دستگاه و دستور کار روی volume زیر می‌ماند تا با بازسازی
+      # کانتینر پاک نشود.
+      ATTACHMENT_STORAGE_DIR: /app/data/attachments
+    volumes:
+      - attachments:/app/data/attachments
 
   frontend:
     build: ./frontend
@@ -73,3 +78,4 @@ services:
 volumes:
   pgdata:
   whisper-models:
+  attachments:

@@ -11,3 +11,9 @@ assistant:
   python:
     # در تست‌ها پایتون صدا زده نمی‌شود تا مفسر fallback جاوا سنجیده شود.
     base-url: ""
+
+app:
+  attachments:
+    # فایل‌های تست در پوشه موقت سیستم ذخیره می‌شوند، نه داده محلی کاربر.
+    storage-dir: ${java.io.tmpdir}/negahdar-attachments-test
+    demo-seed: false
