@@ -10,6 +10,8 @@ import RecallPage from './pages/RecallPage.tsx';
 import ContractPage from './pages/ContractPage.tsx';
 import LoanerPage from './pages/LoanerPage.tsx';
 import MissingPage from './pages/MissingPage.tsx';
+import SameModelPage from './pages/SameModelPage.tsx';
+import type { SameModelGroupKey } from './types.ts';
 import RepairRequestPage from './pages/RepairRequestPage.tsx';
 import WorkOrderDetailPage from './pages/WorkOrderDetailPage.tsx';
 import WorkOrderListPage from './pages/WorkOrderListPage.tsx';
@@ -48,6 +50,7 @@ type Route =
   | { name: 'contracts'; contractId?: number }
   | { name: 'loaners'; assignmentId?: number }
   | { name: 'missing'; caseId?: number }
+  | { name: 'samemodel'; group?: SameModelGroupKey }
   | { name: 'repair' }
   | { name: 'workorders' }
   | { name: 'myworkorders' }
@@ -93,6 +96,7 @@ const MENU: MenuEntry[] = [
       { route: 'contracts', label: 'قرارداد سرویس و گارانتی', icon: 'shield' },
       { route: 'loaners', label: 'دستگاه جایگزین و جابه‌جایی', icon: 'swap' },
       { route: 'missing', label: 'دستگاه پیدا نشد و UTL', icon: 'alert' },
+      { route: 'samemodel', label: 'اقدام گروهی هم‌مدل‌ها', icon: 'layers' },
       { route: 'calendar', label: 'تقویم نت', icon: 'calendar' },
       { route: 'reminders', label: 'یادآوری سررسید', icon: 'bell' },
     ],
@@ -268,6 +272,7 @@ export default function App() {
               onOpenMissing={(id) =>
                 setRoute({ name: 'missing', caseId: id })
               }
+              onOpenSameModel={() => setRoute({ name: 'samemodel' })}
               onOpenEquipment={openEquipment}
             />
             <span className="header-user-name">
@@ -392,6 +397,10 @@ export default function App() {
               onOpenContracts={() => setRoute({ name: 'contracts' })}
               onOpenLoaners={() => setRoute({ name: 'loaners' })}
               onOpenMissing={() => setRoute({ name: 'missing' })}
+              onOpenSameModel={(group) =>
+                setRoute({ name: 'samemodel', group })
+              }
+              onOpenEquipment={openEquipment}
             />
           )}
           {route.name === 'pm' && <PmPlanListPage onOpenEquipment={openEquipment} />}
@@ -459,6 +468,15 @@ export default function App() {
               canReport={user.roleName !== 'مدیر بیمارستان'}
               currentUserId={user.id}
               focusCaseId={route.caseId ?? null}
+              onOpenEquipment={openEquipment}
+            />
+          )}
+          {route.name === 'samemodel' && (
+            <SameModelPage
+              canManage={
+                user.roleName === 'مدیر سیستم' || user.roleName === 'سرپرست نت'
+              }
+              focusGroup={route.group ?? null}
               onOpenEquipment={openEquipment}
             />
           )}

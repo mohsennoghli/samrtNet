@@ -115,13 +115,14 @@ class RecallTest {
     void previewMatchesModelSerialRangeListAndPart() throws Exception {
         String supervisor = login("ali.rezaei");
 
-        // مدل: هر دو مانیتور IntelliVue
+        // مدل: چهار مانیتور IntelliVue (دو مانیتور هم‌مدل گام ۱۳ هم هست؛
+        // مانیتور اسقاط‌شده MP5 در تطبیق نمی‌آید)
         mockMvc.perform(post("/api/recalls/preview")
                         .header("Authorization", "Bearer " + supervisor)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"model\":\"IntelliVue\"}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.matches.length()").value(2));
+                .andExpect(jsonPath("$.matches.length()").value(4));
 
         // بازه سریال با ارقام فارسی هم کار می‌کند.
         mockMvc.perform(post("/api/recalls/preview")
@@ -173,15 +174,16 @@ class RecallTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(body))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.detail.recall.equipmentCount").value(2))
+                .andExpect(jsonPath("$.detail.recall.equipmentCount").value(4))
                 .andExpect(jsonPath("$.detail.equipment[0].actionStatus")
                         .value("IDENTIFIED"))
-                // مسئولان هر دو مانیتور محمد کریمی و سرپرست علی رضایی‌اند:
-                // اعلان داخل برنامه ۲ نفر و لاگ ایمیل/پیامک ۲×۲ در حالت تست.
-                .andExpect(jsonPath("$.notice.inAppCount").value(2))
-                .andExpect(jsonPath("$.notice.emailSmsLogCount").value(4))
+                // مسئولان چهار مانیتور محمد کریمی، سارا احمدی و سرپرست
+                // علی رضایی‌اند: اعلان داخل برنامه ۳ نفر و لاگ
+                // ایمیل/پیامک ۳×۲ در حالت تست.
+                .andExpect(jsonPath("$.notice.inAppCount").value(3))
+                .andExpect(jsonPath("$.notice.emailSmsLogCount").value(6))
                 .andExpect(jsonPath("$.notice.logStatusCounts.DRY_RUN")
-                        .value(4))
+                        .value(6))
                 .andReturn().getResponse().getContentAsString();
         long recallId = mapper.readTree(created).path("detail")
                 .path("recall").path("id").asLong();

@@ -54,4 +54,12 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
 
     List<NotificationLog> findTop50ByMissingCaseIdOrderByCreatedAtDescIdDesc(
             Long missingCaseId);
+
+    /** جلوگیری از ارسال تکراری همان هشدار گروهی هم‌مدل‌ها (گام ۱۳). */
+    boolean existsByGroupActionIdAndTriggerKeyAndRecipientUserIdAndChannel(
+            Long groupActionId, String triggerKey, Long recipientUserId,
+            NotificationChannel channel);
+
+    List<NotificationLog> findTop50ByGroupActionIdOrderByCreatedAtDescIdDesc(
+            Long groupActionId);
 }

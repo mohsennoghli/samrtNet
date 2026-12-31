@@ -162,9 +162,10 @@ class ContractTest {
         assertEquals(9, report.path("unpaidInstallments").asInt());
         assertEquals(3, report.path("overdueInstallments").asInt());
         assertMoney(report, "unpaidAmount", "867500000");
-        // سه دستگاه استخر جایگزین گام ۱۱ هم گارانتی فعال دارند
-        assertEquals(13, report.path("warrantiesTotal").asInt());
-        assertEquals(7, report.path("warrantiesActive").asInt());
+        // سه دستگاه استخر جایگزین گام ۱۱ و چهار دستگاه هم‌مدل گام ۱۳
+        // هم گارانتی فعال دارند
+        assertEquals(17, report.path("warrantiesTotal").asInt());
+        assertEquals(11, report.path("warrantiesActive").asInt());
         assertEquals(3, report.path("warrantiesExpiringIn90").asInt());
         assertEquals(6, report.path("warrantiesExpired").asInt());
         assertEquals(3, report.path("expiringList").size());
@@ -442,7 +443,7 @@ class ContractTest {
         // + ۵ لاگ هشدار برگشت جایگزین معوق گام ۱۱
         // + ۷ لاگ هشدار پیدا نشد و UTL گام ۱۲
         // (۵ لاگ نمونه هشدار امروز از قبل هست و تکراری حساب می‌شود).
-        assertEquals(41, first.remindersCreated());
+        assertEquals(47, first.remindersCreated());
         assertEquals(5, first.duplicatesSkipped());
 
         var triggers = notificationLogRepository.findAll().stream()

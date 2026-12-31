@@ -61,7 +61,7 @@ class ReminderServiceTest {
     void runCreatesDryRunRemindersAndNeverDuplicates() {
         ReminderDtos.RunResult first = reminderService.runForDate(LocalDate.now());
         assertTrue(first.enabled());
-        assertEquals(4, first.plansChecked());
+        assertEquals(6, first.plansChecked());
         // برنامه +۳۰: مسئول همان سرپرست است (۱ گیرنده × ۲ کانال)
         // دو برنامه عقب‌افتاده (سی‌تی‌اسکن و گاز طبی مرکزی گام ۸): هر کدام ۱ گیرنده × ۲ کانال
         // برنامه +۷: مسئول و سرپرست جدا (۲ گیرنده × ۲ کانال)
@@ -73,22 +73,26 @@ class ReminderServiceTest {
         // ۷ روزه الکتروکاردیوگراف ۲ گیرنده × ۲ کانال منهای ۱ لاگ نمونه پیامک
         // هشدار برگشت جایگزین معوق (گام ۱۱): تحویل‌گیرنده، مسئول دستگاه
         // اصلی و سرپرست (۳ گیرنده × ۲ کانال) منهای ۱ لاگ نمونه پیامک سرپرست
+        // هم‌مدل‌های گام ۱۳: PM معوق مانیتور ICU (مسئول و سرپرست جدا،
+        // ۲ گیرنده × ۲ کانال) و سررسید فردای ونتیلاتور سوم (مسئول همان
+        // سرپرست، ۱ گیرنده × ۲ کانال)
         // هشدار پیدا نشد و UTL (گام ۱۲): جستجوی معوق آنالایزر مسئول
         // جستجو و سرپرست (۲ گیرنده × ۲ کانال) منهای ۱ لاگ نمونه پیامک
         // سرپرست، و UTL آمبولانس مسئول دستگاه و سرپرست (۲ × ۲)
-        assertEquals(41, first.remindersCreated());
-        assertEquals(41, first.dryRun());
+        assertEquals(47, first.remindersCreated());
+        assertEquals(47, first.dryRun());
         assertEquals(0, first.sent());
         assertEquals(5, first.duplicatesSkipped());
 
         ReminderDtos.RunResult second = reminderService.runForDate(LocalDate.now());
         assertEquals(0, second.remindersCreated());
-        assertEquals(46, second.duplicatesSkipped());
-        // ۴۱ لاگ اجرای امروز + ۲ لاگ نمونه فراخوان وزارت (گام ۹)
+        assertEquals(52, second.duplicatesSkipped());
+        // ۴۷ لاگ اجرای امروز + ۲ لاگ نمونه فراخوان وزارت (گام ۹)
         // + ۳ لاگ نمونه هشدار انقضای قرارداد/گارانتی (گام ۱۰)
         // + ۱ لاگ نمونه هشدار برگشت جایگزین معوق (گام ۱۱)
         // + ۱ لاگ نمونه هشدار جستجوی معوق آنالایزر (گام ۱۲)
-        assertEquals(48, reminderService.listLogs(50).size());
+        // + ۱ لاگ نمونه هشدار گروهی هم‌مدل‌ها (گام ۱۳)؛ فهرست سقف ۵۰ دارد
+        assertEquals(50, reminderService.listLogs(50).size());
     }
 
     @Test
@@ -97,13 +101,13 @@ class ReminderServiceTest {
                 true, "BOTH", List.of(30, 7, 1, 0), "08:00", "BOTH", 1,
                 "یادآوری {equipment} {dueDate}", false));
         ReminderDtos.RunResult result = reminderService.runForDate(LocalDate.now());
-        assertEquals(41, result.remindersCreated());
-        assertEquals(41, result.notConfigured());
+        assertEquals(47, result.remindersCreated());
+        assertEquals(47, result.notConfigured());
         assertEquals(0, result.sent());
         // لاگ‌های تازه همه «پیکربندی نشده»اند؛ لاگ‌های نمونه فراخوان وزارت
         // (گام ۹) و هشدار انقضای قرارداد/گارانتی (گام ۱۰) از قبل با
         // وضعیت حالت تست در لاگ هست.
-        assertEquals(41, reminderService.listLogs(50).stream()
+        assertEquals(47, reminderService.listLogs(50).stream()
                 .filter(l -> "NOT_CONFIGURED".equals(l.status())).count());
     }
 

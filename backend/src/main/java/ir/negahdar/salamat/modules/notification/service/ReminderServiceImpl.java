@@ -33,6 +33,7 @@ import ir.negahdar.salamat.modules.notification.repository.ReminderSettingsRepos
 import ir.negahdar.salamat.modules.notification.web.ReminderDtos;
 import ir.negahdar.salamat.modules.planned.model.PmPlan;
 import ir.negahdar.salamat.modules.planned.repository.PmPlanRepository;
+import ir.negahdar.salamat.modules.samemodel.model.SameModelGroupAction;
 import java.time.LocalDate;
 import java.time.LocalTime;
 import java.time.temporal.ChronoUnit;
@@ -343,6 +344,29 @@ public class ReminderServiceImpl implements ReminderService {
                         null, null, missingCase,
                         missingCase.getSearchDeadline(), triggerKey,
                         recipient, channel, subject, message);
+                logs.add(toLogResponse(entry));
+            }
+        }
+        return logs;
+    }
+
+    @Override
+    public List<ReminderDtos.LogResponse> sendGroupAlertNotice(
+            SameModelGroupAction action, Collection<User> recipients,
+            String subject, String message, String triggerKey) {
+        ReminderSettings settings = loadSettings();
+        List<ReminderDtos.LogResponse> logs = new ArrayList<>();
+        for (User recipient : activeRecipients(recipients).values()) {
+            for (NotificationChannel channel : settings.getChannel().channels()) {
+                if (logRepository
+                        .existsByGroupActionIdAndTriggerKeyAndRecipientUserIdAndChannel(
+                                action.getId(), triggerKey,
+                                recipient.getId(), channel)) {
+                    continue;
+                }
+                NotificationLog entry = dispatch(settings, null, null, null,
+                        null, null, null, null, triggerKey,
+                        recipient, channel, subject, message, action);
                 logs.add(toLogResponse(entry));
             }
         }
@@ -967,12 +991,28 @@ public class ReminderServiceImpl implements ReminderService {
                                      String triggerKey, User recipient,
                                      NotificationChannel channel, String subject,
                                      String message, MissingCase missingCase) {
+        return dispatch(settings, plan, recall, contract, equipment,
+                loanerAssignment, missingCase, dueDate, triggerKey,
+                recipient, channel, subject, message, null);
+    }
+
+    private NotificationLog dispatch(ReminderSettings settings, PmPlan plan,
+                                     Recall recall, ServiceContract contract,
+                                     Equipment equipment,
+                                     LoanerAssignment loanerAssignment,
+                                     MissingCase missingCase,
+                                     LocalDate dueDate,
+                                     String triggerKey, User recipient,
+                                     NotificationChannel channel, String subject,
+                                     String message,
+                                     SameModelGroupAction groupAction) {
         NotificationLog entry = baseLog(plan, triggerKey, recipient, channel, message);
         entry.setRecall(recall);
         entry.setServiceContract(contract);
         entry.setEquipment(equipment);
         entry.setLoanerAssignment(loanerAssignment);
         entry.setMissingCase(missingCase);
+        entry.setGroupAction(groupAction);
         entry.setDueDate(dueDate);
         String destination = channel == NotificationChannel.SMS
                 ? recipient.getMobile() : recipient.getEmail();

@@ -60,6 +60,10 @@ public class UserNotification {
     @Column(name = "missing_case_id")
     private Long missingCaseId;
 
+    /** اقدام گروهی هم‌مدل‌ها مرتبط هشدار گروهی (گام ۱۳)؛ کلیک صفحه هم‌مدل‌ها را باز می‌کند. */
+    @Column(name = "group_action_id")
+    private Long groupActionId;
+
     /** کلید ماشه هشدار انقضا برای جلوگیری از اعلان تکراری (گام ۱۰). */
     @Column(name = "trigger_key", length = 80)
     private String triggerKey;
@@ -90,6 +94,8 @@ public class UserNotification {
     public void setLoanerAssignmentId(Long loanerAssignmentId) { this.loanerAssignmentId = loanerAssignmentId; }
     public Long getMissingCaseId() { return missingCaseId; }
     public void setMissingCaseId(Long missingCaseId) { this.missingCaseId = missingCaseId; }
+    public Long getGroupActionId() { return groupActionId; }
+    public void setGroupActionId(Long groupActionId) { this.groupActionId = groupActionId; }
     public String getTriggerKey() { return triggerKey; }
     public void setTriggerKey(String triggerKey) { this.triggerKey = triggerKey; }
     public boolean isRead() { return read; }

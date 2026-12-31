@@ -15,6 +15,7 @@ export default function NotificationBell({
   onOpenContract,
   onOpenLoaner,
   onOpenMissing,
+  onOpenSameModel,
   onOpenEquipment,
 }: {
   onOpenWorkOrder: (id: number) => void;
@@ -22,6 +23,7 @@ export default function NotificationBell({
   onOpenContract?: (id: number) => void;
   onOpenLoaner?: (id: number) => void;
   onOpenMissing?: (id: number) => void;
+  onOpenSameModel?: (id: number) => void;
   onOpenEquipment?: (id: number) => void;
 }) {
   const [items, setItems] = useState<UserNotification[]>([]);
@@ -70,7 +72,9 @@ export default function NotificationBell({
       setUnread((prev) => Math.max(0, prev - 1));
     }
     setOpen(false);
-    if (item.missingCaseId && onOpenMissing) {
+    if (item.groupActionId && onOpenSameModel) {
+      onOpenSameModel(item.groupActionId);
+    } else if (item.missingCaseId && onOpenMissing) {
       onOpenMissing(item.missingCaseId);
     } else if (item.loanerAssignmentId && onOpenLoaner) {
       onOpenLoaner(item.loanerAssignmentId);

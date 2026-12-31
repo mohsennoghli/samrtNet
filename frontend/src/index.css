@@ -4645,3 +4645,38 @@ textarea {
 .missing-detail h3 {
   margin-top: 1.25rem;
 }
+
+/* اقدام گروهی روی دستگاه‌های هم‌مدل (گام ۱۳) */
+.samemodel-selected {
+  background: #ecfdf5;
+}
+.samemodel-pm-OVERDUE {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fca5a5;
+}
+.samemodel-pm-DUE_SOON {
+  background: #fff7ed;
+  color: #9a3412;
+  border-color: #fdba74;
+}
+.samemodel-pm-OK {
+  background: #ecfdf5;
+  color: #065f46;
+  border-color: #6ee7b7;
+}
+.samemodel-pm-NO_PLAN,
+.samemodel-pm-SCRAPPED {
+  background: #f3f4f6;
+  color: #6b7280;
+  border-color: #d1d5db;
+}
+.samemodel-page h3 {
+  margin-top: 1.5rem;
+}
+.samemodel-panel .btn {
+  margin-top: 0.75rem;
+}
+.samemodel-page .table-wrap table {
+  min-width: 920px;
+}

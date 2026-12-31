@@ -7,6 +7,7 @@ import ir.negahdar.salamat.modules.identity.model.User;
 import ir.negahdar.salamat.modules.loaner.model.LoanerAssignment;
 import ir.negahdar.salamat.modules.missing.model.MissingCase;
 import ir.negahdar.salamat.modules.notification.web.ReminderDtos;
+import ir.negahdar.salamat.modules.samemodel.model.SameModelGroupAction;
 import java.util.Collection;
 import java.time.LocalDate;
 import java.util.List;
@@ -59,6 +60,11 @@ public interface ReminderService {
     /** هشدار دستگاه پیدا‌نشده و UTL (گام ۱۲) از همان مسیر یادآوری. */
     List<ReminderDtos.LogResponse> sendMissingNotice(
             MissingCase missingCase, Collection<User> recipients,
+            String subject, String message, String triggerKey);
+
+    /** هشدار گروهی دستگاه‌های هم‌مدل (گام ۱۳) از همان مسیر یادآوری. */
+    List<ReminderDtos.LogResponse> sendGroupAlertNotice(
+            SameModelGroupAction action, Collection<User> recipients,
             String subject, String message, String triggerKey);
 
     /** اجرای زمان‌بند: فقط وقتی ساعت فعلی با ساعت ارسال تنظیمات یکی است. */

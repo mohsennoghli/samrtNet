@@ -431,3 +431,18 @@ export const DISPOSAL_STATE_LABELS: Record<string, string> = {
   APPROVED: 'اسقاط تأیید و از دارایی حذف شد',
   REJECTED: 'درخواست اسقاط رد شد',
 };
+
+// اقدام گروهی روی دستگاه‌های هم‌مدل (گام ۱۳)
+export const SAME_MODEL_ACTION_LABELS: Record<string, string> = {
+  PM_PLAN: 'برنامه PM گروهی',
+  PM_WORK_ORDERS: 'دستور کار PM گروهی',
+  ALERT: 'هشدار گروهی',
+};
+
+export const SAME_MODEL_PM_STATE_LABELS: Record<string, string> = {
+  OVERDUE: 'PM معوق',
+  DUE_SOON: 'سررسید نزدیک',
+  OK: 'برنامه دارد',
+  NO_PLAN: 'بدون برنامه PM',
+  SCRAPPED: 'اسقاط‌شده',
+};

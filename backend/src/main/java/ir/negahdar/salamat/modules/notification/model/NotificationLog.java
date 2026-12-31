@@ -7,6 +7,7 @@ import ir.negahdar.salamat.modules.equipment.model.Equipment;
 import ir.negahdar.salamat.modules.loaner.model.LoanerAssignment;
 import ir.negahdar.salamat.modules.missing.model.MissingCase;
 import ir.negahdar.salamat.modules.planned.model.PmPlan;
+import ir.negahdar.salamat.modules.samemodel.model.SameModelGroupAction;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -73,6 +74,11 @@ public class NotificationLog {
     @JoinColumn(name = "missing_case_id")
     private MissingCase missingCase;
 
+    /** اقدام گروهی هم‌مدل‌ها مرتبط هشدار گروهی (گام ۱۳). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "group_action_id")
+    private SameModelGroupAction groupAction;
+
     @Column(name = "due_date")
     private LocalDate dueDate;
 
@@ -121,6 +127,8 @@ public class NotificationLog {
     public void setLoanerAssignment(LoanerAssignment loanerAssignment) { this.loanerAssignment = loanerAssignment; }
     public MissingCase getMissingCase() { return missingCase; }
     public void setMissingCase(MissingCase missingCase) { this.missingCase = missingCase; }
+    public SameModelGroupAction getGroupAction() { return groupAction; }
+    public void setGroupAction(SameModelGroupAction groupAction) { this.groupAction = groupAction; }
     public LocalDate getDueDate() { return dueDate; }
     public void setDueDate(LocalDate dueDate) { this.dueDate = dueDate; }
     public String getTriggerKey() { return triggerKey; }
