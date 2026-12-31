@@ -40,7 +40,27 @@ import type {
   UpdateUserData,
   UserItem,
   WorkOrder,
+  WorkOrderSyncOperation,
+  WorkOrderSyncResult,
 } from './types.ts';
+
+/**
+ * خطای پاسخ سرور (HTTP) با کد وضعیت؛ از خطای شبکه (قطع اتصال، TypeError
+ * از fetch) جداست تا صف آفلاین بداند «سرور رد کرد» یا «اتصال نیست».
+ */
+export class HttpError extends Error {
+  readonly status: number;
+  constructor(message: string, status: number) {
+    super(message);
+    this.name = 'HttpError';
+    this.status = status;
+  }
+}
+
+/** قطع اتصال/نرسیدن به سرور (نه پاسخ خطای سرور). */
+export function isNetworkError(err: unknown): boolean {
+  return err instanceof TypeError;
+}
 
 const API_BASE: string =
   import.meta.env.VITE_API_URL ?? 'http://localhost:8080';
@@ -105,7 +125,7 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
     } catch {
       // بدنه پاسخ JSON نیست؛ همان پیام پیش‌فرض می‌ماند.
     }
-    throw new Error(message);
+    throw new HttpError(message, response.status);
   }
 
   // پاسخ 204 (بدون بدنه) را هم تحمل می‌کنیم.
@@ -210,7 +230,7 @@ async function downloadFile(path: string, options: RequestInit, fallbackName: st
     } catch {
       // بدنه JSON نیست؛ پیام پیش‌فرض می‌ماند.
     }
-    throw new Error(message);
+    throw new HttpError(message, response.status);
   }
   const disposition = response.headers.get('Content-Disposition') ?? '';
   const utf8Name = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
@@ -252,7 +272,7 @@ export async function previewEquipmentImport(file: File): Promise<EquipmentImpor
     } catch {
       // بدنه JSON نیست؛ پیام پیش‌فرض می‌ماند.
     }
-    throw new Error(message);
+    throw new HttpError(message, response.status);
   }
   return (await response.json()) as EquipmentImportPreview;
 }
@@ -280,7 +300,7 @@ export async function commitEquipmentImport(
     } catch {
       // بدنه JSON نیست؛ پیام پیش‌فرض می‌ماند.
     }
-    throw new Error(message);
+    throw new HttpError(message, response.status);
   }
   return (await response.json()) as EquipmentImportResult;
 }
@@ -337,7 +357,7 @@ export async function uploadAttachment(
     } catch {
       // بدنه JSON نیست؛ پیام پیش‌فرض می‌ماند.
     }
-    throw new Error(message);
+    throw new HttpError(message, response.status);
   }
   return (await response.json()) as AttachmentItem;
 }
@@ -358,7 +378,7 @@ export async function attachmentPreviewUrl(id: number): Promise<string> {
     } catch {
       // بدنه JSON نیست؛ پیام پیش‌فرض می‌ماند.
     }
-    throw new Error(message);
+    throw new HttpError(message, response.status);
   }
   return URL.createObjectURL(await response.blob());
 }
@@ -426,6 +446,23 @@ export function updateWorkOrderStatus(id: number, status: string): Promise<WorkO
   });
 }
 
+// دستور کارهای ارجاع‌شده به کاربر جاری («کارهای من» تکنسین در موبایل)
+export function listMyWorkOrders(): Promise<WorkOrder[]> {
+  return request<WorkOrder[]>('/api/work-orders/mine');
+}
+
+// همگام‌سازی صف آفلاین گوشی؛ نتیجه هر عملیات جدا برمی‌گردد
+// (اعمال شد / قبلاً اعمال شده / تعارض / رد شد) با پیام فارسی.
+export async function syncWorkOrders(
+  operations: WorkOrderSyncOperation[],
+): Promise<WorkOrderSyncResult[]> {
+  const data = await request<{ results: WorkOrderSyncResult[] }>(
+    '/api/work-orders/sync',
+    { method: 'POST', body: JSON.stringify({ operations }) },
+  );
+  return data.results;
+}
+
 // ---- کاتالوگ خرابی‌ها (اطلاعات پایه) ----
 
 export function listFailureCatalog(): Promise<FailureSystem[]> {
@@ -484,7 +521,7 @@ export async function downloadAccreditationCsv(): Promise<void> {
     } catch {
       // بدنه پاسخ JSON نیست؛ همان پیام پیش‌فرض می‌ماند.
     }
-    throw new Error(message);
+    throw new HttpError(message, response.status);
   }
 
   const blob = await response.blob();
@@ -675,7 +712,7 @@ export async function transcribeAudio(
     } catch {
       // بدنه پاسخ JSON نیست؛ همان پیام پیش‌فرض می‌ماند.
     }
-    throw new Error(message);
+    throw new HttpError(message, response.status);
   }
   return (await response.json()) as TranscribeResponse;
 }

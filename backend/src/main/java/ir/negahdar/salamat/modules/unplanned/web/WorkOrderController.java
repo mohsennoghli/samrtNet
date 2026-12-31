@@ -1,9 +1,12 @@
 package ir.negahdar.salamat.modules.unplanned.web;
 
+import ir.negahdar.salamat.modules.identity.service.AppUserDetails;
+import ir.negahdar.salamat.modules.identity.service.SecurityAuthorities;
 import ir.negahdar.salamat.modules.unplanned.model.WorkOrderStatus;
 import ir.negahdar.salamat.modules.unplanned.service.WorkOrderService;
 import jakarta.validation.Valid;
 import java.util.List;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,6 +31,27 @@ public class WorkOrderController {
             @RequestParam(required = false) Long equipmentId,
             @RequestParam(required = false) WorkOrderStatus status) {
         return workOrderService.list(equipmentId, status);
+    }
+
+    /** دستور کارهای ارجاع‌شده به کاربر جاری («کارهای من» تکنسین در موبایل) */
+    @GetMapping("/mine")
+    public List<WorkOrderDtos.Response> mine(
+            @AuthenticationPrincipal AppUserDetails principal) {
+        return workOrderService.listMine(principal.getUserId());
+    }
+
+    /**
+     * همگام‌سازی صف آفلاین گوشی (گام ۵): شروع/اتمام/تغییر وضعیت ثبت‌شده
+     * بدون اتصال، با نتیجه جدا برای هر عملیات و پیام تعارض فارسی.
+     */
+    @PostMapping("/sync")
+    public WorkOrderDtos.SyncResponse sync(
+            @AuthenticationPrincipal AppUserDetails principal,
+            @Valid @RequestBody WorkOrderDtos.SyncRequest body) {
+        boolean canManage = principal.getAuthorities().stream().anyMatch(a ->
+                SecurityAuthorities.ADMIN.equals(a.getAuthority())
+                        || "work_order:manage".equals(a.getAuthority()));
+        return workOrderService.sync(principal.getUserId(), canManage, body);
     }
 
     @GetMapping("/{id}")

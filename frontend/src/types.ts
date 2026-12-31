@@ -90,6 +90,29 @@ export interface WorkOrder {
   completionNotes?: string;
 }
 
+// همگام‌سازی آفلاین دستور کار (گام ۵) — مطابق DTOهای بک‌اند
+export interface WorkOrderSyncOperation {
+  clientOpId: string;
+  workOrderId: number;
+  action: 'START' | 'COMPLETE' | 'STATUS';
+  baseStatus?: string;
+  targetStatus?: string;
+  occurredAt?: string;
+  laborHours?: number;
+  completedAt?: string;
+  delayReason?: string;
+  completionNotes?: string;
+}
+
+export interface WorkOrderSyncResult {
+  clientOpId: string;
+  workOrderId: number;
+  outcome: 'APPLIED' | 'ALREADY_APPLIED' | 'CONFLICT' | 'REJECTED';
+  message: string;
+  serverStatus?: string | null;
+  workOrder?: WorkOrder | null;
+}
+
 export interface Calibration {
   id: number;
   performedAt: string;

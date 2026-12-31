@@ -7,6 +7,8 @@ import PmPlanListPage from './pages/PmPlanListPage.tsx';
 import RepairRequestPage from './pages/RepairRequestPage.tsx';
 import WorkOrderDetailPage from './pages/WorkOrderDetailPage.tsx';
 import WorkOrderListPage from './pages/WorkOrderListPage.tsx';
+import MyWorkOrdersPage from './pages/MyWorkOrdersPage.tsx';
+import SyncStatusBar from './components/SyncStatusBar.tsx';
 import FailureCatalogPage from './pages/FailureCatalogPage.tsx';
 import LoginPage from './pages/LoginPage.tsx';
 import UsersPage from './pages/UsersPage.tsx';
@@ -35,6 +37,7 @@ type Route =
   | { name: 'pm' }
   | { name: 'repair' }
   | { name: 'workorders' }
+  | { name: 'myworkorders' }
   | { name: 'workorder'; workOrderId: number }
   | { name: 'catalog' }
   | { name: 'users' }
@@ -83,6 +86,7 @@ const MENU: MenuEntry[] = [
     children: [
       { route: 'repair', label: 'درخواست تعمیر', icon: 'filePlus' },
       { route: 'workorders', label: 'دستور کار', icon: 'clipboard' },
+      { route: 'myworkorders', label: 'کارهای من (موبایل)', icon: 'clipboard' },
     ],
   },
   {
@@ -247,6 +251,7 @@ export default function App() {
         </div>
       </header>
 
+      <SyncStatusBar />
       <div className="app-body">
         {sidebarOpen && (
           <div
@@ -374,6 +379,12 @@ export default function App() {
           )}
           {route.name === 'repair' && (
             <RepairRequestPage currentUserId={user.id} currentUserName={user.fullName} />
+          )}
+          {route.name === 'myworkorders' && (
+            <MyWorkOrdersPage
+              currentUserId={user.id}
+              onOpenWorkOrder={(id) => setRoute({ name: 'workorder', workOrderId: id })}
+            />
           )}
           {route.name === 'workorders' && (
             <WorkOrderListPage

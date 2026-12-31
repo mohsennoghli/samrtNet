@@ -1,11 +1,17 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
-  completeWorkOrder,
   getWorkOrder,
+  isNetworkError,
   listFailureCatalog,
   listRepairRequests,
 } from '../api.ts';
+import {
+  cacheWorkOrders,
+  enqueueOperation,
+  getCachedWorkOrders,
+  syncQueue,
+} from '../offline.ts';
 import type { RepairRequest, WorkOrder } from '../types.ts';
 import AttachmentPanel from '../components/AttachmentPanel.tsx';
 import {
@@ -15,9 +21,17 @@ import {
   showDate,
 } from '../labels.ts';
 
-// فقط از «در حال انجام» می‌توان نتیجه کار را ثبت کرد؛ گذر به DONE در
-// ALLOWED_TRANSITIONS بک‌اند فقط برای IN_PROGRESS تعریف شده است.
-const COMPLETABLE = new Set(['IN_PROGRESS']);
+// ثبت اتمام از هر وضعیت باز ممکن است؛ ثبت از راه صف آفلاین می‌رود و
+// همگام‌سازی سرور (گام ۵) اگر دستور کار در سرور بسته/انجام شده باشد
+// تعارض را با پیام فارسی برمی‌گرداند و داده روی گوشی می‌ماند.
+const COMPLETABLE = new Set([
+  'NEW',
+  'ASSIGNED',
+  'IN_PROGRESS',
+  'WAITING_PART',
+  'WAITING_DECISION',
+]);
+const STARTABLE = new Set(['NEW', 'ASSIGNED', 'WAITING_PART', 'WAITING_DECISION']);
 
 function toLocalInput(d: Date): string {
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -42,6 +56,7 @@ export default function WorkOrderDetailPage({
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [fromCache, setFromCache] = useState(false);
 
   const [laborHours, setLaborHours] = useState('');
   const [completedAt, setCompletedAt] = useState(() => toLocalInput(new Date()));
@@ -54,6 +69,8 @@ export default function WorkOrderDetailPage({
     getWorkOrder(workOrderId)
       .then((o) => {
         setOrder(o);
+        setFromCache(false);
+        void cacheWorkOrders(`work-order-${o.id}`, [o]);
         if (o.requestId) {
           listRepairRequests()
             .then((rs) => setRequest(rs.find((r) => r.id === o.requestId) ?? null))
@@ -75,7 +92,16 @@ export default function WorkOrderDetailPage({
             setCauseName(null);
           });
       })
-      .catch((err: unknown) => {
+      .catch(async (err: unknown) => {
+        // آفلاین: آخرین نسخه ذخیره‌شده روی گوشی نشان داده می‌شود.
+        const cached =
+          (await getCachedWorkOrders(`work-order-${workOrderId}`))?.orders[0] ??
+          null;
+        if (cached && (isNetworkError(err) || !navigator.onLine)) {
+          setOrder(cached);
+          setFromCache(true);
+          return;
+        }
         setError(err instanceof Error ? err.message : 'خطایی در دریافت دستور کار رخ داد.');
       })
       .finally(() => setLoading(false));
@@ -84,6 +110,31 @@ export default function WorkOrderDetailPage({
   useEffect(load, [workOrderId]);
 
   const canComplete = useMemo(() => (order ? COMPLETABLE.has(order.status) : false), [order]);
+
+  async function handleStart() {
+    if (!order) return;
+    setSaving(true);
+    setNotice(null);
+    try {
+      await enqueueOperation({
+        kind: 'START',
+        workOrderId: order.id,
+        woNo: order.woNo,
+        baseStatus: order.status,
+      });
+      if (navigator.onLine) {
+        const summary = await syncQueue();
+        setNotice(summary.messages.join(' ') || `شروع کار ${order.woNo} ثبت شد.`);
+        load();
+      } else {
+        setNotice(
+          `شروع کار ${order.woNo} روی گوشی ذخیره شد و با برگشت اتصال همگام می‌شود.`,
+        );
+      }
+    } finally {
+      setSaving(false);
+    }
+  }
 
   async function handleComplete(event: FormEvent) {
     event.preventDefault();
@@ -101,14 +152,30 @@ export default function WorkOrderDetailPage({
     }
     setSaving(true);
     try {
-      const updated = await completeWorkOrder(order.id, {
+      // ثبت اتمام همیشه از صف آفلاین می‌رود: آنلاین همان لحظه همگام
+      // می‌شود، آفلاین روی گوشی می‌ماند تا برگشت اتصال.
+      await enqueueOperation({
+        kind: 'COMPLETE',
+        workOrderId: order.id,
+        woNo: order.woNo,
+        baseStatus: order.status,
         laborHours: hours,
         completedAt,
         delayReason: delayReason.trim() || undefined,
         completionNotes: completionNotes.trim() || undefined,
       });
-      setOrder(updated);
-      setNotice(`نتیجه کار دستور ${updated.woNo} ثبت شد و وضعیت آن «انجام شده» شد.`);
+      if (navigator.onLine) {
+        const summary = await syncQueue();
+        setNotice(
+          summary.messages.join(' ') ||
+            `نتیجه کار دستور ${order.woNo} ثبت شد.`,
+        );
+        load();
+      } else {
+        setNotice(
+          `اتمام کار دستور ${order.woNo} روی گوشی ذخیره شد و با برگشت اتصال خودکار همگام می‌شود.`,
+        );
+      }
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'خطایی در ثبت نتیجه کار رخ داد.');
     } finally {
@@ -140,6 +207,24 @@ export default function WorkOrderDetailPage({
       </p>
 
       {notice && <p className="form-success">{notice}</p>}
+      {fromCache && (
+        <p className="form-note">
+          اتصال به سرور نیست؛ آخرین نسخه ذخیره‌شده روی گوشی نشان داده می‌شود و
+          ثبت‌های شما با برگشت اتصال همگام می‌شود.
+        </p>
+      )}
+      {STARTABLE.has(order.status) && (
+        <p>
+          <button
+            type="button"
+            className="btn btn-outline"
+            disabled={saving}
+            onClick={() => void handleStart()}
+          >
+            شروع کار
+          </button>
+        </p>
+      )}
 
       <section className="detail-section">
         <h2>مشخصات دستور کار</h2>
@@ -193,7 +278,7 @@ export default function WorkOrderDetailPage({
       {/* عکس و سند دستور کار: عکس قبل/بعد تعمیر، گزارش سرویس و صورت‌جلسه */}
       <section className="detail-section">
         <h2>عکس و سند دستور کار</h2>
-        <AttachmentPanel ownerType="WORK_ORDER" ownerId={order.id} />
+        <AttachmentPanel ownerType="WORK_ORDER" ownerId={order.id} ownerLabel={order.woNo} />
       </section>
 
       {(order.status === 'DONE' || order.status === 'CLOSED') && (
@@ -284,9 +369,7 @@ export default function WorkOrderDetailPage({
       )}
 
       {!canComplete && order.status !== 'DONE' && order.status !== 'CLOSED' && (
-        <p className="empty-note">
-          برای ثبت نتیجه، اول وضعیت دستور کار را به «در حال انجام» تغییر دهید.
-        </p>
+        <p className="empty-note">برای این دستور کار ثبت نتیجه ممکن نیست.</p>
       )}
     </div>
   );

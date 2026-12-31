@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react';
-import { listWorkOrders, updateWorkOrderStatus } from '../api.ts';
+import { isNetworkError, listWorkOrders } from '../api.ts';
+import {
+  cacheWorkOrders,
+  enqueueOperation,
+  getCachedWorkOrders,
+  syncQueue,
+} from '../offline.ts';
 import type { WorkOrder } from '../types.ts';
 import {
   WORK_ORDER_PRIORITY_LABELS,
@@ -27,8 +33,19 @@ export default function WorkOrderListPage({
     setLoading(true);
     setError(null);
     listWorkOrders()
-      .then(setOrders)
-      .catch((err: unknown) => {
+      .then((orders) => {
+        setOrders(orders);
+        void cacheWorkOrders('all-work-orders', orders);
+      })
+      .catch(async (err: unknown) => {
+        const cached = await getCachedWorkOrders('all-work-orders');
+        if (cached && (isNetworkError(err) || !navigator.onLine)) {
+          setOrders(cached.orders);
+          setNotice(
+            'اتصال به سرور نیست؛ آخرین نسخه ذخیره‌شده روی گوشی نشان داده می‌شود.',
+          );
+          return;
+        }
         setError(err instanceof Error ? err.message : 'خطایی در دریافت دستورهای کار رخ داد.');
       })
       .finally(() => setLoading(false));
@@ -50,9 +67,30 @@ export default function WorkOrderListPage({
     setNotice(null);
     setError(null);
     try {
-      const updated = await updateWorkOrderStatus(order.id, newStatus);
-      setOrders((prev) => prev.map((o) => (o.id === order.id ? updated : o)));
-      setNotice(`وضعیت دستور کار ${order.woNo} به «${WORK_ORDER_STATUS_LABELS[newStatus]}» تغییر کرد.`);
+      // تغییر وضعیت از صف آفلاین می‌رود: آنلاین همان لحظه همگام می‌شود،
+      // آفلاین روی گوشی می‌ماند؛ تعارض با پیام فارسی در نوار وضعیت می‌آید.
+      await enqueueOperation({
+        kind: newStatus === 'IN_PROGRESS' ? 'START' : 'STATUS',
+        workOrderId: order.id,
+        woNo: order.woNo,
+        baseStatus: order.status,
+        targetStatus: newStatus,
+      });
+      if (navigator.onLine) {
+        const summary = await syncQueue();
+        setNotice(
+          summary.messages.join(' ') ||
+            `وضعیت دستور کار ${order.woNo} به «${WORK_ORDER_STATUS_LABELS[newStatus]}» تغییر کرد.`,
+        );
+        load();
+      } else {
+        setOrders((prev) =>
+          prev.map((o) => (o.id === order.id ? { ...o, status: newStatus } : o)),
+        );
+        setNotice(
+          `تغییر وضعیت دستور کار ${order.woNo} روی گوشی ذخیره شد و با برگشت اتصال همگام می‌شود.`,
+        );
+      }
     } catch (err) {
       setError(err instanceof Error ? err.message : 'خطایی در تغییر وضعیت رخ داد.');
     } finally {

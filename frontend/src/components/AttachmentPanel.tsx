@@ -4,9 +4,16 @@ import {
   attachmentPreviewUrl,
   deleteAttachment,
   downloadAttachment,
+  isNetworkError,
   listAttachments,
   uploadAttachment,
 } from '../api.ts';
+import {
+  QUEUE_CHANGED_EVENT,
+  enqueueOperation,
+  listQueue,
+} from '../offline.ts';
+import type { QueuedOperation } from '../offline.ts';
 import type {
   AttachmentDocType,
   AttachmentItem,
@@ -59,9 +66,12 @@ function extensionOf(name: string): string {
 export default function AttachmentPanel({
   ownerType,
   ownerId,
+  ownerLabel,
 }: {
   ownerType: AttachmentOwnerType;
   ownerId: number;
+  /** شماره دستور کار برای پیام‌های صف آفلاین عکس. */
+  ownerLabel?: string;
 }) {
   const [listing, setListing] = useState<AttachmentListing | null>(null);
   const [loading, setLoading] = useState(true);
@@ -73,6 +83,8 @@ export default function AttachmentPanel({
   const [lightbox, setLightbox] = useState<AttachmentItem | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<AttachmentItem | null>(null);
   const [deleting, setDeleting] = useState(false);
+  // عکس‌های دستور کار که آفلاین روی گوشی مانده‌اند (گام ۵)
+  const [queuedPhotos, setQueuedPhotos] = useState<QueuedOperation[]>([]);
 
   const [docType, setDocType] = useState<AttachmentDocType>(
     DOC_TYPES_BY_OWNER[ownerType][0],
@@ -95,6 +107,20 @@ export default function AttachmentPanel({
   }, [ownerType, ownerId]);
 
   useEffect(load, [load]);
+
+  useEffect(() => {
+    if (ownerType !== 'WORK_ORDER') return;
+    const refresh = () => {
+      listQueue().then((q) =>
+        setQueuedPhotos(
+          q.filter((o) => o.kind === 'PHOTO' && o.workOrderId === ownerId),
+        ),
+      );
+    };
+    refresh();
+    window.addEventListener(QUEUE_CHANGED_EVENT, refresh);
+    return () => window.removeEventListener(QUEUE_CHANGED_EVENT, refresh);
+  }, [ownerType, ownerId]);
 
   // پیش‌نمایش عکس‌ها با توکن خوانده می‌شود؛ نشانی‌های موقت بعداً آزاد می‌شوند.
   useEffect(() => {
@@ -147,6 +173,22 @@ export default function AttachmentPanel({
       );
       return;
     }
+    // آفلاین: عکس دستور کار روی گوشی می‌ماند و با برگشت اتصال آپلود می‌شود.
+    if (ownerType === 'WORK_ORDER' && !navigator.onLine) {
+      await enqueueOperation({
+        kind: 'PHOTO',
+        workOrderId: ownerId,
+        woNo: ownerLabel ?? String(ownerId),
+        photo: { blob: file, name: file.name, docType, description: description.trim() },
+      });
+      setNotice(
+        `«${file.name}» روی گوشی ذخیره شد و با برگشت اتصال خودکار آپلود می‌شود.`,
+      );
+      setDescription('');
+      setExpiryDate('');
+      if (fileRef.current) fileRef.current.value = '';
+      return;
+    }
     setUploading(true);
     try {
       const saved = await uploadAttachment(
@@ -165,7 +207,21 @@ export default function AttachmentPanel({
       if (fileRef.current) fileRef.current.value = '';
       load();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : 'خطایی در آپلود رخ داد.');
+      if (ownerType === 'WORK_ORDER' && isNetworkError(err)) {
+        // اتصال وسط آپلود قطع شد؛ عکس گم نمی‌شود و در صف گوشی می‌ماند.
+        await enqueueOperation({
+          kind: 'PHOTO',
+          workOrderId: ownerId,
+          woNo: ownerLabel ?? String(ownerId),
+          photo: { blob: file, name: file.name, docType, description: description.trim() },
+        });
+        setNotice(
+          `اتصال قطع شد؛ «${file.name}» روی گوشی ذخیره شد و با برگشت اتصال آپلود می‌شود.`,
+        );
+        if (fileRef.current) fileRef.current.value = '';
+      } else {
+        setFormError(err instanceof Error ? err.message : 'خطایی در آپلود رخ داد.');
+      }
     } finally {
       setUploading(false);
     }
@@ -209,7 +265,7 @@ export default function AttachmentPanel({
   if (loading && !listing) {
     return <p className="loading">در حال دریافت عکس‌ها و اسناد…</p>;
   }
-  if (error && !listing) {
+  if (error && !listing && ownerType !== 'WORK_ORDER') {
     return (
       <div className="error-box">
         <p>{error}</p>
@@ -221,6 +277,10 @@ export default function AttachmentPanel({
   }
 
   const items = listing?.items ?? [];
+  // آفلاین که فهرست سرور نیامده، فرم عکس دستور کار همچنان کار می‌کند
+  // (عکس در صف گوشی می‌ماند)؛ سقف پیش‌فرض همان ۱۰ مگابایت سرور است.
+  const canUpload = listing?.canUpload ?? ownerType === 'WORK_ORDER';
+  const maxSizeBytes = listing?.maxSizeBytes ?? 10 * 1024 * 1024;
 
   return (
     <div>
@@ -235,10 +295,24 @@ export default function AttachmentPanel({
         </p>
       )}
 
-      {items.length === 0 ? (
+      {error && !listing && (
+        <p className="form-note">
+          اتصال به سرور نیست؛ عکس‌های قبلی دیده نمی‌شوند ولی عکس تازه روی گوشی
+          ذخیره و با برگشت اتصال آپلود می‌شود.
+        </p>
+      )}
+      {queuedPhotos.length > 0 && (
+        <p className="form-note">
+          {queuedPhotos.filter((o) => o.state === 'pending').length > 0 &&
+            `${queuedPhotos.filter((o) => o.state === 'pending').length} عکس در انتظار همگام‌سازی روی گوشی است. `}
+          {queuedPhotos.some((o) => o.state === 'conflict') &&
+            'عکس در تعارض دارید؛ از نوار وضعیت بالای صفحه ببینید.'}
+        </p>
+      )}
+      {items.length === 0 && !error ? (
         <p className="empty-note">
           هنوز عکس یا سندی ثبت نشده است.
-          {listing?.canUpload ? ' با فرم زیر اولین عکس یا سند را اضافه کنید.' : ''}
+          {canUpload ? ' با فرم زیر اولین عکس یا سند را اضافه کنید.' : ''}
         </p>
       ) : (
         <div className="attachment-grid">
@@ -315,18 +389,18 @@ export default function AttachmentPanel({
         </div>
       )}
 
-      {listing && !listing.canUpload && (
+      {listing && !canUpload && (
         <p className="empty-note">نقش شما اجازه آپلود عکس و سند ندارد.</p>
       )}
 
-      {listing?.canUpload && (
+      {canUpload && (
         <form onSubmit={handleUpload} className="form form-grid attachment-form">
           <label className="field">
             <span>فایل عکس یا سند</span>
             <input ref={fileRef} type="file" accept={ACCEPT} required />
             <small className="field-hint">
               عکس jpg/png/webp/gif و سند pdf/doc/docx/xls/xlsx/ppt/pptx/txt/csv — حداکثر{' '}
-              {showFileSize(listing.maxSizeBytes)}
+              {showFileSize(maxSizeBytes)}
             </small>
           </label>
           <label className="field">
