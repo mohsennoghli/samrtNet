@@ -1,4 +1,5 @@
 import type { Equipment, EquipmentStatus } from '../types.ts';
+import { EquipmentQr } from './EquipmentQr.tsx';
 
 // برچسب فارسی وضعیت تجهیز
 const STATUS_LABELS: Record<EquipmentStatus, string> = {
@@ -13,21 +14,47 @@ interface EquipmentCardProps {
   equipment: Equipment;
   onOpen: (id: number) => void;
   onEdit?: (equipment: Equipment) => void;
+  // چاپ برچسب همین دستگاه و انتخاب برای چاپ دسته‌ای برچسب‌ها
+  onPrintLabel?: (equipment: Equipment) => void;
+  selected?: boolean;
+  onToggleSelect?: (equipment: Equipment) => void;
 }
 
-export default function EquipmentCard({ equipment, onOpen, onEdit }: EquipmentCardProps) {
+export default function EquipmentCard({
+  equipment,
+  onOpen,
+  onEdit,
+  onPrintLabel,
+  selected,
+  onToggleSelect,
+}: EquipmentCardProps) {
   const workOrderCount = equipment.workOrders?.length ?? 0;
   const calibrationCount = equipment.calibrations?.length ?? 0;
 
   return (
-    <article className="equipment-card">
-      <div>
+    <article className={`equipment-card${selected ? ' selected' : ''}`}>
+      <div className="card-top">
         <span className={`status-badge status-${equipment.status}`}>
           {STATUS_LABELS[equipment.status]}
         </span>
+        {onToggleSelect && (
+          <label className="card-select">
+            <input
+              type="checkbox"
+              checked={!!selected}
+              onChange={() => onToggleSelect(equipment)}
+            />
+            انتخاب برای برچسب
+          </label>
+        )}
       </div>
-      <h3>{equipment.name}</h3>
-      <div className="code">کد: {equipment.code}</div>
+      <div className="card-head-row">
+        <div>
+          <h3>{equipment.name}</h3>
+          <div className="code">کد: {equipment.code}</div>
+        </div>
+        <EquipmentQr code={equipment.code} size={72} />
+      </div>
       <dl>
         <dt>مدل:</dt>
         <dd>{equipment.model ?? '—'}</dd>
@@ -57,6 +84,11 @@ export default function EquipmentCard({ equipment, onOpen, onEdit }: EquipmentCa
         {onEdit && (
           <button className="btn btn-outline" onClick={() => onEdit(equipment)}>
             ویرایش
+          </button>
+        )}
+        {onPrintLabel && (
+          <button className="btn btn-outline" onClick={() => onPrintLabel(equipment)}>
+            چاپ برچسب
           </button>
         )}
       </div>

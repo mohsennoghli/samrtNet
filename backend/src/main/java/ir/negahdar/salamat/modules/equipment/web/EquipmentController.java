@@ -37,6 +37,12 @@ public class EquipmentController {
         return equipmentService.search(q);
     }
 
+    /** پیدا کردن دستگاه با کد (اسکن QR/بارکد برچسب یا ورود دستی کد) */
+    @GetMapping("/by-code/{code}")
+    public EquipmentDtos.Response getByCode(@PathVariable String code) {
+        return equipmentService.getByCode(code);
+    }
+
     @GetMapping("/{id}")
     public EquipmentDtos.Response getById(@PathVariable Long id) {
         return equipmentService.getById(id);

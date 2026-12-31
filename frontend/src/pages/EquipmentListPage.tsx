@@ -4,9 +4,11 @@ import type { Equipment, EquipmentStatus } from '../types.ts';
 import EquipmentCard from '../components/EquipmentCard.tsx';
 import EquipmentForm from '../components/EquipmentForm.tsx';
 import EquipmentImport from '../components/EquipmentImport.tsx';
+import LabelPrintModal from '../components/LabelPrintModal.tsx';
 
 interface EquipmentListPageProps {
   onOpenEquipment: (id: number) => void;
+  onOpenScanner?: () => void;
 }
 
 type StatusFilter = 'ALL' | EquipmentStatus;
@@ -24,7 +26,7 @@ function normalizeFa(value: string): string {
   return value.replace(/ي/g, 'ی').replace(/ك/g, 'ک').toLowerCase();
 }
 
-export default function EquipmentListPage({ onOpenEquipment }: EquipmentListPageProps) {
+export default function EquipmentListPage({ onOpenEquipment, onOpenScanner }: EquipmentListPageProps) {
   const [equipment, setEquipment] = useState<Equipment[]>([]);
   const [filter, setFilter] = useState<StatusFilter>('ALL');
   const [search, setSearch] = useState('');
@@ -36,6 +38,9 @@ export default function EquipmentListPage({ onOpenEquipment }: EquipmentListPage
   >(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  // انتخاب دستگاه‌ها برای چاپ دسته‌ای برچسب و برچسب‌های در حال چاپ
+  const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
+  const [labelEquipment, setLabelEquipment] = useState<Equipment[] | null>(null);
 
   function load() {
     setLoading(true);
@@ -83,6 +88,11 @@ export default function EquipmentListPage({ onOpenEquipment }: EquipmentListPage
           <p className="page-subtitle">همه تجهیزات ثبت‌شده در سامانه</p>
         </div>
         <div className="page-head-actions">
+          {onOpenScanner && (
+            <button type="button" className="btn btn-outline" onClick={onOpenScanner}>
+              اسکن QR دستگاه
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-outline"
@@ -150,6 +160,42 @@ export default function EquipmentListPage({ onOpenEquipment }: EquipmentListPage
       )}
 
       {!loading && !error && visible.length > 0 && (
+        <div className="label-batch-bar">
+          <span>
+            {selectedIds.size === 0
+              ? 'برای چاپ دسته‌ای برچسب، دستگاه‌ها را انتخاب کنید.'
+              : `${selectedIds.size.toLocaleString('fa-IR')} دستگاه برای چاپ برچسب انتخاب شده است.`}
+          </span>
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => setSelectedIds(new Set(visible.map((e) => e.id)))}
+          >
+            انتخاب همه نمایش‌داده‌شده
+          </button>
+          {selectedIds.size > 0 && (
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => setSelectedIds(new Set())}
+            >
+              پاک کردن انتخاب
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn"
+            disabled={selectedIds.size === 0}
+            onClick={() =>
+              setLabelEquipment(equipment.filter((e) => selectedIds.has(e.id)))
+            }
+          >
+            چاپ برچسب‌های انتخاب‌شده
+          </button>
+        </div>
+      )}
+
+      {!loading && !error && visible.length > 0 && (
         <div className="cards-grid">
           {visible.map((item) => (
             <EquipmentCard
@@ -160,9 +206,26 @@ export default function EquipmentListPage({ onOpenEquipment }: EquipmentListPage
                 setSuccess(null);
                 setFormTarget({ mode: 'edit', equipment: eq });
               }}
+              onPrintLabel={(eq) => setLabelEquipment([eq])}
+              selected={selectedIds.has(item.id)}
+              onToggleSelect={(eq) =>
+                setSelectedIds((prev) => {
+                  const next = new Set(prev);
+                  if (next.has(eq.id)) next.delete(eq.id);
+                  else next.add(eq.id);
+                  return next;
+                })
+              }
             />
           ))}
         </div>
+      )}
+
+      {labelEquipment && labelEquipment.length > 0 && (
+        <LabelPrintModal
+          equipment={labelEquipment}
+          onClose={() => setLabelEquipment(null)}
+        />
       )}
 
       {importOpen && (

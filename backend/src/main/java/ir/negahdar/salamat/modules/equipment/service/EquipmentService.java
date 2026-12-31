@@ -8,6 +8,8 @@ import java.util.List;
 public interface EquipmentService {
     public EquipmentDtos.Response create(EquipmentDtos.Create dto);
     public EquipmentDtos.Response getById(Long id);
+    /** پیدا کردن دستگاه با کدش (اسکن QR/بارکد یا ورود دستی کد) */
+    public EquipmentDtos.Response getByCode(String code);
     public List<EquipmentDtos.Response> listAll();
     public List<EquipmentDtos.Response> search(String q);
     public EquipmentDtos.Response update(Long id, EquipmentDtos.Update dto);

@@ -9,6 +9,8 @@ import org.springframework.data.repository.query.Param;
 
 public interface EquipmentRepository extends JpaRepository<Equipment, Long> {
     Optional<Equipment> findByCode(String code);
+    // برای اسکن QR/بارکد و ورود دستی کد: بزرگی/کوچکی حروف لاتین مهم نیست.
+    Optional<Equipment> findByCodeIgnoreCase(String code);
     Optional<Equipment> findBySerialNo(String serialNo);
     boolean existsBySerialNo(String serialNo);
 

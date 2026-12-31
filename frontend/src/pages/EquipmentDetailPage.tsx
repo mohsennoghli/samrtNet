@@ -3,6 +3,9 @@ import { getCompleteRecord } from '../api.ts';
 import type { CalibrationResult, Equipment, EquipmentStatus } from '../types.ts';
 import { showJalaliDate } from '../labels.ts';
 import EquipmentForm from '../components/EquipmentForm.tsx';
+import LabelPrintModal from '../components/LabelPrintModal.tsx';
+import { EquipmentBarcode, EquipmentQr } from '../components/EquipmentQr.tsx';
+import { equipmentQrPayload } from '../qr.ts';
 
 interface EquipmentDetailPageProps {
   equipmentId: number;
@@ -53,6 +56,7 @@ export default function EquipmentDetailPage({ equipmentId, onBack }: EquipmentDe
   const [error, setError] = useState<string | null>(null);
   const [editing, setEditing] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
+  const [labelOpen, setLabelOpen] = useState(false);
 
   function load() {
     setLoading(true);
@@ -104,16 +108,25 @@ export default function EquipmentDetailPage({ equipmentId, onBack }: EquipmentDe
             </span>
           </p>
         </div>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => {
-            setSuccess(null);
-            setEditing(true);
-          }}
-        >
-          ویرایش دستگاه
-        </button>
+        <div className="page-head-actions">
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => setLabelOpen(true)}
+          >
+            چاپ برچسب QR
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              setSuccess(null);
+              setEditing(true);
+            }}
+          >
+            ویرایش دستگاه
+          </button>
+        </div>
       </div>
 
       {success && (
@@ -153,6 +166,34 @@ export default function EquipmentDetailPage({ equipmentId, onBack }: EquipmentDe
               }
             />
           </dl>
+        </section>
+
+        {/* QR و بارکد برچسب دستگاه */}
+        <section className="detail-section">
+          <h2>برچسب QR و بارکد</h2>
+          <div className="detail-qr-row">
+            <EquipmentQr code={equipment.code} size={140} />
+            <div className="detail-qr-info">
+              <div className="equipment-label-code" dir="ltr">
+                {equipment.code}
+              </div>
+              <EquipmentBarcode code={equipment.code} height={44} />
+              <p className="field-hint">
+                اسکن این QR با دوربین موبایل یا صفحه «اسکن QR» پرونده همین دستگاه
+                را باز می‌کند.
+              </p>
+              <p className="detail-qr-link" dir="ltr">
+                {equipmentQrPayload(equipment.code)}
+              </p>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={() => setLabelOpen(true)}
+              >
+                چاپ برچسب این دستگاه
+              </button>
+            </div>
+          </div>
         </section>
 
         {/* اسناد */}
@@ -320,6 +361,10 @@ export default function EquipmentDetailPage({ equipmentId, onBack }: EquipmentDe
           )}
         </section>
       </div>
+
+      {labelOpen && (
+        <LabelPrintModal equipment={[equipment]} onClose={() => setLabelOpen(false)} />
+      )}
 
       {editing && (
         <EquipmentForm

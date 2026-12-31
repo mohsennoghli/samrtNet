@@ -107,6 +107,37 @@ public class EquipmentServiceImpl implements EquipmentService {
         return toResponse(findOrThrow(id));
     }
 
+    /**
+     * پیدا کردن دستگاه با کدش برای اسکن QR/بارکد و ورود دستی کد.
+     * فاصله‌های اضافه و ارقام فارسی/عربی (مثلاً «MON-۰۰۰۱» با صفحه‌کلید فارسی)
+     * نرمال می‌شوند و بزرگی/کوچکی حروف لاتین مهم نیست.
+     */
+    @Transactional(readOnly = true)
+    @Override
+    public EquipmentDtos.Response getByCode(String code) {
+        String normalized = normalizeCode(code);
+        if (normalized == null) {
+            throw new NotFoundException("کد دستگاه وارد نشده است؛ کد روی برچسب را وارد کنید.");
+        }
+        return equipmentRepository.findByCodeIgnoreCase(normalized)
+                .map(this::toResponse)
+                .orElseThrow(() -> new NotFoundException(
+                        "دستگاهی با کد «" + normalized + "» پیدا نشد؛ کد روی برچسب را بررسی کنید."));
+    }
+
+    /** نرمال‌سازی کد ورودی اسکن/دستی: trim و تبدیل ارقام فارسی و عربی به لاتین */
+    static String normalizeCode(String code) {
+        if (code == null) return null;
+        StringBuilder out = new StringBuilder(code.length());
+        for (char c : code.trim().toCharArray()) {
+            if (c >= '۰' && c <= '۹') out.append((char) ('0' + (c - '۰')));
+            else if (c >= '٠' && c <= '٩') out.append((char) ('0' + (c - '٠')));
+            else out.append(c);
+        }
+        String result = out.toString().trim();
+        return result.isEmpty() ? null : result;
+    }
+
     @Transactional(readOnly = true)
     @Override
     public List<EquipmentDtos.Response> listAll() {

@@ -119,6 +119,12 @@ export function getEquipment(id: number): Promise<Equipment> {
   return request<Equipment>(`/api/equipment/${id}`);
 }
 
+// پیدا کردن دستگاه با کد (اسکن QR/بارکد برچسب یا ورود دستی کد)؛
+// کد ناموجود خطای فارسی «پیدا نشد» از سرور می‌گیرد.
+export function getEquipmentByCode(code: string): Promise<Equipment> {
+  return request<Equipment>(`/api/equipment/by-code/${encodeURIComponent(code)}`);
+}
+
 // ---- دستیار هوشمند فاز ۲ (چت) ----
 
 export function sendAssistantMessage(message: string): Promise<AssistantChatResponse> {

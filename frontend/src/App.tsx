@@ -18,9 +18,11 @@ import ContactPage from './pages/ContactPage.tsx';
 import PredictionPage from './pages/PredictionPage.tsx';
 import AssistantPage from './pages/AssistantPage.tsx';
 import ReminderPage from './pages/ReminderPage.tsx';
+import ScanPage from './pages/ScanPage.tsx';
 import Icon, { type IconName } from './components/icons.tsx';
 import AssistantChat from './components/AssistantChat.tsx';
-import { clearStoredToken, logout } from './api.ts';
+import { clearStoredToken, getEquipmentByCode, logout } from './api.ts';
+import { normalizeCodeInput } from './qr.ts';
 import type { AuthUser } from './types.ts';
 
 // مسیریابی ساده بدون کتابخانه: صفحه جاری در state نگه داشته می‌شود.
@@ -28,6 +30,7 @@ type Route =
   | { name: 'home' }
   | { name: 'assistant' }
   | { name: 'list' }
+  | { name: 'scan' }
   | { name: 'detail'; equipmentId: number }
   | { name: 'pm' }
   | { name: 'repair' }
@@ -60,6 +63,7 @@ const MENU: MenuEntry[] = [
   { kind: 'leaf', route: 'home', label: 'خانه', icon: 'home' },
   { kind: 'leaf', route: 'assistant', label: 'دستیار چتی', icon: 'chat' },
   { kind: 'leaf', route: 'list', label: 'تجهیزات', icon: 'monitor' },
+  { kind: 'leaf', route: 'scan', label: 'اسکن QR دستگاه', icon: 'qr' },
   {
     kind: 'group',
     key: 'planned',
@@ -123,6 +127,34 @@ export default function App() {
     admin: true,
   });
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  // کد دستگاه از لینک QR برچسب (?equipment=کد): اگر کاربر وارد نشده باشد
+  // بعد از ورود پرونده همان دستگاه باز می‌شود.
+  const [pendingEquipmentCode, setPendingEquipmentCode] = useState<string | null>(
+    () => {
+      const code = new URLSearchParams(window.location.search).get('equipment');
+      return code ? normalizeCodeInput(code) || null : null;
+    },
+  );
+  const [qrLinkError, setQrLinkError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!user || !pendingEquipmentCode) return;
+    const code = pendingEquipmentCode;
+    setPendingEquipmentCode(null);
+    // پارامتر کد از نشانی پاک شود تا با رفرش دوباره باز نشود.
+    const url = new URL(window.location.href);
+    url.searchParams.delete('equipment');
+    window.history.replaceState(null, '', url.toString());
+    getEquipmentByCode(code)
+      .then((equipment) => setRoute({ name: 'detail', equipmentId: equipment.id }))
+      .catch((err: unknown) =>
+        setQrLinkError(
+          err instanceof Error
+            ? err.message
+            : `دستگاهی با کد «${code}» پیدا نشد؛ کد روی برچسب را بررسی کنید.`,
+        ),
+      );
+  }, [user, pendingEquipmentCode]);
 
   useEffect(() => {
     if (user) sessionStorage.setItem(SESSION_KEY, JSON.stringify(user));
@@ -284,6 +316,14 @@ export default function App() {
         </aside>
 
         <main className="container app-main">
+          {qrLinkError && (
+            <div className="error-box" role="alert">
+              <p>{qrLinkError}</p>
+              <button className="btn" onClick={() => setQrLinkError(null)}>
+                بستن
+              </button>
+            </div>
+          )}
           {route.name === 'home' && (
             <HomePage
               onOpenEquipment={openEquipment}
@@ -296,8 +336,12 @@ export default function App() {
             <AssistantPage navigation={assistantNavigation} />
           )}
           {route.name === 'list' && (
-            <EquipmentListPage onOpenEquipment={openEquipment} />
+            <EquipmentListPage
+              onOpenEquipment={openEquipment}
+              onOpenScanner={() => setRoute({ name: 'scan' })}
+            />
           )}
+          {route.name === 'scan' && <ScanPage onOpenEquipment={openEquipment} />}
           {route.name === 'detail' && (
             <EquipmentDetailPage
               equipmentId={route.equipmentId}
