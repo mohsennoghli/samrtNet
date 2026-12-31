@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends, Response
 
-from app.deps import get_current_user
+from app.api.deps import get_current_user
 from app.services import reports as service
 
 router = APIRouter(prefix="/api/reports", tags=["گزارش‌ها"])

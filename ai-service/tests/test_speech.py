@@ -13,7 +13,8 @@ from types import SimpleNamespace
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app import auth, speech
+from app.core import security as auth
+from app.voice import transcription as speech
 
 
 class FakeModel:

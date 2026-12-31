@@ -2,8 +2,8 @@
 
 from datetime import date, datetime
 
-from app.db import next_sequence, read_conn, transaction
-from app.rules import OPEN_STATUSES
+from app.domain.rules import OPEN_STATUSES
+from app.infrastructure.db import next_sequence, read_conn, transaction
 
 _BASE_SELECT = """
 SELECT p.id,

@@ -2,8 +2,8 @@
 
 from fastapi import APIRouter, Depends
 
-from app.deps import get_current_user
-from app.schemas import WorkOrderComplete, WorkOrderStatusUpdate
+from app.api.deps import get_current_user
+from app.api.schemas import WorkOrderComplete, WorkOrderStatusUpdate
 from app.services import work_orders as service
 
 router = APIRouter(prefix="/api/work-orders", tags=["دستور کار"])

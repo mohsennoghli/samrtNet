@@ -4,7 +4,7 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, Query
 
-from app.deps import get_current_user
+from app.api.deps import get_current_user
 from app.services import pm_plans as service
 
 router = APIRouter(prefix="/api/pm-plans", tags=["نت برنامه‌ای"])

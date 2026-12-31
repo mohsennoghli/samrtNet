@@ -8,9 +8,9 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends
 
-from app import auth
-from app.deps import get_current_user
-from app.schemas import ChangePasswordRequest, LoginRequest
+from app.api.deps import get_current_user
+from app.api.schemas import ChangePasswordRequest, LoginRequest
+from app.core import security as auth
 from app.services import users as user_service
 
 router = APIRouter(tags=["احراز هویت"])

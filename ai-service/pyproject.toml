@@ -1,0 +1,44 @@
+# تعریف بسته بک‌اند پایتون نگهدار سلامت.
+# نصب روزمره (محلی و Docker) همچنان با requirements.txt است؛ وابستگی‌های
+# اینجا همان فهرست‌اند و اگر یکی عوض شد، دیگری هم باید عوض شود.
+# فرمان صوتی آفلاین در requirements-voice.txt / extra به نام voice است.
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "negahdar-ai-service"
+version = "1.0.0"
+description = "بک‌اند پایتون نگهدار سلامت: آینه بک‌اند جاوا + تحلیل، پیش‌بینی و دستیار چتی فارسی"
+requires-python = ">=3.10"
+dependencies = [
+    "fastapi",
+    "uvicorn",
+    "python-multipart",
+    "psycopg[binary]",
+    "pydantic",
+    "pyjwt",
+    "bcrypt",
+    "openai",
+    # پین‌شده؛ دلیلش در requirements.txt آمده است.
+    "opentelemetry-api==1.45.0",
+]
+
+[project.optional-dependencies]
+voice = [
+    "faster-whisper",
+    "av<19",
+]
+
+[tool.setuptools.packages.find]
+include = ["app*"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E", "F", "I"]
+# رشته‌های فارسی پیام‌ها عمداً یک‌خطی می‌مانند تا متن دقیقشان عوض نشود.
+ignore = ["E501"]

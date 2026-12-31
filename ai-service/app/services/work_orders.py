@@ -2,9 +2,10 @@
 
 from datetime import datetime
 
-from app.db import read_conn, transaction
-from app.errors import BadRequestError, NotFoundError
-from app.rules import WORK_ORDER_STATUSES, can_complete_from, is_transition_allowed
+from app.core.errors import BadRequestError
+from app.domain.rules import WORK_ORDER_STATUSES, can_complete_from, is_transition_allowed
+from app.infrastructure.db import read_conn, transaction
+from app.services._common import fetch_one_or_404
 
 _BASE_SELECT = """
 SELECT w.id, w.wo_no AS "woNo",
@@ -24,12 +25,12 @@ LEFT JOIN users u ON u.id = w.assigned_to
 """
 
 
-def _get_row(cur, work_order_id: int) -> dict:
-    cur.execute(_BASE_SELECT + "WHERE w.id = %s", (work_order_id,))
-    row = cur.fetchone()
-    if row is None:
-        raise NotFoundError(f"دستور کار یافت نشد: {work_order_id}")
-    return dict(row)
+def get_row(cur, work_order_id: int) -> dict:
+    """یک دستور کار با شناسه؛ تبدیل درخواست تعمیر هم از همین استفاده می‌کند."""
+    return fetch_one_or_404(
+        cur, _BASE_SELECT + "WHERE w.id = %s", (work_order_id,),
+        f"دستور کار یافت نشد: {work_order_id}",
+    )
 
 
 def list_all(equipment_id: int | None = None, status: str | None = None) -> list:
@@ -56,7 +57,7 @@ def list_all(equipment_id: int | None = None, status: str | None = None) -> list
 
 def get_by_id(work_order_id: int) -> dict:
     with read_conn() as cur:
-        return _get_row(cur, work_order_id)
+        return get_row(cur, work_order_id)
 
 
 def update_status(work_order_id: int, new_status_raw: str) -> dict:
@@ -68,7 +69,7 @@ def update_status(work_order_id: int, new_status_raw: str) -> dict:
     if new_status not in WORK_ORDER_STATUSES:
         raise BadRequestError(f"وضعیت نامعتبر: {new_status_raw}")
     with transaction() as cur:
-        row = _get_row(cur, work_order_id)
+        row = get_row(cur, work_order_id)
         current = row["status"]
         if not is_transition_allowed(current, new_status):
             raise BadRequestError(f"گذر وضعیت از {current} به {new_status} مجاز نیست")
@@ -84,13 +85,13 @@ def update_status(work_order_id: int, new_status_raw: str) -> dict:
                 "UPDATE equipment SET status = 'ACTIVE' WHERE id = %s",
                 (row["equipmentId"],),
             )
-        return _get_row(cur, work_order_id)
+        return get_row(cur, work_order_id)
 
 
 def complete(work_order_id: int, dto) -> dict:
     """ثبت نتیجه کار: ساعت کارکرد، تاریخ انجام، علت تأخیر و شرح نتیجه."""
     with transaction() as cur:
-        row = _get_row(cur, work_order_id)
+        row = get_row(cur, work_order_id)
         current = row["status"]
         if not can_complete_from(current):
             raise BadRequestError(
@@ -113,15 +114,8 @@ def complete(work_order_id: int, dto) -> dict:
             """,
             (dto.laborHours, dto.completedAt, delay_reason, completion_notes, work_order_id),
         )
-        return _get_row(cur, work_order_id)
+        return get_row(cur, work_order_id)
 
-
-def exists_by_equipment_id(equipment_id: int) -> bool:
-    with read_conn() as cur:
-        cur.execute(
-            "SELECT 1 FROM work_orders WHERE equipment_id = %s LIMIT 1", (equipment_id,)
-        )
-        return cur.fetchone() is not None
 
 
 def list_open() -> list:

@@ -20,7 +20,7 @@
 - اسپرینگ: `spring-ai-starter-model-openai` (BOM 1.1.8) در pom؛ متدهای
   `AssistantTools` با `@Tool` علامت خورده‌اند؛ `AssistantServiceImpl`
   کلاینت را فقط وقتی می‌سازد که `OPENAI_API_KEY` تنظیم شده باشد.
-- پایتون: بسته `openai` در requirements؛ `app/llm.py` با همان ابزارها و
+- پایتون: بسته `openai` در requirements؛ `app/assistant/llm.py` با همان ابزارها و
   همان system prompt؛ اگر کلید یا بسته نباشد، `llm_chat` مقدار None
   برمی‌گرداند و مفسر قانون‌محور جایگزین می‌شود.
 

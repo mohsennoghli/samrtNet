@@ -26,10 +26,12 @@ import tempfile
 import threading
 from pathlib import Path
 
-MODEL_NAME = os.environ.get("WHISPER_MODEL", "small")
-DEVICE = os.environ.get("WHISPER_DEVICE", "cpu")
-COMPUTE_TYPE = os.environ.get("WHISPER_COMPUTE_TYPE", "int8")
-MODEL_DIR = os.environ.get("WHISPER_MODEL_DIR") or None
+from app.core import config
+
+MODEL_NAME = config.WHISPER_MODEL
+DEVICE = config.WHISPER_DEVICE
+COMPUTE_TYPE = config.WHISPER_COMPUTE_TYPE
+MODEL_DIR = config.WHISPER_MODEL_DIR
 
 # سقف حجم فایل صوتی فرمان (حدود چند دقیقه صدای فشرده مرورگر).
 MAX_AUDIO_BYTES = 15 * 1024 * 1024

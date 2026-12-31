@@ -2,8 +2,8 @@
 
 from datetime import date
 
-from app.db import read_conn
-from app.rules import OPEN_STATUSES
+from app.domain.rules import OPEN_STATUSES
+from app.infrastructure.db import read_conn
 
 
 def get_stats() -> dict:

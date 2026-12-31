@@ -21,6 +21,9 @@ pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
 
+یا بدون uvicorn در خط فرمان: `python -m app` (روی پورت ۸۰۰۰، بدون
+بارگذاری خودکار).
+
 سرویس روی `http://localhost:8000` بالا می‌آید و مستندات تعاملی در
 `http://localhost:8000/docs` است. اگر دیتابیس روی آدرس دیگری است،
 متغیر محیطی `DATABASE_URL` را بگذارید (پیش‌فرض
@@ -33,6 +36,32 @@ uvicorn app.main:app --reload
 ```bash
 docker compose up ai-service --build
 ```
+
+## ساختار بسته
+
+```
+app/
+  main.py            نقطه ورود؛ ساخت برنامه (uvicorn app.main:app)
+  __main__.py        اجرای مستقیم: python -m app
+  core/              تنظیمات (config — تنها خواننده متغیرهای محیطی)،
+                     خطاها (errors)، امنیت و JWT (security)
+  api/               لایه HTTP: routers/ (هر حوزه یک فایل)،
+                     schemas (ورودی‌ها)، deps (احراز هویت درخواست)
+  services/          منطق کسب‌وکار روی PostgreSQL؛ آینه سرویس‌های جاوا
+  domain/rules.py    قوانین خالص دامنه، بدون دیتابیس و وب
+  assistant/         تفسیر فرمان فارسی چت: command_parser (قانون‌محور)
+                     و llm (چت OpenAI با ابزار)
+  analytics/stats.py آمار و پیش‌بینی خرابی: MTBF، پارتو، امتیاز ریسک
+  voice/             فرمان صوتی آفلاین (transcription با faster-whisper)
+  infrastructure/    اتصال دیتابیس (db) و زمان‌بند روزانه PM (scheduler)
+tests/               تست‌های assert ساده، بدون pytest و بدون دیتابیس
+pyproject.toml       تعریف بسته و تنظیمات ruff
+```
+
+جهت وابستگی از بیرون به درون است: `api` به `services` و `assistant`
+و `analytics` و `voice` تکیه می‌کند؛ `services` به `domain` و
+`infrastructure` و `core`؛ و `domain` و `analytics` به هیچ لایه‌ای
+وابسته نیستند تا خالص و جدا تست شوند.
 
 ## Endpointها
 
@@ -106,14 +135,14 @@ uvicorn app.main:app --port 8000
 - زمان‌بند روزانه جاوا (ساخت دستور کار PM هر روز ساعت ۶ صبح) اینجا هم هست؛
   با یک نخ پس‌زمینه در راه‌اندازی سرویس.
 - چت، صدور دستور کار را با شدت درست (`TOLERABLE`) انجام می‌دهد.
-- تفسیر فرمان (`app/command_parser.py`) مستقل از ترتیب کلمات است:
+- تفسیر فرمان (`app/assistant/command_parser.py`) مستقل از ترتیب کلمات است:
   «ونتیلاتور ICU رو حکم کار بزن براش» و «بزن یه دستور کار واسه
   ونتیلاتور ICU» هر دو فهمیده می‌شوند.
 
 ## امنیت — هشدار JWT
 
 راز JWT از متغیر محیطی `JWT_SECRET` خوانده می‌شود؛ اگر نباشد، همان مقدار
-پیش‌فرض توسعه جاوا استفاده می‌شود (در `app/auth.py` — دقیقاً همان رشته‌ای
+پیش‌فرض توسعه جاوا استفاده می‌شود (در `app/core/config.py` — دقیقاً همان رشته‌ای
 که در `JwtService` جاوا است، تا توکن‌ها بین دو بک‌اند جابه‌جا شوند).
 
 **در پروداکشن حتماً `JWT_SECRET` را با یک راز تصادفی حداقل ۳۲ کاراکتری
@@ -122,7 +151,7 @@ uvicorn app.main:app --port 8000
 
 ## تست
 
-منطق خالص (`app/rules.py` و `app/stats.py`) بدون دیتابیس و بدون pytest
+منطق خالص (`app/domain/rules.py` و `app/analytics/stats.py`) بدون دیتابیس و بدون pytest
 تست می‌شود؛ تست JWT و BCrypt فقط وقتی اجرا می‌شود که `pyjwt` و `bcrypt`
 نصب باشند:
 
@@ -130,7 +159,14 @@ uvicorn app.main:app --port 8000
 python3 tests/test_stats.py
 python3 tests/test_routines.py
 python3 tests/test_command_parser.py
+python3 tests/test_speech.py
+python3 tests/test_api_contract.py
 ```
+
+تست آخر قرارداد بیرونی API را قفل می‌کند: مسیرهای کلیدی، سلامت،
+تفسیر فرمان (مسیری که جاوا صدا می‌زند) و پیش‌بینی خطر خرابی — بدون
+دیتابیس. مرتب‌بودن importها و خطاهای ساده با `ruff check app tests`
+سنجیده می‌شود (تنظیمات در `pyproject.toml`).
 
 ## نقشه راه
 

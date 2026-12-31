@@ -6,9 +6,9 @@ GET /{id} در جاوا نیست و به درخواست تسک اضافه شده
 
 from fastapi import APIRouter, Depends, Response
 
-from app import auth
-from app.deps import get_current_user, require_admin
-from app.schemas import ActiveUpdate, ResetPassword, UserCreate, UserUpdate
+from app.api.deps import get_current_user, require_admin
+from app.api.schemas import ActiveUpdate, ResetPassword, UserCreate, UserUpdate
+from app.core import security as auth
 from app.services import users as service
 
 router = APIRouter(

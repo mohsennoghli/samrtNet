@@ -16,12 +16,13 @@ POST /api/assistant/transcribe می‌فرستد؛ مدل محلی faster-whispe
 
 from fastapi import APIRouter, Depends, File, UploadFile
 
-from app import auth, speech
-from app.command_parser import parse_command
-from app.deps import get_current_user, require_valid_token
-from app.errors import ApiError, BadRequestError
-from app.schemas import ChatRequest
+from app.api.deps import get_current_user, require_valid_token
+from app.api.schemas import ChatRequest
+from app.assistant.command_parser import parse_command
+from app.core import security as auth
+from app.core.errors import ApiError, BadRequestError
 from app.services import assistant as assistant_service
+from app.voice import transcription as speech
 
 router = APIRouter(tags=["دستیار هوشمند"])
 

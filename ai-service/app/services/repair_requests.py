@@ -1,8 +1,10 @@
 """درخواست تعمیر؛ معادل RepairRequestServiceImpl جاوا."""
 
-from app.db import next_sequence, read_conn, transaction
-from app.errors import BadRequestError, NotFoundError
-from app.rules import REQUEST_SEVERITIES, severity_to_priority
+from app.core.errors import BadRequestError
+from app.domain.rules import REQUEST_SEVERITIES, severity_to_priority
+from app.infrastructure.db import next_sequence, read_conn, transaction
+from app.services._common import fetch_one_or_404
+from app.services._common import require_row as _require
 
 _BASE_SELECT = """
 SELECT r.id, r.request_no AS "requestNo",
@@ -19,17 +21,10 @@ JOIN users u ON u.id = r.requester_id
 
 
 def _get_row(cur, request_id: int) -> dict:
-    cur.execute(_BASE_SELECT + "WHERE r.id = %s", (request_id,))
-    row = cur.fetchone()
-    if row is None:
-        raise NotFoundError(f"درخواست تعمیر یافت نشد: {request_id}")
-    return dict(row)
-
-
-def _require(cur, table: str, row_id: int, message: str) -> None:
-    cur.execute(f"SELECT 1 FROM {table} WHERE id = %s", (row_id,))
-    if cur.fetchone() is None:
-        raise NotFoundError(f"{message}: {row_id}")
+    return fetch_one_or_404(
+        cur, _BASE_SELECT + "WHERE r.id = %s", (request_id,),
+        f"درخواست تعمیر یافت نشد: {request_id}",
+    )
 
 
 def create(dto) -> dict:
@@ -120,7 +115,7 @@ def convert_to_work_order(request_id: int) -> dict:
             "UPDATE equipment SET status = 'IN_REPAIR' WHERE id = %s",
             (request["equipmentId"],),
         )
-        return wo_service._get_row(cur, work_order_id)
+        return wo_service.get_row(cur, work_order_id)
 
 
 def reject(request_id: int, reason: str | None) -> dict:

@@ -9,7 +9,7 @@ import org.springframework.stereotype.Component;
 
 /**
  * مفسر قانون‌محور فارسی چت در جاوا؛ جایگزین ai-service پایتون وقتی
- * خاموش است و دقیقاً همان گرامر app/command_parser.py را دارد: فقط
+ * خاموش است و دقیقاً همان گرامر app/assistant/command_parser.py را دارد: فقط
  * intent و موجودیت‌ها، بدون اجرا و بدون دسترسی به دیتابیس. اجرا و
  * اعتبارسنجی با داده واقعی همیشه در جاوا انجام می‌شود.
  *

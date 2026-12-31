@@ -8,7 +8,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app.command_parser import parse_command
+from app.assistant.command_parser import parse_command
 
 
 def test_create_work_order_with_hokm_kar():

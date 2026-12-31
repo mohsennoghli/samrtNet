@@ -3,12 +3,9 @@
 قالب توکن دقیقاً مثل جاوا است: HS256، هدر {"alg": "HS256", "typ": "JWT"}،
 ادعاها: sub شناسه کاربر (رشته)، username ،role نام نقش، ver نسخه توکن،
 jti شناسه یکتا، iat و exp؛ اعتبار ۸ ساعت.
-راز از متغیر محیطی JWT_SECRET خوانده می‌شود؛ اگر نباشد، همان مقدار
-پیش‌فرض توسعه جاوا استفاده می‌شود (فقط برای توسعه — در تولید حتماً
-JWT_SECRET واقعی با حداقل ۳۲ کاراکتر تصادفی گذاشته شود).
+راز از app.core.config می‌آید (متغیر محیطی JWT_SECRET).
 """
 
-import os
 import time
 import uuid
 from dataclasses import dataclass
@@ -17,11 +14,8 @@ from datetime import datetime, timedelta
 import bcrypt
 import jwt
 
-# مقدار پیش‌فرض توسعه؛ در زمان ساخت از JwtService جاوا برداشته شده است
-# (همان رشته) و هرگز نباید در تولید استفاده شود.
-DEV_DEFAULT_SECRET = "dev-only-change-me-in-production-0123456789abcdef"
+from app.core.config import JWT_SECRET
 
-JWT_SECRET = os.environ.get("JWT_SECRET") or DEV_DEFAULT_SECRET
 TOKEN_TTL_SECONDS = 8 * 60 * 60
 
 # قفل حساب پس از ورودهای ناموفق — مثل LoginAttemptService جاوا.

@@ -96,6 +96,11 @@ def normalize_persian(text: str) -> str:
     return re.sub(r"\s+", " ", text.replace("ي", "ی").replace("ك", "ک")).strip()
 
 
+def contains_any(text: str, *words: str) -> bool:
+    """آیا دست‌کم یکی از واژه‌ها در متن هست؟ (کمک‌تابع مفسر فرمان و دستیار)"""
+    return any(word in text for word in words)
+
+
 def strip_command_words(text: str) -> str:
     """حذف کلمات دستوری از پیام چت — مثل AssistantServiceImpl جاوا."""
     result = f" {text} "

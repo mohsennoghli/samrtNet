@@ -2,8 +2,8 @@
 
 from fastapi import APIRouter, Depends, Response
 
-from app.deps import get_current_user
-from app.schemas import EquipmentCreate, EquipmentUpdate
+from app.api.deps import get_current_user
+from app.api.schemas import EquipmentCreate, EquipmentUpdate
 from app.services import equipment as service
 
 router = APIRouter(prefix="/api/equipment", tags=["تجهیزات"])

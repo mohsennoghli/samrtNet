@@ -2,8 +2,8 @@
 
 from fastapi import APIRouter, Depends
 
-from app.deps import get_current_user
-from app.schemas import RejectRequest, RepairRequestCreate
+from app.api.deps import get_current_user
+from app.api.schemas import RejectRequest, RepairRequestCreate
 from app.services import repair_requests as service
 
 router = APIRouter(prefix="/api/repair-requests", tags=["درخواست تعمیر"])

@@ -13,7 +13,8 @@
 
 import re
 
-from app.rules import normalize_persian
+from app.domain.rules import contains_any as _contains_any
+from app.domain.rules import normalize_persian
 
 _DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 _WO_RE = re.compile(r"\bWO\s*-?\s*(\d{1,6})\b", re.IGNORECASE)
@@ -286,9 +287,6 @@ def _normalize(text: str) -> str:
     normalized = normalize_persian(text.translate(_DIGITS))
     return normalized.replace("‌", " ").replace("تأیید", "تایید")
 
-
-def _contains_any(text: str, *words: str) -> bool:
-    return any(word in text for word in words)
 
 
 def _contains_password(text: str) -> bool:

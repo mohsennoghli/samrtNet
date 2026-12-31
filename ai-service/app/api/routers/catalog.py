@@ -2,7 +2,7 @@
 
 from fastapi import APIRouter, Depends
 
-from app.deps import get_current_user
+from app.api.deps import get_current_user
 from app.services import catalog as catalog_service
 from app.services import dashboard as dashboard_service
 

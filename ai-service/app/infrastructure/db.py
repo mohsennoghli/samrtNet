@@ -1,19 +1,14 @@
 """اتصال به PostgreSQL برنامه اصلی.
 
-نشانی اتصال از متغیر محیطی DATABASE_URL خوانده می‌شود؛
-پیش‌فرض، همان دیتابیس محلی برنامه اصلی است.
+نشانی اتصال از app.core.config می‌آید (متغیر محیطی DATABASE_URL).
 """
 
-import os
 from contextlib import contextmanager
 
 import psycopg
 from psycopg.rows import dict_row
 
-DATABASE_URL = os.environ.get(
-    "DATABASE_URL",
-    "postgresql://negahdar:negahdar@localhost:5432/negahdar",
-)
+from app.core.config import DATABASE_URL
 
 
 def get_conn():

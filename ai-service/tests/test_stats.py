@@ -1,4 +1,4 @@
-"""تست توابع خالص app.stats — فقط assert، بدون pytest.
+"""تست توابع خالص app.analytics.stats — فقط assert، بدون pytest.
 
 اجرا: python tests/test_stats.py
 """
@@ -9,7 +9,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app.stats import mtbf_days, next_service_due, pareto, risk_score
+from app.analytics.stats import mtbf_days, next_service_due, pareto, risk_score
 
 
 def test_mtbf():
@@ -53,7 +53,7 @@ def test_next_service_due():
 
 
 def test_failure_risk():
-    from app.stats import failure_risk
+    from app.analytics.stats import failure_risk
 
     # دستگاه جوان بدون خرابی و PM سالم: فقط AEM کم
     low = failure_risk({"equipmentId": 1, "ageRatio": 0.1, "failures12": 0,

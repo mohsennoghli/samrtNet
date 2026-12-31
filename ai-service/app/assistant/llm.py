@@ -7,10 +7,10 @@
 """
 
 import json
-import os
 
-from app.rules import EQ_STATUS_FA, WO_STATUS_FA
-from app.schemas import RepairRequestCreate
+from app.api.schemas import RepairRequestCreate
+from app.core import config
+from app.domain.rules import EQ_STATUS_FA, WO_STATUS_FA
 from app.services import assistant as assistant_service
 from app.services import equipment as equipment_service
 from app.services import pm_plans as pm_service
@@ -100,14 +100,14 @@ TOOLS = [
 
 def llm_chat(user_id: int, message: str) -> dict | None:
     """چت با OpenAI؛ در صورت نبود کلید/بسته/خطا، None تا مفسر قانون‌محور جایگزین شود."""
-    api_key = os.environ.get("OPENAI_API_KEY", "").strip()
+    api_key = config.openai_api_key()
     if not api_key:
         return None
     try:
         from openai import OpenAI
     except ImportError:
         return None
-    model = os.environ.get("OPENAI_MODEL", "gpt-4o-mini").strip() or "gpt-4o-mini"
+    model = config.openai_model()
     try:
         client = OpenAI(api_key=api_key)
         actions: list = []

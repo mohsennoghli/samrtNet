@@ -1,7 +1,7 @@
 """تست منطق خالص روتین‌ها — فقط assert، بدون pytest.
 
 اجرا: python3 tests/test_routines.py
-توابع app.rules و app.stats هیچ وابستگی به fastapi و psycopg ندارند.
+توابع app.domain.rules و app.analytics.stats هیچ وابستگی به fastapi و psycopg ندارند.
 تست JWT و BCrypt فقط وقتی اجرا می‌شود که pyjwt و bcrypt نصب باشند؛
 در غیر این صورت رد می‌شود و بقیه تست‌ها اجرا می‌شوند.
 """
@@ -11,7 +11,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from app.rules import (
+from app.analytics.stats import mtbf_days, pareto, risk_score
+from app.domain.rules import (
     can_complete_from,
     csv_escape,
     extract_equipment_name,
@@ -20,7 +21,6 @@ from app.rules import (
     severity_to_priority,
     strip_command_words,
 )
-from app.stats import mtbf_days, pareto, risk_score
 
 
 def test_status_transitions():
@@ -103,13 +103,13 @@ def test_stats_helpers():
 def test_jwt_and_bcrypt():
     """گردش کامل JWT و BCrypt؛ فقط وقتی pyjwt و bcrypt نصب باشند."""
     try:
-        import bcrypt
+        import bcrypt  # noqa: F401  (فقط برای سنجش نصب بودن)
         import jwt as pyjwt
     except ImportError:
         print("SKIP jwt/bcrypt: pyjwt یا bcrypt نصب نیست")
         return
 
-    from app import auth
+    from app.core import security as auth
 
     token = auth.create_token(5, "admin", "مدیر سیستم", 1)
     claims = auth.parse_token(token)

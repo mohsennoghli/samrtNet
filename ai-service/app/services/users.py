@@ -2,15 +2,16 @@
 
 from datetime import datetime
 
-from app import auth
-from app.db import read_conn, transaction
-from app.errors import (
+from app.core import security as auth
+from app.core.errors import (
     BadRequestError,
     ConflictError,
     LockedError,
     NotFoundError,
     UnauthorizedError,
 )
+from app.infrastructure.db import read_conn, transaction
+from app.services._common import fetch_one_or_404
 
 _BASE_SELECT = """
 SELECT u.id, u.full_name AS "fullName", u.username, u.mobile,
@@ -21,11 +22,10 @@ LEFT JOIN roles r ON r.id = u.role_id
 
 
 def _get_row(cur, user_id: int) -> dict:
-    cur.execute(_BASE_SELECT + "WHERE u.id = %s", (user_id,))
-    row = cur.fetchone()
-    if row is None:
-        raise NotFoundError(f"کاربر یافت نشد: {user_id}")
-    return dict(row)
+    return fetch_one_or_404(
+        cur, _BASE_SELECT + "WHERE u.id = %s", (user_id,),
+        f"کاربر یافت نشد: {user_id}",
+    )
 
 
 def _to_response(row: dict) -> dict:

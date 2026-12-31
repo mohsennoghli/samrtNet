@@ -7,8 +7,8 @@
 
 from fastapi import Depends, Request
 
-from app import auth
-from app.errors import ForbiddenError, UnauthorizedError
+from app.core import security as auth
+from app.core.errors import ForbiddenError, UnauthorizedError
 from app.services import users as user_service
 
 

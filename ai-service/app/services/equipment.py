@@ -1,8 +1,10 @@
 """تجهیزات؛ معادل EquipmentServiceImpl جاوا."""
 
-from app.db import next_sequence, read_conn, transaction
-from app.errors import BadRequestError, ConflictError, NotFoundError
-from app.rules import EQUIPMENT_STATUSES
+from app.core.errors import BadRequestError, ConflictError
+from app.domain.rules import EQUIPMENT_STATUSES
+from app.infrastructure.db import next_sequence, read_conn, transaction
+from app.services._common import fetch_one_or_404
+from app.services._common import require_row as _require
 
 _BASE_SELECT = """
 SELECT e.id, e.code, e.name,
@@ -21,19 +23,10 @@ LEFT JOIN users u ON u.id = e.responsible_user_id
 
 
 def _get_row(cur, equipment_id: int) -> dict:
-    cur.execute(_BASE_SELECT + "WHERE e.id = %s", (equipment_id,))
-    row = cur.fetchone()
-    if row is None:
-        raise NotFoundError(f"تجهیز یافت نشد: {equipment_id}")
-    return dict(row)
-
-
-def _require(cur, table: str, row_id: int, message: str) -> dict:
-    cur.execute(f"SELECT * FROM {table} WHERE id = %s", (row_id,))
-    row = cur.fetchone()
-    if row is None:
-        raise NotFoundError(f"{message}: {row_id}")
-    return row
+    return fetch_one_or_404(
+        cur, _BASE_SELECT + "WHERE e.id = %s", (equipment_id,),
+        f"تجهیز یافت نشد: {equipment_id}",
+    )
 
 
 def create(dto) -> dict:

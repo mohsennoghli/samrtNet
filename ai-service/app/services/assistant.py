@@ -10,14 +10,15 @@ FULL_STOP/DEGRADED/TOLERABLE دارد و valueOf("MEDIUM") خطا می‌دهد�
 فرستاده می‌شود که به اولویت MEDIUM نگاشت می‌شود — همان قصد جاوا.
 """
 
-from app.rules import (
+from app.api.schemas import RepairRequestCreate
+from app.domain.rules import (
     EQ_STATUS_FA,
     WO_STATUS_FA,
+    contains_any,
     extract_equipment_name,
     normalize_persian,
     strip_command_words,
 )
-from app.schemas import RepairRequestCreate
 from app.services import equipment as equipment_service
 from app.services import pm_plans as pm_service
 from app.services import repair_requests as request_service
@@ -72,7 +73,7 @@ def chat(user_id: int, message: str | None) -> dict:
     if not raw:
         return _reply(f"سلام! چه کاری برات انجام بدم؟ {help_text()}", [])
     # اول مدل زبانی (OpenAI)؛ اگر کلید نیست یا تماس خطا داد، مفسر قانون‌محور پایین جایگزین می‌شود.
-    from app import llm
+    from app.assistant import llm
 
     llm_result = llm.llm_chat(user_id, raw)
     if llm_result is not None:
@@ -90,7 +91,7 @@ def chat(user_id: int, message: str | None) -> dict:
     if ("سلام" in text or "درود" in text) and len(text) < 12:
         return _reply(f"سلام! خوشحالم که اینجایی. {help_text()}", [])
     if "دستور کار" in text:
-        if _contains_any(text, "بزن", "بساز", "ثبت", "ایجاد", "صادر", "باز کن"):
+        if contains_any(text, "بزن", "بساز", "ثبت", "ایجاد", "صادر", "باز کن"):
             return _create_work_order(user_id, raw, text)
         return _list_open_work_orders()
     if "گزارش" in text or "اعتباربخشی" in text:
@@ -211,9 +212,6 @@ def _equipment_info(query: str) -> dict:
         ],
     )
 
-
-def _contains_any(text: str, *words: str) -> bool:
-    return any(w in text for w in words)
 
 
 def _reply(text: str, actions: list) -> dict:

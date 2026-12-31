@@ -7,8 +7,8 @@ from datetime import date, datetime, timedelta
 
 from fastapi import APIRouter, HTTPException
 
-from app.db import get_conn
-from app.stats import failure_risk, mtbf_days, pareto, risk_score
+from app.analytics.stats import failure_risk, mtbf_days, pareto, risk_score
+from app.infrastructure.db import get_conn
 
 router = APIRouter(tags=["هوش مصنوعی"])
 

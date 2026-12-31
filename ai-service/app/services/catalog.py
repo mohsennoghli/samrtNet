@@ -1,6 +1,6 @@
 """کاتالوگ خرابی؛ معادل FailureCatalogServiceImpl جاوا."""
 
-from app.db import read_conn
+from app.infrastructure.db import read_conn
 
 
 def get_systems() -> list:
