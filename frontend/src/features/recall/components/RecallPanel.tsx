@@ -4,10 +4,12 @@ import type { EquipmentRecalls } from '@/features/recall/types.ts';
 import { RECALL_SEVERITY_LABELS } from '@/features/recall/labels.ts';
 import { showJalaliDate, showJalaliDateTime, toFaDigits } from '@/shared/lib/format.ts';
 import Icon from '@/shared/components/icons.tsx';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { recallActionTone, riskLevelTone } from '@/shared/lib/status.ts';
 
 /**
  * نشان هشدار فراخوان روی کارت دستگاه (گام ۹): تا بسته شدن فراخوان
- * می‌ماند؛ قرمز یعنی اقدام روی همین دستگاه تمام نشده و کهربایی یعنی
+ * می‌ماند؛ قرمز یعنی اقدام روی همین دستگاه تمام نشده و زرد یعنی
  * اقدام تمام شده ولی فراخوان هنوز باز است.
  */
 export function RecallBadge({
@@ -22,21 +24,23 @@ export function RecallBadge({
   if (!openRecallCount) return null;
   const pending = (openRecallPendingCount ?? 0) > 0;
   return (
-    <span
-      className={`recall-badge ${pending ? 'recall-pending' : 'recall-done'} recall-sev-${openRecallSeverity ?? 'MEDIUM'}`}
+    <StatusBadge
+      tone={pending ? 'danger' : 'warning'}
       title={
         pending
           ? 'این دستگاه مشمول فراخوان باز است و اقدامش تمام نشده است'
           : 'اقدام این دستگاه تمام شده ولی فراخوان هنوز بسته نشده است'
       }
-    >
-      <Icon name="alert" className="recall-badge-icon" />
-      فراخوان باز: {toFaDigits(openRecallCount)}
-      {openRecallSeverity && (
-        <> · خطر {RECALL_SEVERITY_LABELS[openRecallSeverity] ?? openRecallSeverity}</>
-      )}
-      {pending ? ' · اقدام تمام نشده' : ' · اقدام تمام شده'}
-    </span>
+      label={
+        <>
+          فراخوان باز: {toFaDigits(openRecallCount)}
+          {openRecallSeverity && (
+            <> · خطر {RECALL_SEVERITY_LABELS[openRecallSeverity] ?? openRecallSeverity}</>
+          )}
+          {pending ? ' · اقدام تمام نشده' : ' · اقدام تمام شده'}
+        </>
+      }
+    />
   );
 }
 
@@ -124,9 +128,9 @@ export default function RecallPanel({
               <tr key={item.itemId}>
                 <td>{item.referenceNo}</td>
                 <td>
-                  {item.title}
+                  {item.title}{' '}
                   {item.recallStatus === 'CLOSED' && (
-                    <span className="recall-closed-tag"> (بسته‌شده)</span>
+                    <StatusBadge tone="muted" label="بسته‌شده" />
                   )}
                   {item.requiredAction && item.recallStatus === 'OPEN' && (
                     <div className="recall-required-action">
@@ -136,20 +140,25 @@ export default function RecallPanel({
                 </td>
                 <td>{item.sourceTypeLabel}</td>
                 <td>
-                  <span className={`recall-sev-badge recall-sev-${item.severity}`}>
-                    {item.severityLabel}
-                  </span>
+                  <StatusBadge
+                    tone={riskLevelTone(item.severity)}
+                    label={`خطر ${item.severityLabel}`}
+                  />
                 </td>
                 <td>
                   {item.deadline ? showJalaliDate(item.deadline) : '—'}
                   {item.overdue && (
-                    <span className="recall-overdue-tag"> معوق</span>
+                    <>
+                      {' '}
+                      <StatusBadge tone="danger" label="معوق" />
+                    </>
                   )}
                 </td>
                 <td>
-                  <span className={`recall-action-badge recall-action-${item.actionStatus}`}>
-                    {item.actionStatusLabel}
-                  </span>
+                  <StatusBadge
+                    tone={recallActionTone(item.actionStatus)}
+                    label={item.actionStatusLabel}
+                  />
                 </td>
                 <td>{item.responsibleUserName ?? '—'}</td>
                 <td>{showJalaliDateTime(item.statusChangedAt)}</td>

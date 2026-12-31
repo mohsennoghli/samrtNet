@@ -26,6 +26,16 @@ import {
   WORK_ORDER_STATUS_LABELS,
 } from '@/features/work-orders/labels.ts';
 import { showJalaliDate, toFaDigits } from '@/shared/lib/format.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import {
+  STATUS_TONE_COLORS,
+  calibrationResultTone,
+  equipmentStatusTone,
+  priorityTone,
+  repairRequestTone,
+  requestSeverityTone,
+  workOrderStatusTone,
+} from '@/shared/lib/status.ts';
 
 const CALIBRATION_RESULT_LABELS: Record<string, string> = {
   GREEN: 'قبول',
@@ -33,52 +43,34 @@ const CALIBRATION_RESULT_LABELS: Record<string, string> = {
   RED: 'رد',
 };
 
-const EQUIPMENT_STATUS_COLORS: Record<string, string> = {
-  ACTIVE: '#2fb344',
-  IN_REPAIR: '#f59f00',
-  STOPPED: '#d63939',
-  RESERVED: '#206bc4',
-  MISSING: '#d63939',
-  UNABLE_TO_LOCATE: '#862e9c',
-  SCRAPPED: '#6c7a91',
-};
-
-const WORK_ORDER_STATUS_COLORS: Record<string, string> = {
-  NEW: '#1d273b',
-  ASSIGNED: '#206bc4',
-  IN_PROGRESS: '#f59f00',
-  WAITING_PART: '#f76707',
-  WAITING_DECISION: '#6c7a91',
-  DONE: '#206bc4',
-  RETURNED: '#d63939',
-  CLOSED: '#2fb344',
-};
-
-const CALIBRATION_RESULT_COLORS: Record<string, string> = {
-  GREEN: '#2fb344',
-  YELLOW: '#f59f00',
-  RED: '#d63939',
-};
-
-// رنگ برچسب اولویت؛ قرمز فقط برای فوری (هشدار)، بقیه فیروزه‌ای/کهربایی/خاکستری.
-const PRIORITY_COLORS: Record<string, string> = {
-  LOW: '#6c7a91',
-  MEDIUM: '#206bc4',
-  HIGH: '#f76707',
-  URGENT: '#d63939',
-};
+// رنگ نمودارهای وضعیت هم از همان نظام یکدست نشان‌ها می‌آید
+// (shared/lib/status.ts)؛ این‌جا فقط کلیدهای هر نمودار فهرست می‌شوند.
+const EQUIPMENT_STATUS_KEYS = [
+  'ACTIVE',
+  'IN_REPAIR',
+  'STOPPED',
+  'RESERVED',
+  'MISSING',
+  'UNABLE_TO_LOCATE',
+  'SCRAPPED',
+];
+const WORK_ORDER_STATUS_KEYS = [
+  'NEW',
+  'ASSIGNED',
+  'IN_PROGRESS',
+  'WAITING_PART',
+  'WAITING_DECISION',
+  'DONE',
+  'RETURNED',
+  'CLOSED',
+];
+const CALIBRATION_RESULT_KEYS = ['GREEN', 'YELLOW', 'RED'];
 
 const PRIORITY_WEIGHT: Record<string, number> = {
   URGENT: 0,
   HIGH: 1,
   MEDIUM: 2,
   LOW: 3,
-};
-
-const SEVERITY_COLORS: Record<string, string> = {
-  FULL_STOP: '#d63939',
-  DEGRADED: '#f76707',
-  TOLERABLE: '#206bc4',
 };
 
 export type HomeRoute =
@@ -386,11 +378,11 @@ export default function HomePage({
   const equipmentSlices = useMemo(
     () =>
       report
-        ? Object.keys(EQUIPMENT_STATUS_COLORS).map((key) => ({
+        ? EQUIPMENT_STATUS_KEYS.map((key) => ({
             label:
               (EQUIPMENT_STATUS_LABELS as Record<string, string>)[key] ?? key,
             value: report.equipmentByStatus[key] ?? 0,
-            color: EQUIPMENT_STATUS_COLORS[key],
+            color: STATUS_TONE_COLORS[equipmentStatusTone(key)],
           }))
         : [],
     [report],
@@ -398,11 +390,11 @@ export default function HomePage({
   const workOrderSlices = useMemo(
     () =>
       report
-        ? Object.keys(WORK_ORDER_STATUS_COLORS).map((key) => ({
+        ? WORK_ORDER_STATUS_KEYS.map((key) => ({
             label:
               (WORK_ORDER_STATUS_LABELS as Record<string, string>)[key] ?? key,
             value: report.openWorkOrdersByStatus[key] ?? 0,
-            color: WORK_ORDER_STATUS_COLORS[key],
+            color: STATUS_TONE_COLORS[workOrderStatusTone(key)],
           }))
         : [],
     [report],
@@ -410,10 +402,10 @@ export default function HomePage({
   const calibrationSlices = useMemo(
     () =>
       report
-        ? Object.keys(CALIBRATION_RESULT_COLORS).map((key) => ({
+        ? CALIBRATION_RESULT_KEYS.map((key) => ({
             label: CALIBRATION_RESULT_LABELS[key] ?? key,
             value: report.calibrationResults[key] ?? 0,
-            color: CALIBRATION_RESULT_COLORS[key],
+            color: STATUS_TONE_COLORS[calibrationResultTone(key)],
           }))
         : [],
     [report],
@@ -627,8 +619,6 @@ export default function HomePage({
 
   // ---- ردیف‌های مشترک ----
   function workOrderRow(order: WorkOrder, showAssignee = false) {
-    const statusColor = WORK_ORDER_STATUS_COLORS[order.status] ?? '#6b7280';
-    const priorityColor = PRIORITY_COLORS[order.priority] ?? '#6b7280';
     return (
       <button
         key={order.id}
@@ -649,24 +639,19 @@ export default function HomePage({
             گشایش: {showJalaliDate(order.openedAt.slice(0, 10))} ({ageLabel(order.openedAt)})
           </span>
         </span>
-        <span
-          className="pill"
-          style={{ backgroundColor: `${priorityColor}1a`, color: priorityColor }}
-        >
-          اولویت {WORK_ORDER_PRIORITY_LABELS[order.priority] ?? order.priority}
-        </span>
-        <span
-          className="pill"
-          style={{ backgroundColor: `${statusColor}1a`, color: statusColor }}
-        >
-          {WORK_ORDER_STATUS_LABELS[order.status] ?? order.status}
-        </span>
+        <StatusBadge
+          tone={priorityTone(order.priority)}
+          label={`اولویت ${WORK_ORDER_PRIORITY_LABELS[order.priority] ?? order.priority}`}
+        />
+        <StatusBadge
+          tone={workOrderStatusTone(order.status)}
+          label={WORK_ORDER_STATUS_LABELS[order.status] ?? order.status}
+        />
       </button>
     );
   }
 
   function requestRow(request: RepairRequest, showRequester = false) {
-    const severityColor = SEVERITY_COLORS[request.severity] ?? '#6b7280';
     return (
       <button
         key={request.id}
@@ -686,15 +671,14 @@ export default function HomePage({
             ثبت: {showJalaliDate(request.createdAt.slice(0, 10))} ({ageLabel(request.createdAt)})
           </span>
         </span>
-        <span
-          className="pill"
-          style={{ backgroundColor: `${severityColor}1a`, color: severityColor }}
-        >
-          {SEVERITY_LABELS[request.severity] ?? request.severity}
-        </span>
-        <span className="pill" style={{ backgroundColor: '#206bc41a', color: '#206bc4' }}>
-          {REQUEST_STATUS_LABELS[request.status] ?? request.status}
-        </span>
+        <StatusBadge
+          tone={requestSeverityTone(request.severity)}
+          label={SEVERITY_LABELS[request.severity] ?? request.severity}
+        />
+        <StatusBadge
+          tone={repairRequestTone(request.status)}
+          label={REQUEST_STATUS_LABELS[request.status] ?? request.status}
+        />
       </button>
     );
   }
@@ -716,16 +700,14 @@ export default function HomePage({
             سررسید: {plan.nextDueDate ? showJalaliDate(plan.nextDueDate) : '—'}
           </span>
         </span>
-        <span
-          className="pill"
-          style={
+        <StatusBadge
+          tone={overdueDays > 0 ? 'danger' : 'warning'}
+          label={
             overdueDays > 0
-              ? { backgroundColor: '#d639391a', color: '#d63939' }
-              : { backgroundColor: '#f59f001a', color: '#b97a00' }
+              ? `${toFaDigits(overdueDays)} روز معوق`
+              : 'سررسید امروز'
           }
-        >
-          {overdueDays > 0 ? `${toFaDigits(overdueDays)} روز معوق` : 'سررسید امروز'}
-        </span>
+        />
       </button>
     );
   }
@@ -805,7 +787,7 @@ export default function HomePage({
         >
           <div className="section-head">
             <h2>
-              <Icon name="alert" className="coverage-badge-icon" /> هشدار
+              <Icon name="alert" className="status-badge-icon" /> هشدار
               دستگاه‌های پیدا‌نشده و UTL
             </h2>
             <button
@@ -878,7 +860,7 @@ export default function HomePage({
             >
               <div className="section-head">
                 <h2>
-                  <Icon name="alert" className="coverage-badge-icon" /> هشدار
+                  <Icon name="alert" className="status-badge-icon" /> هشدار
                   پیدا‌نشده، UTL و اسقاط
                 </h2>
                 <button
@@ -1168,9 +1150,13 @@ export default function HomePage({
               {
                 label: 'به‌موقع',
                 value: report.pmTotal - report.pmOverdue,
-                color: '#2fb344',
+                color: STATUS_TONE_COLORS.success,
               },
-              { label: 'سررسید گذشته', value: report.pmOverdue, color: '#d63939' },
+              {
+                label: 'سررسید گذشته',
+                value: report.pmOverdue,
+                color: STATUS_TONE_COLORS.danger,
+              },
             ]}
             total={report.pmTotal}
           />

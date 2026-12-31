@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { StatusLegend } from '@/shared/components/StatusBadge.tsx';
 
 // آموزش و راهنمای داخل برنامه (گام ۲۰): مسیر شروع سریع هر نقش،
 // گردش‌های اصلی با لینک صفحه مربوط، پرسش‌های پرتکرار و عیب‌یابی
@@ -184,6 +185,15 @@ export default function HelpPage({
           </p>
         </div>
       </div>
+
+      <section className="help-section">
+        <h2 className="pilot-group-title">رنگ و نشان وضعیت‌ها</h2>
+        <p className="form-note">
+          در همه صفحه‌ها رنگ هر وضعیت یک معنا دارد و کنار متن، آیکون همان
+          وضعیت هم هست؛ پس لازم نیست رنگ‌ها را حفظ کنید:
+        </p>
+        <StatusLegend />
+      </section>
 
       <section className="help-section">
         <h2 className="pilot-group-title">شروع سریع بر اساس نقش</h2>

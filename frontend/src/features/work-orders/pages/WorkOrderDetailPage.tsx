@@ -24,6 +24,8 @@ import {
   workOrderStatusLabel,
 } from '@/features/work-orders/labels.ts';
 import { showDate, toLocalInput } from '@/shared/lib/format.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { priorityTone, workOrderStatusTone } from '@/shared/lib/status.ts';
 
 // ثبت اتمام از هر وضعیت باز ممکن است؛ ثبت از راه صف آفلاین می‌رود و
 // همگام‌سازی سرور (گام ۵) اگر دستور کار در سرور بسته/انجام شده باشد
@@ -254,11 +256,21 @@ export default function WorkOrderDetailPage({
           </div>
           <div>
             <dt>وضعیت</dt>
-            <dd>{workOrderStatusLabel(order)}</dd>
+            <dd>
+              <StatusBadge
+                tone={workOrderStatusTone(order.status)}
+                label={workOrderStatusLabel(order)}
+              />
+            </dd>
           </div>
           <div>
             <dt>اولویت</dt>
-            <dd>{WORK_ORDER_PRIORITY_LABELS[order.priority] ?? order.priority}</dd>
+            <dd>
+              <StatusBadge
+                tone={priorityTone(order.priority)}
+                label={`اولویت ${WORK_ORDER_PRIORITY_LABELS[order.priority] ?? order.priority}`}
+              />
+            </dd>
           </div>
           <div>
             <dt>مسئول انجام</dt>

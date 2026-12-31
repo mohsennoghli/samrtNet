@@ -1,6 +1,15 @@
 import { useEffect, useState } from 'react';
 import { getCompleteRecord } from '@/features/equipment/api.ts';
-import type { CalibrationResult, Equipment, EquipmentStatus } from '@/features/equipment/types.ts';
+import type { CalibrationResult, Equipment } from '@/features/equipment/types.ts';
+import { EQUIPMENT_STATUS_LABELS } from '@/features/equipment/labels.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import {
+  acceptanceTone,
+  calibrationResultTone,
+  equipmentStatusTone,
+  priorityTone,
+  workOrderStatusTone,
+} from '@/shared/lib/status.ts';
 import {
   WORK_ORDER_PRIORITY_LABELS,
   WORK_ORDER_TYPE_LABELS,
@@ -38,16 +47,6 @@ interface EquipmentDetailPageProps {
   onOpenEquipment?: (id: number) => void;
   onNavigate?: (route: string) => void;
 }
-
-const STATUS_LABELS: Record<EquipmentStatus, string> = {
-  ACTIVE: 'فعال',
-  IN_REPAIR: 'در حال تعمیر',
-  STOPPED: 'متوقف',
-  RESERVED: 'رزرو شده',
-  MISSING: 'پیدا نشد',
-  UNABLE_TO_LOCATE: 'UTL — پیدا نشد',
-  SCRAPPED: 'اسقاط شده',
-};
 
 const CALIBRATION_LABELS: Record<CalibrationResult, string> = {
   GREEN: 'قبول',
@@ -131,9 +130,10 @@ export default function EquipmentDetailPage({ equipmentId, onBack, onOpenRecalls
           <h1 className="page-title">{equipment.name}</h1>
           <p className="page-subtitle">
             کد: {equipment.code} —{' '}
-            <span className={`status-badge status-${equipment.status}`}>
-              {STATUS_LABELS[equipment.status]}
-            </span>
+            <StatusBadge
+              tone={equipmentStatusTone(equipment.status)}
+              label={EQUIPMENT_STATUS_LABELS[equipment.status]}
+            />
           </p>
         </div>
         <div className="page-head-actions">
@@ -314,9 +314,10 @@ export default function EquipmentDetailPage({ equipmentId, onBack, onOpenRecalls
                   {statusHistory.map((item) => (
                     <tr key={item.id}>
                       <td>
-                        <span className={`status-badge status-${item.status}`}>
-                          {STATUS_LABELS[item.status]}
-                        </span>
+                        <StatusBadge
+                          tone={equipmentStatusTone(item.status)}
+                          label={EQUIPMENT_STATUS_LABELS[item.status]}
+                        />
                       </td>
                       <td>{showDate(item.changedAt)}</td>
                       <td>{item.note ?? '—'}</td>
@@ -353,9 +354,17 @@ export default function EquipmentDetailPage({ equipmentId, onBack, onOpenRecalls
                       <td>{wo.woNo}</td>
                       <td>{WORK_ORDER_TYPE_LABELS[wo.type] ?? wo.type}</td>
                       <td>
-                        {WORK_ORDER_PRIORITY_LABELS[wo.priority] ?? wo.priority}
+                        <StatusBadge
+                          tone={priorityTone(wo.priority)}
+                          label={`اولویت ${WORK_ORDER_PRIORITY_LABELS[wo.priority] ?? wo.priority}`}
+                        />
                       </td>
-                      <td>{workOrderStatusLabel(wo)}</td>
+                      <td>
+                        <StatusBadge
+                          tone={workOrderStatusTone(wo.status)}
+                          label={workOrderStatusLabel(wo)}
+                        />
+                      </td>
                       <td>{wo.assignedToName ?? '—'}</td>
                       <td>{showDate(wo.openedAt)}</td>
                       <td>{showDate(wo.closedAt)}</td>
@@ -380,17 +389,14 @@ export default function EquipmentDetailPage({ equipmentId, onBack, onOpenRecalls
                 (wo.acceptances ?? []).map((a) => (
                   <li key={`${wo.id}-${a.id}`} className="acceptance-item">
                     <div className="acceptance-item-head">
-                      <span
-                        className={`status-badge ${
+                      <StatusBadge
+                        tone={acceptanceTone(a.decision)}
+                        label={
                           a.decision === 'APPROVED'
-                            ? 'status-ACTIVE'
-                            : 'status-STOPPED'
-                        }`}
-                      >
-                        {a.decision === 'APPROVED'
-                          ? 'تأیید تحویل'
-                          : 'رد تحویل — برگشت برای اصلاح'}
-                      </span>
+                            ? 'تأیید تحویل'
+                            : 'رد تحویل — برگشت برای اصلاح'
+                        }
+                      />
                       <span>
                         {wo.woNo} · {a.signerName} ·{' '}
                         {showJalaliDateTime(a.decidedAt)}
@@ -432,7 +438,12 @@ export default function EquipmentDetailPage({ equipmentId, onBack, onOpenRecalls
                   {calibrations.map((cal) => (
                     <tr key={cal.id}>
                       <td>{showDate(cal.performedAt)}</td>
-                      <td>{CALIBRATION_LABELS[cal.result]}</td>
+                      <td>
+                        <StatusBadge
+                          tone={calibrationResultTone(cal.result)}
+                          label={CALIBRATION_LABELS[cal.result]}
+                        />
+                      </td>
                       <td>{cal.measuredValue ?? '—'}</td>
                       <td>{cal.tolerance ?? '—'}</td>
                       <td>{showDate(cal.nextDueDate)}</td>

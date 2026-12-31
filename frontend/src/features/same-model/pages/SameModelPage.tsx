@@ -33,6 +33,12 @@ import {
 } from '@/shared/lib/format.ts';
 import Icon from '@/shared/components/icons.tsx';
 import { errorText } from '@/shared/lib/errors.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import {
+  equipmentStatusTone,
+  notificationTone,
+  pmDueStateTone,
+} from '@/shared/lib/status.ts';
 
 interface SameModelPageProps {
   canManage: boolean;
@@ -363,21 +369,46 @@ export default function SameModelPage({
                     <td>{toFaDigits(group.equipmentCount)}</td>
                     <td>{group.locationNames.join('، ') || '—'}</td>
                     <td>
-                      {group.statusCounts
-                        .map((c) => `${c.statusLabel}: ${toFaDigits(c.count)}`)
-                        .join('، ')}
+                      <span className="status-legend">
+                        {group.statusCounts.map((c) => (
+                          <StatusBadge
+                            key={c.status}
+                            tone={equipmentStatusTone(c.status)}
+                            label={`${c.statusLabel}: ${toFaDigits(c.count)}`}
+                          />
+                        ))}
+                      </span>
                     </td>
                     <td>
                       {group.pmOverdue > 0 ? (
-                        <span className="missing-badge missing-OVERDUE">
-                          {toFaDigits(group.pmOverdue)} معوق
-                        </span>
+                        <StatusBadge
+                          tone="danger"
+                          label={`${toFaDigits(group.pmOverdue)} معوق`}
+                        />
                       ) : (
                         '—'
                       )}
                     </td>
-                    <td>{toFaDigits(group.pmDueSoon)}</td>
-                    <td>{toFaDigits(group.pmWithoutPlan)}</td>
+                    <td>
+                      {group.pmDueSoon > 0 ? (
+                        <StatusBadge
+                          tone="warning"
+                          label={`${toFaDigits(group.pmDueSoon)} نزدیک سررسید`}
+                        />
+                      ) : (
+                        toFaDigits(group.pmDueSoon)
+                      )}
+                    </td>
+                    <td>
+                      {group.pmWithoutPlan > 0 ? (
+                        <StatusBadge
+                          tone="muted"
+                          label={`${toFaDigits(group.pmWithoutPlan)} بدون برنامه`}
+                        />
+                      ) : (
+                        toFaDigits(group.pmWithoutPlan)
+                      )}
+                    </td>
                     <td>
                       {toFaDigits(group.recentFailures90d)} در ۹۰ روز
                       {group.lastFailureAt
@@ -479,23 +510,18 @@ export default function SameModelPage({
                     <td>{member.name}</td>
                     <td dir="ltr">{member.serialNo ?? '—'}</td>
                     <td>
-                      <span
-                        className={`status-badge status-${member.status}`}
-                      >
-                        {member.statusLabel}
-                      </span>
+                      <StatusBadge
+                        tone={equipmentStatusTone(member.status)}
+                        label={member.statusLabel}
+                      />
                     </td>
                     <td>{member.locationName ?? '—'}</td>
                     <td>{member.responsibleName ?? '—'}</td>
                     <td>
-                      <span
-                        className={`missing-badge samemodel-pm-${member.pmState}`}
-                      >
-                        {member.pmStateLabel}
-                        {member.openPmWorkOrderNo
-                          ? ` · ${member.openPmWorkOrderNo}`
-                          : ''}
-                      </span>
+                      <StatusBadge
+                        tone={pmDueStateTone(member.pmState)}
+                        label={`${member.pmStateLabel}${member.openPmWorkOrderNo ? ` · ${member.openPmWorkOrderNo}` : ''}`}
+                      />
                     </td>
                     <td>
                       {member.pmNextDueDate
@@ -907,8 +933,13 @@ export default function SameModelPage({
                       <td dir="ltr">{log.destination ?? '—'}</td>
                       <td>{log.channel === 'SMS' ? 'پیامک' : 'ایمیل'}</td>
                       <td>
-                        {NOTIFICATION_LOG_STATUS_LABELS[log.status] ??
-                          log.status}
+                        <StatusBadge
+                          tone={notificationTone(log.status)}
+                          label={
+                            NOTIFICATION_LOG_STATUS_LABELS[log.status] ??
+                            log.status
+                          }
+                        />
                       </td>
                     </tr>
                   ))}
@@ -940,19 +971,18 @@ function PreviewRows({ preview }: { preview: SameModelPreview }) {
             <tr key={row.equipmentId}>
               <td>{row.code}</td>
               <td>
-                {row.name} ({row.statusLabel})
+                {row.name}{' '}
+                <StatusBadge
+                  tone={equipmentStatusTone(row.status)}
+                  label={row.statusLabel}
+                />
               </td>
               <td>{row.locationName ?? '—'}</td>
               <td>
-                <span
-                  className={`missing-badge ${
-                    row.action === 'SKIP'
-                      ? 'missing-OVERDUE'
-                      : 'missing-FOUND'
-                  }`}
-                >
-                  {row.actionLabel}
-                </span>
+                <StatusBadge
+                  tone={row.action === 'SKIP' ? 'muted' : 'success'}
+                  label={row.actionLabel}
+                />
               </td>
               <td>{row.reason}</td>
             </tr>

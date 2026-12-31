@@ -16,6 +16,8 @@ import {
   workOrderStatusLabel,
 } from '@/features/work-orders/labels.ts';
 import { showDate } from '@/shared/lib/format.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { priorityTone, workOrderStatusTone } from '@/shared/lib/status.ts';
 
 type StatusFilter = 'ALL' | string;
 
@@ -179,32 +181,16 @@ export default function WorkOrderListPage({
                   <td>{order.equipmentName}</td>
                   <td>{WORK_ORDER_TYPE_LABELS[order.type] ?? order.type}</td>
                   <td>
-                    <span
-                      className={`status-badge ${
-                        order.priority === 'URGENT'
-                          ? 'status-STOPPED'
-                          : order.priority === 'HIGH'
-                            ? 'status-IN_REPAIR'
-                            : 'status-RESERVED'
-                      }`}
-                    >
-                      {WORK_ORDER_PRIORITY_LABELS[order.priority] ?? order.priority}
-                    </span>
+                    <StatusBadge
+                      tone={priorityTone(order.priority)}
+                      label={`اولویت ${WORK_ORDER_PRIORITY_LABELS[order.priority] ?? order.priority}`}
+                    />
                   </td>
                   <td>
-                    <span
-                      className={`status-badge ${
-                        order.status === 'CLOSED'
-                          ? 'status-ACTIVE'
-                          : order.status === 'RETURNED'
-                            ? 'status-STOPPED'
-                            : order.status === 'NEW'
-                              ? 'status-RESERVED'
-                              : 'status-IN_REPAIR'
-                      }`}
-                    >
-                      {workOrderStatusLabel(order)}
-                    </span>
+                    <StatusBadge
+                      tone={workOrderStatusTone(order.status)}
+                      label={workOrderStatusLabel(order)}
+                    />
                   </td>
                   <td>{order.assignedToName ?? '—'}</td>
                   <td>{showDate(order.openedAt)}</td>

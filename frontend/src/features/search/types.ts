@@ -1,4 +1,5 @@
 // نوع‌های جست‌وجوی سراسری بالای صفحه (ظاهر کاربرپسند ۲).
+import type { StatusTone } from '@/shared/lib/status.ts';
 
 export type SearchHitType =
   | 'EQUIPMENT'
@@ -6,12 +7,8 @@ export type SearchHitType =
   | 'REPAIR_REQUEST'
   | 'PART';
 
-export type SearchStatusTone =
-  | 'success'
-  | 'warning'
-  | 'danger'
-  | 'info'
-  | 'muted';
+// همان پنج لحن یکدست وضعیت‌ها در کل برنامه (ظاهر کاربرپسند ۴).
+export type SearchStatusTone = StatusTone;
 
 export interface SearchHit {
   type: SearchHitType;

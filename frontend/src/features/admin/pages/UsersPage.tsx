@@ -14,6 +14,8 @@ import ComboBox from '@/shared/components/ComboBox.tsx';
 import Icon from '@/shared/components/icons.tsx';
 import Modal from '@/shared/components/Modal.tsx';
 import FormWizard, { MoreDetails } from '@/shared/components/FormWizard.tsx';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { activeTone } from '@/shared/lib/status.ts';
 
 // رنگ آواتار از پالت Tabler، بر اساس شناسه کاربر
 const AVATAR_COLORS = ['#206bc4', '#2fb344', '#f59f00', '#d6336c', '#0ca678', '#4263eb', '#f76707'];
@@ -403,13 +405,16 @@ export default function UsersPage() {
                       <td>{user.department ?? '—'}</td>
                       <td>{user.roleName ?? '—'}</td>
                       <td>
-                        <span className={`status-badge ${user.active ? 'status-ACTIVE' : 'status-SCRAPPED'}`}>
-                          {user.active ? 'فعال' : 'غیرفعال'}
-                        </span>
+                        <StatusBadge
+                          tone={activeTone(user.active)}
+                          label={user.active ? 'فعال' : 'غیرفعال'}
+                        />{' '}
                         {user.mustChangePassword && (
-                          <span className="status-badge status-IN_REPAIR">
-                            رمز موقت — تغییر در ورود اول
-                          </span>
+                          <StatusBadge
+                            tone="warning"
+                            icon="key"
+                            label="رمز موقت — تغییر در ورود اول"
+                          />
                         )}
                       </td>
                       <td>

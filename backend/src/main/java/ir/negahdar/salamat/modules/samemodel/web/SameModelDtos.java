@@ -135,7 +135,8 @@ public final class SameModelDtos {
 
     /** ردیف پیش‌نمایش اقدام گروهی: برای این دستگاه چه اتفاقی می‌افتد. */
     public record PreviewRow(
-            Long equipmentId, String code, String name, String statusLabel,
+            Long equipmentId, String code, String name, String status,
+            String statusLabel,
             String locationName, String action, String actionLabel,
             String reason
     ) {

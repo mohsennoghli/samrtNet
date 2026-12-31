@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { getEquipmentLoaner } from '@/features/loaner/api.ts';
 import type { EquipmentLoaner, LoanerAssignment } from '@/features/loaner/types.ts';
 import { showJalaliDate, showJalaliDateTime, toFaDigits } from '@/shared/lib/format.ts';
-import Icon from '@/shared/components/icons.tsx';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { loanerStateTone } from '@/shared/lib/status.ts';
 
 /**
  * نشان دستگاه جایگزین روی کارت دستگاه (گام ۱۱): برای خود دستگاه
@@ -30,33 +31,30 @@ export function LoanerBadge({
 }) {
   if (loaner && loanerState) {
     return (
-      <span
-        className={`loaner-badge loaner-${loanerOverdue ? 'OVERDUE' : loanerState}`}
+      <StatusBadge
+        tone={loanerStateTone(loanerOverdue ? 'OVERDUE' : loanerState)}
+        icon="swap"
         title={
           loanerState === 'IN_USE'
             ? `جایگزین ${loanerForEquipmentCode ?? ''} در ${loanerDepartmentName ?? ''}${loanerOverdue ? ' — برگشت معوق' : ''}`
             : loanerStateLabel ?? ''
         }
-      >
-        <Icon name="swap" className="loaner-badge-icon" />
-        {loanerOverdue ? 'جایگزین معوق' : (loanerStateLabel ?? loanerState)}
-      </span>
+        label={loanerOverdue ? 'جایگزین معوق' : (loanerStateLabel ?? loanerState)}
+      />
     );
   }
   if (hasLoanerCode) {
     return (
-      <span
-        className={`loaner-badge loaner-${hasLoanerOverdue ? 'OVERDUE' : 'HAS_LOANER'}`}
+      <StatusBadge
+        tone={loanerStateTone(hasLoanerOverdue ? 'OVERDUE' : 'HAS_LOANER')}
+        icon="swap"
         title={
           hasLoanerOverdue
             ? 'برگشت دستگاه جایگزین این دستگاه معوق شده است'
             : 'برای این دستگاه در حال تعمیر، دستگاه جایگزین در بخش است'
         }
-      >
-        <Icon name="swap" className="loaner-badge-icon" />
-        جایگزین دارد: {hasLoanerCode}
-        {hasLoanerOverdue ? ' (معوق)' : ''}
-      </span>
+        label={`جایگزین دارد: ${hasLoanerCode}${hasLoanerOverdue ? ' (معوق)' : ''}`}
+      />
     );
   }
   return null;
@@ -121,22 +119,25 @@ export default function LoanerPanel({
     <div className="loaner-panel">
       <div className="loaner-panel-head">
         {data.loaner ? (
-          <span
-            className={`loaner-badge loaner-${data.openAsLoaner?.overdue ? 'OVERDUE' : data.state}`}
-          >
-            <Icon name="swap" className="loaner-badge-icon" />
-            {data.openAsLoaner?.overdue
-              ? 'جایگزین معوق — برگشت‌نشده'
-              : data.stateLabel}
-          </span>
+          <StatusBadge
+            tone={loanerStateTone(
+              data.openAsLoaner?.overdue ? 'OVERDUE' : data.state,
+            )}
+            icon="swap"
+            label={
+              data.openAsLoaner?.overdue
+                ? 'جایگزین معوق — برگشت‌نشده'
+                : data.stateLabel
+            }
+          />
         ) : data.openAsBroken ? (
-          <span
-            className={`loaner-badge loaner-${data.openAsBroken.overdue ? 'OVERDUE' : 'HAS_LOANER'}`}
-          >
-            <Icon name="swap" className="loaner-badge-icon" />
-            جایگزین دارد: {data.openAsBroken.loanerEquipmentCode}
-            {data.openAsBroken.overdue ? ' (برگشت معوق)' : ''}
-          </span>
+          <StatusBadge
+            tone={loanerStateTone(
+              data.openAsBroken.overdue ? 'OVERDUE' : 'HAS_LOANER',
+            )}
+            icon="swap"
+            label={`جایگزین دارد: ${data.openAsBroken.loanerEquipmentCode}${data.openAsBroken.overdue ? ' (برگشت معوق)' : ''}`}
+          />
         ) : (
           <span className="empty-note">
             این دستگاه در استخر جایگزین نیست و الان جایگزینی هم در بخش ندارد.
@@ -228,9 +229,11 @@ export default function LoanerPanel({
                     <div className="contract-previous">{daysText(a)}</div>
                   </td>
                   <td>
-                    <span className={`loaner-state-badge loaner-${a.state}`}>
-                      {a.stateLabel}
-                    </span>
+                    <StatusBadge
+                      tone={loanerStateTone(a.state)}
+                      icon="swap"
+                      label={a.stateLabel}
+                    />
                   </td>
                   <td>
                     {a.receiverName ?? '—'}

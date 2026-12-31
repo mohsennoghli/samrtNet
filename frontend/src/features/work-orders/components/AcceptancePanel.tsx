@@ -5,6 +5,8 @@ import { showJalaliDateTime } from '@/shared/lib/format.ts';
 import type { AuthUser } from '@/features/admin/types.ts';
 import type { WorkOrder } from '@/features/work-orders/types.ts';
 import SignaturePad from '@/shared/components/SignaturePad.tsx';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { acceptanceTone } from '@/shared/lib/status.ts';
 
 /**
  * تأیید تحویل و امضای دیجیتال بخش درخواست‌کننده (گام ۶):
@@ -178,17 +180,14 @@ export default function AcceptancePanel({
             {acceptances.map((a) => (
               <li key={a.id} className="acceptance-item">
                 <div className="acceptance-item-head">
-                  <span
-                    className={`status-badge ${
+                  <StatusBadge
+                    tone={acceptanceTone(a.decision)}
+                    label={
                       a.decision === 'APPROVED'
-                        ? 'status-ACTIVE'
-                        : 'status-STOPPED'
-                    }`}
-                  >
-                    {a.decision === 'APPROVED'
-                      ? 'تأیید تحویل'
-                      : 'رد تحویل — برگشت برای اصلاح'}
-                  </span>
+                        ? 'تأیید تحویل'
+                        : 'رد تحویل — برگشت برای اصلاح'
+                    }
+                  />
                   <span>
                     {a.signerName} · {showJalaliDateTime(a.decidedAt)}
                   </span>

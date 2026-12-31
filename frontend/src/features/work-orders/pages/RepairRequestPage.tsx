@@ -12,6 +12,8 @@ import { REQUEST_STATUS_LABELS, SEVERITY_LABELS } from '@/features/work-orders/l
 import { showDate, showJalaliDateTime } from '@/shared/lib/format.ts';
 import ComboBox from '@/shared/components/ComboBox.tsx';
 import FormWizard, { MoreDetails } from '@/shared/components/FormWizard.tsx';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { repairRequestTone, requestSeverityTone } from '@/shared/lib/status.ts';
 
 interface RepairRequestPageProps {
   currentUserId: number;
@@ -298,10 +300,16 @@ export default function RepairRequestPage({ currentUserId, currentUserName, focu
           </h2>
           <p>{focusedRequest.description || 'شرحی ثبت نشده است.'}</p>
           <p className="form-note">
-            درخواست‌کننده: {focusedRequest.requesterName} • شدت:{' '}
-            {SEVERITY_LABELS[focusedRequest.severity] ?? focusedRequest.severity}{' '}
-            • وضعیت:{' '}
-            {REQUEST_STATUS_LABELS[focusedRequest.status] ?? focusedRequest.status}{' '}
+            درخواست‌کننده: {focusedRequest.requesterName} •{' '}
+            <StatusBadge
+              tone={requestSeverityTone(focusedRequest.severity)}
+              label={SEVERITY_LABELS[focusedRequest.severity] ?? focusedRequest.severity}
+            />{' '}
+            •{' '}
+            <StatusBadge
+              tone={repairRequestTone(focusedRequest.status)}
+              label={REQUEST_STATUS_LABELS[focusedRequest.status] ?? focusedRequest.status}
+            />{' '}
             • تاریخ ثبت: {showJalaliDateTime(focusedRequest.createdAt)}
             {focusedRequest.rejectionReason
               ? ` • دلیل رد: ${focusedRequest.rejectionReason}`
@@ -340,19 +348,17 @@ export default function RepairRequestPage({ currentUserId, currentUserName, focu
                       <td>{request.requestNo}</td>
                       <td>{request.equipmentName}</td>
                       <td>{request.requesterName}</td>
-                      <td>{SEVERITY_LABELS[request.severity] ?? request.severity}</td>
                       <td>
-                        <span
-                          className={`status-badge ${
-                            request.status === 'CONVERTED'
-                              ? 'status-ACTIVE'
-                              : request.status === 'REJECTED'
-                                ? 'status-STOPPED'
-                                : 'status-IN_REPAIR'
-                          }`}
-                        >
-                          {REQUEST_STATUS_LABELS[request.status] ?? request.status}
-                        </span>
+                        <StatusBadge
+                          tone={requestSeverityTone(request.severity)}
+                          label={SEVERITY_LABELS[request.severity] ?? request.severity}
+                        />
+                      </td>
+                      <td>
+                        <StatusBadge
+                          tone={repairRequestTone(request.status)}
+                          label={REQUEST_STATUS_LABELS[request.status] ?? request.status}
+                        />
                       </td>
                       <td>{showDate(request.createdAt)}</td>
                       <td>

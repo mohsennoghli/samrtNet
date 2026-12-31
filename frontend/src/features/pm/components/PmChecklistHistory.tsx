@@ -8,6 +8,8 @@ import {
 } from '@/features/pm/labels.ts';
 import { showJalaliDateTime, toFaDigits } from '@/shared/lib/format.ts';
 import { PmPhoto } from '@/features/pm/components/PmChecklistRunner.tsx';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { pmChecklistTone, pmStepOutcomeTone } from '@/shared/lib/status.ts';
 
 /**
  * سابقه اجرای چک‌لیست PM در پرونده دستگاه (گام ۷): هر اجرا با تاریخ شمسی،
@@ -88,17 +90,10 @@ export default function PmChecklistHistory({
                   ` · ${toFaDigits(execution.issueCount)} ایراد`}
               </span>
             </span>
-            <span
-              className={`status-badge ${
-                execution.status === 'COMPLETED'
-                  ? 'status-ACTIVE'
-                  : execution.status === 'COMPLETED_WITH_ISSUES'
-                    ? 'status-STOPPED'
-                    : 'status-IN_REPAIR'
-              }`}
-            >
-              {PM_CHECKLIST_STATUS_LABELS[execution.status]}
-            </span>
+            <StatusBadge
+              tone={pmChecklistTone(execution.status)}
+              label={PM_CHECKLIST_STATUS_LABELS[execution.status]}
+            />
           </button>
           {openId === execution.id && (
             <div className="pm-history-body">
@@ -111,7 +106,10 @@ export default function PmChecklistHistory({
                   >
                     <div>
                       <strong>{step.title}</strong> —{' '}
-                      {PM_STEP_OUTCOME_LABELS[step.outcome]}
+                      <StatusBadge
+                        tone={pmStepOutcomeTone(step.outcome)}
+                        label={PM_STEP_OUTCOME_LABELS[step.outcome]}
+                      />
                       {step.resultType === 'MEASUREMENT' &&
                         step.measuredValue != null &&
                         `: ${toFaDigits(step.measuredValue)}${step.unit ? ` ${step.unit}` : ''} (${showAllowedRange(step)})`}

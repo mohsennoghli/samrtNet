@@ -6,6 +6,7 @@ import type {
   SearchHit,
 } from '@/features/search/types.ts';
 import Icon, { type IconName } from '@/shared/components/icons.tsx';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
 
 interface GlobalSearchProps {
   onSelect: (hit: SearchHit) => void;
@@ -298,11 +299,10 @@ export default function GlobalSearch({ onSelect }: GlobalSearchProps) {
                           <span className="global-search-code" dir="ltr">
                             {hit.code}
                           </span>
-                          <span
-                            className={`global-search-status tone-${hit.statusTone}`}
-                          >
-                            {hit.statusLabel}
-                          </span>
+                          <StatusBadge
+                            tone={hit.statusTone}
+                            label={hit.statusLabel}
+                          />
                         </span>
                       </button>
                     );

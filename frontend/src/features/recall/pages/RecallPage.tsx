@@ -39,6 +39,14 @@ import { showJalaliDate, showJalaliDateTime, toFaDigits } from '@/shared/lib/for
 import Modal from '@/shared/components/Modal.tsx';
 import Icon from '@/shared/components/icons.tsx';
 import { errorText } from '@/shared/lib/errors.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import {
+  equipmentStatusTone,
+  notificationTone,
+  recallActionTone,
+  recallStatusTone,
+  riskLevelTone,
+} from '@/shared/lib/status.ts';
 
 interface RecallPageProps {
   canManage: boolean;
@@ -252,7 +260,7 @@ export default function RecallPage({
       {report && report.overdueList.length > 0 && (
         <section className="detail-section recall-overdue-section">
           <h2>
-            <Icon name="alert" className="recall-badge-icon" /> فراخوان‌های باز
+            <Icon name="alert" className="status-badge-icon" /> فراخوان‌های باز
             معوق
           </h2>
           <ul className="recall-overdue-list">
@@ -358,23 +366,30 @@ export default function RecallPage({
                     <td>{recall.title}</td>
                     <td>{recall.sourceTypeLabel}</td>
                     <td>
-                      <span
-                        className={`recall-sev-badge recall-sev-${recall.severity}`}
-                      >
-                        {recall.severityLabel}
-                      </span>
+                      <StatusBadge
+                        tone={riskLevelTone(recall.severity)}
+                        label={`خطر ${recall.severityLabel}`}
+                      />
                     </td>
                     <td>
                       {deadlineText(recall)}
                       {recall.overdue && (
-                        <span className="recall-overdue-tag"> معوق</span>
+                        <>
+                          {' '}
+                          <StatusBadge tone="danger" label="معوق" />
+                        </>
                       )}
                     </td>
                     <td>
                       {toFaDigits(recall.equipmentCount)} دستگاه ·{' '}
                       {toFaDigits(recall.pendingCount)} تمام‌نشده
                     </td>
-                    <td>{recall.statusLabel}</td>
+                    <td>
+                      <StatusBadge
+                        tone={recallStatusTone(recall.status)}
+                        label={recall.statusLabel}
+                      />
+                    </td>
                     <td>
                       <button
                         type="button"
@@ -515,12 +530,16 @@ function RecallDetailSection({
         <div>
           <h2>
             {recall.title}{' '}
-            <span className={`recall-sev-badge recall-sev-${recall.severity}`}>
-              خطر {recall.severityLabel}
-            </span>{' '}
-            <span className="recall-status-tag">{recall.statusLabel}</span>
+            <StatusBadge
+              tone={riskLevelTone(recall.severity)}
+              label={`خطر ${recall.severityLabel}`}
+            />{' '}
+            <StatusBadge
+              tone={recallStatusTone(recall.status)}
+              label={recall.statusLabel}
+            />{' '}
             {recall.overdue && (
-              <span className="recall-overdue-tag"> مهلت گذشته</span>
+              <StatusBadge tone="danger" label="مهلت گذشته (معوق)" />
             )}
           </h2>
           <p className="page-subtitle">
@@ -647,10 +666,14 @@ function RecallDetailSection({
                         {item.equipmentName} ({item.equipmentCode})
                       </button>
                       <div className="recall-equipment-status">
-                        وضعیت دستگاه:{' '}
-                        {EQUIPMENT_STATUS_LABELS[
-                          item.equipmentStatus as keyof typeof EQUIPMENT_STATUS_LABELS
-                        ] ?? item.equipmentStatus}
+                        <StatusBadge
+                          tone={equipmentStatusTone(item.equipmentStatus)}
+                          label={
+                            EQUIPMENT_STATUS_LABELS[
+                              item.equipmentStatus as keyof typeof EQUIPMENT_STATUS_LABELS
+                            ] ?? item.equipmentStatus
+                          }
+                        />
                       </div>
                     </td>
                     <td>
@@ -660,11 +683,10 @@ function RecallDetailSection({
                     <td>{item.locationName ?? '—'}</td>
                     <td>{item.matchReason ?? '—'}</td>
                     <td>
-                      <span
-                        className={`recall-action-badge recall-action-${item.actionStatus}`}
-                      >
-                        {item.actionStatusLabel}
-                      </span>
+                      <StatusBadge
+                        tone={recallActionTone(item.actionStatus)}
+                        label={item.actionStatusLabel}
+                      />
                       {item.note && (
                         <div className="recall-item-note">{item.note}</div>
                       )}
@@ -936,7 +958,10 @@ function RecallDetailSection({
                   <td>{log.channel === 'SMS' ? 'پیامک' : 'ایمیل'}</td>
                   <td>{log.destination ?? '—'}</td>
                   <td>
-                    {NOTIFICATION_LOG_STATUS_LABELS[log.status] ?? log.status}
+                    <StatusBadge
+                      tone={notificationTone(log.status)}
+                      label={NOTIFICATION_LOG_STATUS_LABELS[log.status] ?? log.status}
+                    />
                   </td>
                   <td>{log.errorMessage ?? '—'}</td>
                 </tr>

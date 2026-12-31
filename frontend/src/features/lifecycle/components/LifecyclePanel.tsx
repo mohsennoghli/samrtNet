@@ -12,10 +12,16 @@ import {
   showJalaliDateTime,
   toFaDigits,
 } from '@/shared/lib/format.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import {
+  contractExpiryTone,
+  lifecycleTone,
+  workOrderStatusTone,
+} from '@/shared/lib/status.ts';
 
-/** نشان پیشنهاد با رنگ معنایی هر تصمیم. */
+/** نشان پیشنهاد چرخه عمر با همان رنگ‌های یکدست وضعیت‌ها. */
 export function LifecycleBadge({ value, label }: { value: string; label: string }) {
-  return <span className={`lifecycle-badge lifecycle-${value}`}>{label}</span>;
+  return <StatusBadge tone={lifecycleTone(value)} label={label} />;
 }
 
 function faNumber(value?: number | null, suffix = ''): string {
@@ -272,7 +278,13 @@ export default function LifecyclePanel({
                       {share.title ? ` — ${share.title}` : ''}
                     </td>
                     <td>{share.vendorName ?? '—'}</td>
-                    <td>{share.statusLabel}</td>
+                    <td>
+                      <StatusBadge
+                        tone={contractExpiryTone(share.status)}
+                        icon="shield"
+                        label={share.statusLabel}
+                      />
+                    </td>
                     <td>
                       {share.startDate ? showJalaliDate(share.startDate) : '—'} تا{' '}
                       {share.endDate ? showJalaliDate(share.endDate) : '—'}
@@ -308,9 +320,16 @@ export default function LifecyclePanel({
                     <td>{cost.woNo}</td>
                     <td>{showJalaliDate(cost.openedAt.slice(0, 10))}</td>
                     <td>
-                      {cost.statusLabel
-                        ? workOrderStatusLabel({ status: cost.statusLabel })
-                        : '—'}
+                      {cost.statusLabel ? (
+                        <StatusBadge
+                          tone={workOrderStatusTone(cost.statusLabel)}
+                          label={workOrderStatusLabel({
+                            status: cost.statusLabel,
+                          })}
+                        />
+                      ) : (
+                        '—'
+                      )}
                     </td>
                     <td>{formatMoney(cost.laborCost)}</td>
                     <td>{formatMoney(cost.partsCost)}</td>

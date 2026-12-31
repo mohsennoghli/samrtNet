@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { getEquipmentMissing } from '@/features/missing/api.ts';
 import type { EquipmentMissing, MissingCase } from '@/features/missing/types.ts';
 import { showJalaliDate, showJalaliDateTime, toFaDigits } from '@/shared/lib/format.ts';
-import Icon from '@/shared/components/icons.tsx';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { missingStateTone } from '@/shared/lib/status.ts';
 
 /**
  * نشان پیدا نشد/UTL روی کارت دستگاه (گام ۱۲): پرونده باز جستجو یا
@@ -23,42 +24,33 @@ export function MissingBadge({
 }) {
   if (missingState === 'UTL') {
     return (
-      <span
-        className="missing-badge missing-UTL"
+      <StatusBadge
+        tone="danger"
         title="UTL (Unable To Locate) — دستگاه بعد از جستجوی کامل پیدا نشده است"
-      >
-        <Icon name="alert" className="missing-badge-icon" />
-        UTL — پیدا نشد
-        {daysMissing != null ? ` (${toFaDigits(daysMissing)} روز)` : ''}
-        {pendingDisposal ? ' · اسقاط در انتظار تأیید' : ''}
-      </span>
+        label={`UTL — پیدا نشد${daysMissing != null ? ` (${toFaDigits(daysMissing)} روز)` : ''}${pendingDisposal ? ' · اسقاط در انتظار تأیید' : ''}`}
+      />
     );
   }
   if (missingState === 'SEARCHING') {
     return (
-      <span
-        className={`missing-badge missing-${searchOverdue ? 'OVERDUE' : 'SEARCHING'}`}
+      <StatusBadge
+        tone={missingStateTone(searchOverdue ? 'OVERDUE' : 'SEARCHING')}
         title={
           searchDeadline
             ? `مهلت جستجو: ${showJalaliDate(searchDeadline)}`
             : 'در حال جستجو'
         }
-      >
-        <Icon name="alert" className="missing-badge-icon" />
-        {searchOverdue ? 'پیدا نشد — جستجوی معوق' : 'پیدا نشد — در حال جستجو'}
-        {daysMissing != null ? ` (${toFaDigits(daysMissing)} روز)` : ''}
-      </span>
+        label={`${searchOverdue ? 'پیدا نشد — جستجوی معوق' : 'پیدا نشد — در حال جستجو'}${daysMissing != null ? ` (${toFaDigits(daysMissing)} روز)` : ''}`}
+      />
     );
   }
   if (pendingDisposal) {
     return (
-      <span
-        className="missing-badge missing-DISPOSAL"
+      <StatusBadge
+        tone="info"
         title="درخواست اسقاط این دستگاه در انتظار تأیید سرپرست است"
-      >
-        <Icon name="alert" className="missing-badge-icon" />
-        اسقاط در انتظار تأیید
-      </span>
+        label="اسقاط در انتظار تأیید"
+      />
     );
   }
   return null;
@@ -116,19 +108,17 @@ export default function MissingPanel({
     <div className="missing-panel">
       <div className="loaner-panel-head">
         {open ? (
-          <span
-            className={`missing-badge missing-${
-              open.state === 'UTL' ? 'UTL' : open.overdue ? 'OVERDUE' : 'SEARCHING'
-            }`}
-          >
-            <Icon name="alert" className="missing-badge-icon" />
-            {open.stateLabel}
-            {daysText(open)}
-          </span>
+          <StatusBadge
+            tone={missingStateTone(
+              open.state === 'UTL' ? 'UTL' : open.overdue ? 'OVERDUE' : 'SEARCHING',
+            )}
+            label={`${open.stateLabel}${daysText(open)}`}
+          />
         ) : data.equipmentStatus === 'SCRAPPED' ? (
-          <span className="missing-badge missing-SCRAPPED">
-            اسقاط‌شده و حذف‌شده از دارایی — سابقه نگه داشته شده است
-          </span>
+          <StatusBadge
+            tone="muted"
+            label="اسقاط‌شده و حذف‌شده از دارایی — سابقه نگه داشته شده است"
+          />
         ) : (
           <span className="empty-note">
             پرونده پیدا نشد بازی برای این دستگاه نیست.
@@ -199,15 +189,14 @@ export default function MissingPanel({
                   }
                 >
                   <td>
-                    <span
-                      className={`missing-badge missing-${
+                    <StatusBadge
+                      tone={missingStateTone(
                         item.state === 'SEARCHING' && item.overdue
                           ? 'OVERDUE'
-                          : item.state
-                      }`}
-                    >
-                      {item.stateLabel}
-                    </span>
+                          : item.state,
+                      )}
+                      label={item.stateLabel}
+                    />
                   </td>
                   <td>
                     {item.lastKnownLocationName ?? '—'}
@@ -286,9 +275,10 @@ export default function MissingPanel({
               {data.disposals.map((item) => (
                 <tr key={item.id}>
                   <td>
-                    <span className={`missing-badge missing-${item.state}`}>
-                      {item.stateLabel}
-                    </span>
+                    <StatusBadge
+                      tone={missingStateTone(item.state)}
+                      label={item.stateLabel}
+                    />
                   </td>
                   <td>
                     {item.reasonLabel}

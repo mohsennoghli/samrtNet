@@ -1,4 +1,7 @@
-import type { Equipment, EquipmentStatus } from '@/features/equipment/types.ts';
+import type { Equipment } from '@/features/equipment/types.ts';
+import { EQUIPMENT_STATUS_LABELS } from '@/features/equipment/labels.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { equipmentStatusTone } from '@/shared/lib/status.ts';
 import { EquipmentQr } from '@/features/equipment/components/EquipmentQr.tsx';
 import { RiskBadge } from '@/features/risk/components/RiskPanel.tsx';
 import { RecallBadge } from '@/features/recall/components/RecallPanel.tsx';
@@ -7,17 +10,6 @@ import { LoanerBadge } from '@/features/loaner/components/LoanerPanel.tsx';
 import { MissingBadge } from '@/features/missing/components/MissingPanel.tsx';
 import { FailureRiskBadge } from '@/features/prediction/components/PredictionPanel.tsx';
 import type { PredictionRow } from '@/features/prediction/types.ts';
-
-// برچسب فارسی وضعیت تجهیز
-const STATUS_LABELS: Record<EquipmentStatus, string> = {
-  ACTIVE: 'فعال',
-  IN_REPAIR: 'در حال تعمیر',
-  STOPPED: 'متوقف',
-  RESERVED: 'رزرو شده',
-  MISSING: 'پیدا نشد',
-  UNABLE_TO_LOCATE: 'UTL — پیدا نشد',
-  SCRAPPED: 'اسقاط شده',
-};
 
 interface EquipmentCardProps {
   equipment: Equipment;
@@ -46,9 +38,10 @@ export default function EquipmentCard({
   return (
     <article className={`equipment-card${selected ? ' selected' : ''}`}>
       <div className="card-top">
-        <span className={`status-badge status-${equipment.status}`}>
-          {STATUS_LABELS[equipment.status]}
-        </span>
+        <StatusBadge
+          tone={equipmentStatusTone(equipment.status)}
+          label={EQUIPMENT_STATUS_LABELS[equipment.status]}
+        />
         <FailureRiskBadge
           score={failureRisk?.score}
           level={failureRisk?.level}

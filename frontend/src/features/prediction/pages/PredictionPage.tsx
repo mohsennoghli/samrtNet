@@ -19,6 +19,13 @@ import PredictionPanel, {
   FailureRiskBadge,
 } from '@/features/prediction/components/PredictionPanel.tsx';
 import { formatMoneyShort, showJalaliDateTime, toFaDigits } from '@/shared/lib/format.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import {
+  STATUS_TONE_COLORS,
+  dataQualityTone,
+  predictionAlertTone,
+  riskLevelTone,
+} from '@/shared/lib/status.ts';
 
 const LEVEL_FILTERS = [
   { key: '', label: 'همه سطح‌ها' },
@@ -261,10 +268,10 @@ export default function PredictionPage({
             <h2>توزیع سطح خطر</h2>
             <BarChart
               data={[
-                { label: 'بحرانی', value: stats?.critical ?? 0, color: '#d63939' },
-                { label: 'بالا', value: stats?.high ?? 0, color: '#f76707' },
-                { label: 'متوسط', value: stats?.medium ?? 0, color: '#f59f00' },
-                { label: 'کم', value: stats?.low ?? 0, color: '#2fb344' },
+                { label: 'بحرانی', value: stats?.critical ?? 0, color: STATUS_TONE_COLORS[riskLevelTone('CRITICAL')] },
+                { label: 'بالا', value: stats?.high ?? 0, color: STATUS_TONE_COLORS[riskLevelTone('HIGH')] },
+                { label: 'متوسط', value: stats?.medium ?? 0, color: STATUS_TONE_COLORS[riskLevelTone('MEDIUM')] },
+                { label: 'کم', value: stats?.low ?? 0, color: STATUS_TONE_COLORS[riskLevelTone('LOW')] },
               ]}
             />
           </section>
@@ -447,14 +454,24 @@ export default function PredictionPage({
                         : `${faNum(row.mtbfDays)} روز`}
                     </td>
                     <td>
-                      {!row.hasActivePmPlan
-                        ? 'برنامه فعال ندارد'
-                        : row.pmOverdueDays && row.pmOverdueDays > 0
-                          ? `${toFaDigits(row.pmOverdueDays)} روز معوق`
-                          : 'سررسید نشده'}
+                      {!row.hasActivePmPlan ? (
+                        <StatusBadge tone="muted" label="برنامه فعال ندارد" />
+                      ) : row.pmOverdueDays && row.pmOverdueDays > 0 ? (
+                        <StatusBadge
+                          tone="danger"
+                          label={`${toFaDigits(row.pmOverdueDays)} روز معوق`}
+                        />
+                      ) : (
+                        <StatusBadge tone="success" label="سررسید نشده" />
+                      )}
                     </td>
                     <td>{formatMoneyShort(row.cost12)} تومان</td>
-                    <td>{row.dataQualityLabel}</td>
+                    <td>
+                      <StatusBadge
+                        tone={dataQualityTone(row.dataQuality)}
+                        label={row.dataQualityLabel}
+                      />
+                    </td>
                     <td>
                       {row.actions.map((action) => (
                         <div key={action.code}>
@@ -552,7 +569,10 @@ export default function PredictionPage({
                       />
                     </td>
                     <td>
-                      {alert.statusLabel}
+                      <StatusBadge
+                        tone={predictionAlertTone(alert.status)}
+                        label={alert.statusLabel}
+                      />
                       {alert.acknowledgedByName
                         ? ` — ${alert.acknowledgedByName}`
                         : ''}

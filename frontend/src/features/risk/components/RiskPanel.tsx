@@ -16,6 +16,8 @@ import {
 } from '@/features/risk/labels.ts';
 import { showJalaliDate, showJalaliDateTime, toFaDigits } from '@/shared/lib/format.ts';
 import Modal from '@/shared/components/Modal.tsx';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { riskLevelTone } from '@/shared/lib/status.ts';
 
 // نشان کلاس خطر و امتیاز AEM روی کارت دستگاه و در فهرست‌ها.
 export function RiskBadge({
@@ -28,15 +30,20 @@ export function RiskBadge({
   riskClass?: string | null;
 }) {
   if (!deviceRiskClass && aemScore == null) {
-    return <span className="risk-badge risk-none">بدون ارزیابی خطر</span>;
+    return <StatusBadge tone="muted" label="بدون ارزیابی خطر" />;
   }
   return (
-    <span className={`risk-badge risk-${riskClass ?? 'MEDIUM'}`}>
-      {deviceRiskClass
-        ? (DEVICE_RISK_CLASS_LABELS[deviceRiskClass] ?? deviceRiskClass)
-        : 'کلاس نامشخص'}
-      {aemScore != null && <> · AEM {toFaDigits(aemScore)}</>}
-    </span>
+    <StatusBadge
+      tone={riskClass ? riskLevelTone(riskClass) : 'muted'}
+      label={
+        <>
+          {deviceRiskClass
+            ? (DEVICE_RISK_CLASS_LABELS[deviceRiskClass] ?? deviceRiskClass)
+            : 'کلاس نامشخص'}
+          {aemScore != null && <> · AEM {toFaDigits(aemScore)}</>}
+        </>
+      }
+    />
   );
 }
 
@@ -335,7 +342,7 @@ export default function RiskPanel({ equipmentId }: { equipmentId: number }) {
               تصمیم AEM: {AEM_DECISION_LABELS[current.aemDecision] ?? current.aemDecision}
             </span>
             {risk.current.highRisk && (
-              <span className="risk-badge risk-HIGH">دستگاه پرخطر</span>
+              <StatusBadge tone="danger" label="دستگاه پرخطر" />
             )}
           </div>
           <FactorBars assessment={current} />
@@ -357,8 +364,15 @@ export default function RiskPanel({ equipmentId }: { equipmentId: number }) {
               {risk.current.nextPmDueDate
                 ? showJalaliDate(risk.current.nextPmDueDate)
                 : '—'}
-              {risk.current.pmOverdue &&
-                ` (معوق، ${toFaDigits(risk.current.pmOverdueDays ?? 0)} روز تأخیر)`}
+              {risk.current.pmOverdue && (
+                <>
+                  {' '}
+                  <StatusBadge
+                    tone="danger"
+                    label={`معوق، ${toFaDigits(risk.current.pmOverdueDays ?? 0)} روز تأخیر`}
+                  />
+                </>
+              )}
             </dd>
             <dt>ارزیابی‌کننده</dt>
             <dd>{current.assessedByName ?? '—'}</dd>

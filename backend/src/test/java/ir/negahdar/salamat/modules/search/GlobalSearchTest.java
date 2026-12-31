@@ -67,6 +67,15 @@ class GlobalSearchTest {
         return mapper.readTree(body);
     }
 
+    private static String toneOf(JsonNode result, String group, String code) {
+        for (JsonNode hit : result.path(group)) {
+            if (code.equals(hit.path("code").asText())) {
+                return hit.path("statusTone").asText();
+            }
+        }
+        return "";
+    }
+
     private static List<String> codes(JsonNode result, String group) {
         List<String> codes = new ArrayList<>();
         for (JsonNode hit : result.path(group)) {
@@ -85,10 +94,12 @@ class GlobalSearchTest {
                 result.toString());
         assertTrue(codes(result, "parts").contains("PRT-0009"),
                 result.toString());
-        // نشان وضعیت فارسی و رنگی همراه نتیجه است.
+        // نشان وضعیت فارسی و رنگی همراه نتیجه است و لحنش همان نظام
+        // یکدست وضعیت‌هاست: دستگاه فعال سبز، دستور کار در حال انجام آبی.
         JsonNode equipment = result.path("equipment").get(0);
         assertFalse(equipment.path("statusLabel").asText().isBlank());
-        assertFalse(equipment.path("statusTone").asText().isBlank());
+        assertEquals("success", toneOf(result, "equipment", "MED-0002"));
+        assertEquals("info", toneOf(result, "workOrders", "WO-0001"));
     }
 
     @Test

@@ -110,6 +110,7 @@ export interface SameModelPreviewRow {
   equipmentId: number;
   code: string;
   name: string;
+  status: string;
   statusLabel: string;
   locationName?: string | null;
   action: string;

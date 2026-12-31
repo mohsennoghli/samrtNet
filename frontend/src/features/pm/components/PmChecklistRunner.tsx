@@ -13,6 +13,8 @@ import {
   showAllowedRange,
 } from '@/features/pm/labels.ts';
 import { showJalaliDateTime, toFaDigits } from '@/shared/lib/format.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { pmChecklistTone, pmStepOutcomeTone } from '@/shared/lib/status.ts';
 
 /** عکس پیوست (راهنما/نتیجه) با توکن خوانده و نمایش داده می‌شود. */
 export function PmPhoto({ id, alt }: { id: number; alt: string }) {
@@ -208,17 +210,10 @@ export default function PmChecklistRunner({
             {showJalaliDateTime(execution.startedAt)}
           </div>
         </div>
-        <span
-          className={`status-badge ${
-            execution.status === 'COMPLETED'
-              ? 'status-ACTIVE'
-              : execution.status === 'COMPLETED_WITH_ISSUES'
-                ? 'status-STOPPED'
-                : 'status-IN_REPAIR'
-          }`}
-        >
-          {PM_CHECKLIST_STATUS_LABELS[execution.status]}
-        </span>
+        <StatusBadge
+          tone={pmChecklistTone(execution.status)}
+          label={PM_CHECKLIST_STATUS_LABELS[execution.status]}
+        />
       </div>
 
       <div
@@ -293,7 +288,11 @@ export default function PmChecklistRunner({
             className={step.warning ? 'pm-warning-box' : 'form-success'}
             role={step.warning ? 'alert' : undefined}
           >
-            نتیجه ثبت‌شده: {PM_STEP_OUTCOME_LABELS[step.outcome]}
+            نتیجه ثبت‌شده:{' '}
+            <StatusBadge
+              tone={pmStepOutcomeTone(step.outcome)}
+              label={PM_STEP_OUTCOME_LABELS[step.outcome]}
+            />
             {step.resultType === 'MEASUREMENT' &&
               step.measuredValue != null &&
               ` — ${toFaDigits(step.measuredValue)}${step.unit ? ` ${step.unit}` : ''} (${showAllowedRange(step)})`}

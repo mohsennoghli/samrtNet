@@ -9,10 +9,12 @@ import type { EquipmentContracts } from '@/features/contracts/types.ts';
 import { formatMoney, showJalaliDate, toFaDigits } from '@/shared/lib/format.ts';
 import Icon from '@/shared/components/icons.tsx';
 import { coverageText } from '@/features/contracts/labels.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { contractExpiryTone } from '@/shared/lib/status.ts';
 
 /**
  * نشان پوشش قرارداد/گارانتی روی کارت دستگاه (گام ۱۰): سبز یعنی پوشش
- * فعال، کهربایی رو به انقضا (۹۰ روز آینده)، قرمز منقضی و خاکستری
+ * فعال، زرد رو به انقضا (۹۰ روز آینده)، قرمز منقضی (معوق) و خاکستری
  * بدون پوشش فعال.
  */
 export function CoverageBadge({
@@ -38,18 +40,21 @@ export function CoverageBadge({
           ? ' · امروز'
           : ` · ${toFaDigits(coverageDaysLeft)} روز مانده`;
   return (
-    <span
-      className={`coverage-badge coverage-${coverageState}`}
+    <StatusBadge
+      tone={contractExpiryTone(coverageState)}
+      icon="shield"
       title={
         coverageEnd
           ? `پایان پوشش: ${showJalaliDate(coverageEnd)}`
           : 'برای این دستگاه قرارداد یا گارانتی فعالی ثبت نشده است'
       }
-    >
-      <Icon name="shield" className="coverage-badge-icon" />
-      {coverageStateLabel ?? coverageType}
-      {coverageState !== 'NONE' && daysText}
-    </span>
+      label={
+        <>
+          {coverageStateLabel ?? coverageType}
+          {coverageState !== 'NONE' && daysText}
+        </>
+      }
+    />
   );
 }
 
@@ -174,7 +179,11 @@ export default function ContractPanel({
       <dl className="spec-grid contract-cost-grid">
         <dt>پوشش جاری</dt>
         <dd>
-          {data.coverageStateLabel}
+          <StatusBadge
+            tone={contractExpiryTone(data.coverageState)}
+            icon="shield"
+            label={data.coverageStateLabel}
+          />
           {data.coverageVendor ? ` — ${data.coverageVendor}` : ''}
           {data.coverageEnd
             ? ` تا ${showJalaliDate(data.coverageEnd)}`
@@ -246,11 +255,11 @@ export default function ContractPanel({
                     </div>
                   </td>
                   <td>
-                    <span
-                      className={`contract-state-badge contract-state-${contract.expiryState}`}
-                    >
-                      {contract.expiryStateLabel}
-                    </span>
+                    <StatusBadge
+                      tone={contractExpiryTone(contract.expiryState)}
+                      icon="shield"
+                      label={contract.expiryStateLabel}
+                    />
                   </td>
                   <td>{formatMoney(contract.shareAmount)}</td>
                   <td>{formatMoney(contract.annualShare)}</td>
@@ -264,7 +273,13 @@ export default function ContractPanel({
       <h3 className="contract-panel-subtitle">گارانتی دستگاه</h3>
       <dl className="spec-grid">
         <dt>وضعیت گارانتی</dt>
-        <dd>{warranty.stateLabel}</dd>
+        <dd>
+          <StatusBadge
+            tone={contractExpiryTone(warranty.state)}
+            icon="shield"
+            label={warranty.stateLabel}
+          />
+        </dd>
         <dt>شروع گارانتی</dt>
         <dd>
           {warranty.warrantyStart

@@ -96,6 +96,7 @@ export interface LifecycleDetail {
     contractNo: string;
     title?: string | null;
     vendorName?: string | null;
+    status: string;
     statusLabel: string;
     startDate?: string | null;
     endDate?: string | null;

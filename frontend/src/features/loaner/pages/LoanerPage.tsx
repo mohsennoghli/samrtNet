@@ -36,6 +36,8 @@ import Modal from '@/shared/components/Modal.tsx';
 import SignaturePad from '@/shared/components/SignaturePad.tsx';
 import Icon from '@/shared/components/icons.tsx';
 import { errorText } from '@/shared/lib/errors.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { loanerStateTone, notificationTone } from '@/shared/lib/status.ts';
 
 interface LoanerPageProps {
   canManage: boolean;
@@ -303,7 +305,7 @@ export default function LoanerPage({
       {report && report.overdueList.length > 0 && (
         <section className="detail-section">
           <h2>
-            <Icon name="alert" className="coverage-badge-icon" /> جایگزین‌های
+            <Icon name="alert" className="status-badge-icon" /> جایگزین‌های
             معوق — برگشت‌نشده
           </h2>
           <ul className="contract-expiring-list">
@@ -444,11 +446,11 @@ export default function LoanerPage({
                       </div>
                     </td>
                     <td>
-                      <span
-                        className={`loaner-state-badge loaner-${item.overdue ? 'OVERDUE' : item.state}`}
-                      >
-                        {item.overdue ? 'معوق — برگشت‌نشده' : item.stateLabel}
-                      </span>
+                      <StatusBadge
+                        tone={loanerStateTone(item.overdue ? 'OVERDUE' : item.state)}
+                        icon="swap"
+                        label={item.overdue ? 'معوق — برگشت‌نشده' : item.stateLabel}
+                      />
                     </td>
                     <td>
                       {item.currentLocationName ?? '—'}
@@ -477,7 +479,7 @@ export default function LoanerPage({
                         <div
                           className={
                             item.overdue
-                              ? 'contract-overdue-tag'
+                              ? 'overdue-tag'
                               : 'contract-previous'
                           }
                         >
@@ -608,7 +610,7 @@ export default function LoanerPage({
                       <div
                         className={
                           item.overdue
-                            ? 'contract-overdue-tag'
+                            ? 'overdue-tag'
                             : 'contract-previous'
                         }
                       >
@@ -616,9 +618,11 @@ export default function LoanerPage({
                       </div>
                     </td>
                     <td>
-                      <span className={`loaner-state-badge loaner-${item.state}`}>
-                        {item.stateLabel}
-                      </span>
+                      <StatusBadge
+                        tone={loanerStateTone(item.state)}
+                        icon="swap"
+                        label={item.stateLabel}
+                      />
                     </td>
                     <td>{item.receiverName ?? '—'}</td>
                     <td>
@@ -819,7 +823,12 @@ function LoanerDetailSection({
           <p className="page-subtitle">
             جایگزین {a.brokenEquipmentName} ({a.brokenEquipmentCode})
             {a.workOrderNo ? ` · دستور کار ${a.workOrderNo}` : ''} ·{' '}
-            {a.stateLabel} · {daysText(a)}
+            <StatusBadge
+              tone={loanerStateTone(a.state)}
+              icon="swap"
+              label={a.stateLabel}
+            />
+            {daysText(a)}
           </p>
         </div>
         <button type="button" className="btn btn-outline" onClick={onClose}>
@@ -917,7 +926,10 @@ function LoanerDetailSection({
                   </td>
                   <td>{log.channel === 'SMS' ? 'پیامک' : 'ایمیل'}</td>
                   <td>
-                    {NOTIFICATION_LOG_STATUS_LABELS[log.status] ?? log.status}
+                    <StatusBadge
+                      tone={notificationTone(log.status)}
+                      label={NOTIFICATION_LOG_STATUS_LABELS[log.status] ?? log.status}
+                    />
                   </td>
                   <td>{log.message ?? '—'}</td>
                 </tr>

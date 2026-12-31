@@ -264,6 +264,7 @@ public class LifecycleServiceImpl implements LifecycleService {
                                 contract.getContractNo(),
                                 contract.getTitle(),
                                 contract.getVendorName(),
+                                contract.getStatus().name(),
                                 contract.getStatus().label(),
                                 contract.getStartDate(),
                                 contract.getEndDate(), money(effectiveShare),

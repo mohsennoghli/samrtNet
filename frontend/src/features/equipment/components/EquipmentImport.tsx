@@ -7,6 +7,8 @@ import {
 } from '@/features/equipment/api.ts';
 import type { EquipmentImportPreview, EquipmentImportResult } from '@/features/equipment/types.ts';
 import Modal from '@/shared/components/Modal.tsx';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { validTone } from '@/shared/lib/status.ts';
 
 interface EquipmentImportProps {
   onClose: () => void;
@@ -190,12 +192,8 @@ export default function EquipmentImport({ onClose, onImported }: EquipmentImport
             <span>
               فایل «{preview.fileName}»: {faNum(preview.totalRows)} ردیف
             </span>
-            <span className="import-badge import-badge-ok">
-              سالم: {faNum(preview.validCount)}
-            </span>
-            <span className="import-badge import-badge-error">
-              خطا: {faNum(preview.errorCount)}
-            </span>
+            <StatusBadge tone="success" label={`سالم: ${faNum(preview.validCount)}`} />
+            <StatusBadge tone="danger" label={`خطا: ${faNum(preview.errorCount)}`} />
           </div>
           {preview.warnings.map((warning) => (
             <p key={warning} className="form-note">
@@ -258,11 +256,10 @@ export default function EquipmentImport({ onClose, onImported }: EquipmentImport
                     </td>
                     <td>{faNum(row.rowNumber)}</td>
                     <td>
-                      <span
-                        className={`import-badge ${row.valid ? 'import-badge-ok' : 'import-badge-error'}`}
-                      >
-                        {row.valid ? 'سالم' : 'خطا'}
-                      </span>
+                      <StatusBadge
+                        tone={validTone(row.valid)}
+                        label={row.valid ? 'سالم' : 'خطا'}
+                      />
                     </td>
                     <td>{row.values.name || '—'}</td>
                     <td>{row.values.code || 'خودکار'}</td>

@@ -1145,7 +1145,7 @@ public class SameModelServiceImpl implements SameModelService {
                                                 String reason) {
         return new SameModelDtos.PreviewRow(equipment.getId(),
                 equipment.getCode(), equipment.getName(),
-                equipment.getStatus().label(),
+                equipment.getStatus().name(), equipment.getStatus().label(),
                 equipment.getLocation() == null ? null
                         : equipment.getLocation().getName(),
                 action, actionLabel, reason);

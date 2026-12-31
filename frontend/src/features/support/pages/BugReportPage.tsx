@@ -9,6 +9,8 @@ import {
   updateBugReportStatus,
 } from '@/features/support/api.ts';
 import type { BugReport, BugSeverity, BugStatus } from '@/features/support/types.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { bugStatusTone, severityLevelTone } from '@/shared/lib/status.ts';
 
 const SEVERITY_LABELS: Record<BugSeverity, string> = {
   LOW: 'کم',
@@ -17,26 +19,11 @@ const SEVERITY_LABELS: Record<BugSeverity, string> = {
   CRITICAL: 'بحرانی',
 };
 
-// قرمز فقط برای بحرانی
-const SEVERITY_COLORS: Record<BugSeverity, string> = {
-  LOW: '#6c7a91',
-  MEDIUM: '#206bc4',
-  HIGH: '#f76707',
-  CRITICAL: '#d63939',
-};
-
 const STATUS_LABELS: Record<BugStatus, string> = {
   NEW: 'جدید',
   IN_REVIEW: 'در حال بررسی',
   ANSWERED: 'پاسخ داده شد',
   CLOSED: 'بسته شد',
-};
-
-const STATUS_COLORS: Record<BugStatus, string> = {
-  NEW: '#206bc4',
-  IN_REVIEW: '#f59f00',
-  ANSWERED: '#2fb344',
-  CLOSED: '#6c7a91',
 };
 
 const SECTIONS = [
@@ -280,27 +267,17 @@ export default function BugReportPage({
                     <td>{report.title}</td>
                     <td>{report.section}</td>
                     <td>
-                      <span
-                        className="pill"
-                        style={{
-                          backgroundColor: `${SEVERITY_COLORS[report.severity]}1a`,
-                          color: SEVERITY_COLORS[report.severity],
-                        }}
-                      >
-                        {SEVERITY_LABELS[report.severity]}
-                      </span>
+                      <StatusBadge
+                        tone={severityLevelTone(report.severity)}
+                        label={`شدت ${SEVERITY_LABELS[report.severity]}`}
+                      />
                     </td>
                     <td>{report.reporterName}</td>
                     <td>
-                      <span
-                        className="pill"
-                        style={{
-                          backgroundColor: `${STATUS_COLORS[report.status]}1a`,
-                          color: STATUS_COLORS[report.status],
-                        }}
-                      >
-                        {STATUS_LABELS[report.status]}
-                      </span>
+                      <StatusBadge
+                        tone={bugStatusTone(report.status)}
+                        label={STATUS_LABELS[report.status]}
+                      />
                     </td>
                     <td>{showJalaliDate(report.createdAt.slice(0, 10))}</td>
                   </tr>
@@ -326,7 +303,10 @@ export default function BugReportPage({
           <p className="form-note">
             {selected.section} • {selected.reporterName} •{' '}
             {showJalaliDate(selected.createdAt.slice(0, 10))} •{' '}
-            {STATUS_LABELS[selected.status]}
+            <StatusBadge
+              tone={bugStatusTone(selected.status)}
+              label={STATUS_LABELS[selected.status]}
+            />
           </p>
           <div className="bug-thread">
             <div className="bug-message">

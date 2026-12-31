@@ -36,6 +36,8 @@ import { showJalaliDate, showJalaliDateTime, toFaDigits } from '@/shared/lib/for
 import Modal from '@/shared/components/Modal.tsx';
 import Icon from '@/shared/components/icons.tsx';
 import { errorText } from '@/shared/lib/errors.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { missingStateTone, notificationTone } from '@/shared/lib/status.ts';
 
 interface MissingPageProps {
   canManage: boolean;
@@ -386,7 +388,7 @@ export default function MissingPage({
       {report && report.alertList.length > 0 && (
         <section className="detail-section">
           <h2>
-            <Icon name="alert" className="coverage-badge-icon" /> هشدار
+            <Icon name="alert" className="status-badge-icon" /> هشدار
             دستگاه‌های پیدا‌نشده و UTL
           </h2>
           <ul className="contract-expiring-list">
@@ -399,7 +401,16 @@ export default function MissingPage({
                   <strong>
                     {item.equipmentName} ({item.equipmentCode})
                   </strong>{' '}
-                  — {item.stateLabel}؛ آخرین محل{' '}
+                  —{' '}
+                  <StatusBadge
+                    tone={missingStateTone(
+                      item.state === 'SEARCHING' && item.overdue
+                        ? 'OVERDUE'
+                        : item.state,
+                    )}
+                    label={item.stateLabel}
+                  />
+                  ؛ آخرین محل{' '}
                   {item.lastKnownLocationName ?? '—'}؛ مسئول جستجو{' '}
                   {item.searchResponsibleName ?? '—'}؛ مهلت جستجو{' '}
                   {showJalaliDate(item.searchDeadline)} ({daysText(item)})؛{' '}
@@ -492,15 +503,14 @@ export default function MissingPage({
                       </div>
                     </td>
                     <td>
-                      <span
-                        className={`missing-badge missing-${
+                      <StatusBadge
+                        tone={missingStateTone(
                           item.state === 'SEARCHING' && item.overdue
                             ? 'OVERDUE'
-                            : item.state
-                        }`}
-                      >
-                        {item.stateLabel}
-                      </span>
+                            : item.state,
+                        )}
+                        label={item.stateLabel}
+                      />
                       <div className="contract-previous">{daysText(item)}</div>
                     </td>
                     <td>
@@ -610,9 +620,10 @@ export default function MissingPage({
                       </div>
                     </td>
                     <td>
-                      <span className={`missing-badge missing-${item.state}`}>
-                        {item.stateLabel}
-                      </span>
+                      <StatusBadge
+                        tone={missingStateTone(item.state)}
+                        label={item.stateLabel}
+                      />
                     </td>
                     <td>
                       {item.reasonLabel}
@@ -679,16 +690,15 @@ export default function MissingPage({
         >
           <div className="missing-detail">
             <p>
-              <span
-                className={`missing-badge missing-${
+              <StatusBadge
+                tone={missingStateTone(
                   detail.missingCase.state === 'SEARCHING' &&
-                  detail.missingCase.overdue
+                    detail.missingCase.overdue
                     ? 'OVERDUE'
-                    : detail.missingCase.state
-                }`}
-              >
-                {detail.missingCase.stateLabel}
-              </span>{' '}
+                    : detail.missingCase.state,
+                )}
+                label={detail.missingCase.stateLabel}
+              />{' '}
               {daysText(detail.missingCase)}
             </p>
             <dl className="spec-grid">
@@ -787,8 +797,13 @@ export default function MissingPage({
                     <span>
                       {log.recipientName ?? '—'} —{' '}
                       {log.channel === 'SMS' ? 'پیامک' : 'ایمیل'} —{' '}
-                      {NOTIFICATION_LOG_STATUS_LABELS[log.status] ??
-                        log.status}
+                      <StatusBadge
+                        tone={notificationTone(log.status)}
+                        label={
+                          NOTIFICATION_LOG_STATUS_LABELS[log.status] ??
+                          log.status
+                        }
+                      />
                       <div className="contract-previous">{log.message}</div>
                     </span>
                   </li>

@@ -7,6 +7,12 @@ import {
   showJalaliDateTime,
   toFaDigits,
 } from '@/shared/lib/format.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import {
+  dataQualityTone,
+  predictionAlertTone,
+  riskLevelTone,
+} from '@/shared/lib/status.ts';
 
 /** نشان سطح خطر خرابی روی کارت دستگاه و جدول‌ها (گام ۱۹). */
 export function FailureRiskBadge({
@@ -20,12 +26,11 @@ export function FailureRiskBadge({
 }) {
   if (score == null || !level) return null;
   return (
-    <span
-      className={`failure-risk-badge failure-risk-${level}`}
+    <StatusBadge
+      tone={riskLevelTone(level)}
       title="امتیاز خطر خرابی از پیش‌بینی روی داده واقعی برنامه"
-    >
-      خطر خرابی {levelLabel ?? level} · {toFaDigits(score)}
-    </span>
+      label={`خطر خرابی ${levelLabel ?? level} · ${toFaDigits(score)}`}
+    />
   );
 }
 
@@ -96,7 +101,10 @@ export default function PredictionPanel({
           level={row.level}
           levelLabel={row.levelLabel}
         />
-        <span className="pill">کیفیت داده: {row.dataQualityLabel}</span>
+        <StatusBadge
+          tone={dataQualityTone(row.dataQuality)}
+          label={`کیفیت داده: ${row.dataQualityLabel}`}
+        />
         <span className="pill">
           خرابی ۱۲ ماه اخیر: {toFaDigits(row.failures12)} ({row.trendLabel})
         </span>
@@ -152,12 +160,22 @@ export default function PredictionPanel({
         <div>
           <dt>سررسید PM بعدی</dt>
           <dd>
-            {row.hasActivePmPlan && row.nextPmDue
-              ? showJalaliDate(row.nextPmDue) +
-                (row.pmOverdueDays && row.pmOverdueDays > 0
-                  ? ` — ${toFaDigits(row.pmOverdueDays)} روز معوق`
-                  : '')
-              : 'برنامه فعال ندارد'}
+            {row.hasActivePmPlan && row.nextPmDue ? (
+              <>
+                {showJalaliDate(row.nextPmDue)}
+                {row.pmOverdueDays && row.pmOverdueDays > 0 ? (
+                  <>
+                    {' '}
+                    <StatusBadge
+                      tone="danger"
+                      label={`${toFaDigits(row.pmOverdueDays)} روز معوق`}
+                    />
+                  </>
+                ) : null}
+              </>
+            ) : (
+              <StatusBadge tone="muted" label="برنامه فعال ندارد" />
+            )}
           </dd>
         </div>
         <div>
@@ -224,7 +242,11 @@ export default function PredictionPanel({
             {detail.alerts.map((alert) => (
               <li key={alert.id}>
                 <strong>{alert.title}</strong> ({alert.alertTypeLabel}،{' '}
-                {alert.statusLabel}، {showJalaliDateTime(alert.createdAt)})
+                <StatusBadge
+                  tone={predictionAlertTone(alert.status)}
+                  label={alert.statusLabel}
+                />
+                ، {showJalaliDateTime(alert.createdAt)})
                 <br />
                 {alert.message}
               </li>

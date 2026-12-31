@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { getEquipmentSameModelGroup } from '@/features/same-model/api.ts';
 import type { EquipmentSameModelGroup, SameModelGroupKey } from '@/features/same-model/types.ts';
 import { formatMoney, showJalaliDate, toFaDigits } from '@/shared/lib/format.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { equipmentStatusTone, pmDueStateTone } from '@/shared/lib/status.ts';
 
 /**
  * پنل دستگاه‌های هم‌مدل در پرونده دستگاه (گام ۱۳): هم‌مدل‌های این
@@ -96,13 +98,17 @@ export default function SameModelPanel({
                 </td>
                 <td>{peer.name}</td>
                 <td>{peer.locationName ?? '—'}</td>
-                <td>{peer.statusLabel}</td>
                 <td>
-                  <span
-                    className={`missing-badge samemodel-pm-${peer.pmState}`}
-                  >
-                    {peer.pmStateLabel}
-                  </span>
+                  <StatusBadge
+                    tone={equipmentStatusTone(peer.status)}
+                    label={peer.statusLabel}
+                  />
+                </td>
+                <td>
+                  <StatusBadge
+                    tone={pmDueStateTone(peer.pmState)}
+                    label={peer.pmStateLabel}
+                  />
                 </td>
                 <td>
                   {peer.pmNextDueDate

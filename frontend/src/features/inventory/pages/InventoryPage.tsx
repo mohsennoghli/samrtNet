@@ -35,6 +35,8 @@ import {
 } from '@/shared/lib/format.ts';
 import { errorText } from '@/shared/lib/errors.ts';
 import FormWizard, { MoreDetails } from '@/shared/components/FormWizard.tsx';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { notificationTone, partOrderTone, stockStateTone } from '@/shared/lib/status.ts';
 
 interface InventoryPageProps {
   canManage: boolean;
@@ -591,9 +593,11 @@ export default function InventoryPage({
                       {toFaDigits(part.minStock)} {part.unit}
                     </td>
                     <td>
-                      <span className={`pill inventory-state-${part.stockState}`}>
-                        {part.stockStateLabel}
-                      </span>
+                      <StatusBadge
+                        tone={stockStateTone(part.stockState)}
+                        icon="box"
+                        label={part.stockStateLabel}
+                      />
                     </td>
                     <td>{part.storageLocation ?? '—'}</td>
                     <td>{part.warehouseResponsibleName ?? '—'}</td>
@@ -1002,9 +1006,11 @@ export default function InventoryPage({
                       {toFaDigits(part.minStock)} {part.unit}
                     </td>
                     <td>
-                      <span className={`pill inventory-state-${part.stockState}`}>
-                        {part.stockStateLabel}
-                      </span>
+                      <StatusBadge
+                        tone={stockStateTone(part.stockState)}
+                        icon="box"
+                        label={part.stockStateLabel}
+                      />
                     </td>
                     <td>{formatMoney(part.averagePrice)}</td>
                     <td>{formatMoney(part.stockValue)}</td>
@@ -1036,8 +1042,12 @@ export default function InventoryPage({
               <dt>موجودی فعلی / حداقل</dt>
               <dd>
                 {toFaDigits(detail.part.currentStock)} /{' '}
-                {toFaDigits(detail.part.minStock)} {detail.part.unit} (
-                {detail.part.stockStateLabel})
+                {toFaDigits(detail.part.minStock)} {detail.part.unit}{' '}
+                <StatusBadge
+                  tone={stockStateTone(detail.part.stockState)}
+                  icon="box"
+                  label={detail.part.stockStateLabel}
+                />
               </dd>
             </div>
             <div>
@@ -1372,8 +1382,13 @@ export default function InventoryPage({
                         </td>
                         <td>{log.channel === 'SMS' ? 'پیامک' : 'ایمیل'}</td>
                         <td>
-                          {NOTIFICATION_LOG_STATUS_LABELS[log.status] ??
-                            log.status}
+                          <StatusBadge
+                            tone={notificationTone(log.status)}
+                            label={
+                              NOTIFICATION_LOG_STATUS_LABELS[log.status] ??
+                              log.status
+                            }
+                          />
                         </td>
                         <td>{log.message ?? '—'}</td>
                       </tr>
@@ -1584,14 +1599,19 @@ export default function InventoryPage({
                       {order.expectedDate
                         ? showJalaliDate(order.expectedDate)
                         : '—'}
-                      {order.overdue ? ' (معوق)' : ''}
+                      {order.overdue && (
+                        <>
+                          {' '}
+                          <StatusBadge tone="danger" label="معوق" />
+                        </>
+                      )}
                     </td>
                     <td>
-                      <span
-                        className={`pill inventory-order-${order.status}`}
-                      >
-                        {order.statusLabel}
-                      </span>
+                      <StatusBadge
+                        tone={partOrderTone(order.status)}
+                        icon="box"
+                        label={order.statusLabel}
+                      />
                       {order.note ? (
                         <div className="field-hint">{order.note}</div>
                       ) : null}

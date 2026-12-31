@@ -84,7 +84,7 @@ public final class LifecycleDtos {
 
     /** سهم قرارداد سرویس در هزینه دستگاه. */
     public record ContractShare(String contractNo, String title,
-                                String vendorName, String statusLabel,
+                                String vendorName, String status, String statusLabel,
                                 LocalDate startDate, LocalDate endDate,
                                 BigDecimal shareAmount,
                                 BigDecimal last12ShareAmount) {

@@ -425,39 +425,6 @@ textarea {
 
 /* ---- نشان وضعیت ---- */
 
-.status-badge {
-  display: inline-block;
-  padding: 0.15rem 0.8rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 700;
-}
-
-.status-ACTIVE {
-  background: #dcfce7;
-  color: #166534;
-}
-
-.status-IN_REPAIR {
-  background: #fef3c7;
-  color: #92400e;
-}
-
-.status-STOPPED {
-  background: #fee2e2;
-  color: #991b1b;
-}
-
-.status-RESERVED {
-  background: #dbeafe;
-  color: #1e40af;
-}
-
-.status-SCRAPPED {
-  background: #e5e7eb;
-  color: #374151;
-}
-
 /* ---- فیلترها و جدول ---- */
 
 .chip-row {
@@ -2273,23 +2240,6 @@ tr:hover td {
 }
 
 /* بج وضعیت: قرص نرم با رنگ ملایم */
-.status-badge {
-  font-size: 0.75rem;
-  font-weight: 600;
-  padding: 0.2rem 0.55rem;
-  border-radius: 4px;
-  white-space: nowrap;
-}
-
-.status-ACTIVE {
-  background: #d5f5e3;
-  color: #1d7a37;
-}
-
-.status-SCRAPPED {
-  background: #e9ecef;
-  color: #6c7a91;
-}
 
 /* چیپ‌ها: نرم‌تر و کوچک‌تر */
 .chip {
@@ -3000,25 +2950,6 @@ textarea {
   align-items: center;
   flex-wrap: wrap;
   font-weight: 700;
-}
-
-.import-badge {
-  display: inline-block;
-  padding: 0.15rem 0.8rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-
-.import-badge-ok {
-  background: #e6f6ea;
-  color: #166534;
-}
-
-.import-badge-error {
-  background: #fdecec;
-  color: var(--danger);
 }
 
 .import-table-wrap {
@@ -3947,32 +3878,6 @@ textarea {
 .pm-history-step-warning {
   color: #991b1b;
 }
-
-/* ---- کلاس خطر و AEM دستگاه‌ها (گام ۸) ---- */
-.risk-badge {
-  display: inline-block;
-  padding: 0.15rem 0.8rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.risk-HIGH {
-  background: #fee2e2;
-  color: #991b1b;
-}
-.risk-MEDIUM {
-  background: #fef3c7;
-  color: #92400e;
-}
-.risk-LOW {
-  background: #dcfce7;
-  color: #166534;
-}
-.risk-none {
-  background: #e5e7eb;
-  color: #4b5563;
-}
 .risk-head-row {
   display: flex;
   flex-wrap: wrap;
@@ -4041,11 +3946,6 @@ textarea {
 .risk-row-high td {
   background: #fff7f7;
 }
-.risk-overdue {
-  color: #991b1b;
-  font-weight: 700;
-  font-size: 0.88rem;
-}
 
 /* ---- فراخوان (Recall) دستگاه و قطعه (گام ۹) ---- */
 .success-box {
@@ -4055,86 +3955,6 @@ textarea {
   border-radius: 8px;
   padding: 0.75rem 1rem;
   margin-bottom: 1rem;
-}
-.recall-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  border-radius: 999px;
-  padding: 0.15rem 0.6rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  border: 1px solid;
-}
-.recall-badge-icon {
-  width: 14px;
-  height: 14px;
-}
-.recall-pending {
-  background: #fef2f2;
-  color: #991b1b;
-  border-color: #fca5a5;
-}
-.recall-done {
-  background: #fffbeb;
-  color: #92400e;
-  border-color: #fcd34d;
-}
-.recall-sev-badge {
-  display: inline-block;
-  border-radius: 999px;
-  padding: 0.1rem 0.55rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  border: 1px solid;
-}
-.recall-sev-LOW {
-  background: #f0fdf4;
-  color: #166534;
-  border-color: #86efac;
-}
-.recall-sev-MEDIUM {
-  background: #fefce8;
-  color: #854d0e;
-  border-color: #fde047;
-}
-.recall-sev-HIGH {
-  background: #fff7ed;
-  color: #9a3412;
-  border-color: #fdba74;
-}
-.recall-sev-CRITICAL {
-  background: #fef2f2;
-  color: #991b1b;
-  border-color: #f87171;
-}
-.recall-action-badge {
-  display: inline-block;
-  border-radius: 999px;
-  padding: 0.1rem 0.55rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  border: 1px solid;
-}
-.recall-action-IDENTIFIED {
-  background: #fef2f2;
-  color: #991b1b;
-  border-color: #fca5a5;
-}
-.recall-action-OUT_OF_SERVICE {
-  background: #fff7ed;
-  color: #9a3412;
-  border-color: #fdba74;
-}
-.recall-action-CORRECTED {
-  background: #eff6ff;
-  color: #1e40af;
-  border-color: #93c5fd;
-}
-.recall-action-RETURNED_TO_SERVICE {
-  background: #f0fdf4;
-  color: #166534;
-  border-color: #86efac;
 }
 .recall-warning {
   display: flex;
@@ -4153,14 +3973,6 @@ textarea {
   background: #fffbeb;
   border-color: #fcd34d;
   color: #78350f;
-}
-.recall-overdue-tag {
-  color: #991b1b;
-  font-weight: 800;
-}
-.recall-closed-tag {
-  color: #6b7280;
-  font-size: 0.85rem;
 }
 .recall-required-action {
   color: #7f1d1d;
@@ -4201,10 +4013,6 @@ textarea {
   padding: 0.6rem 0.9rem;
   cursor: pointer;
   font: inherit;
-}
-.recall-status-tag {
-  font-size: 0.85rem;
-  color: #374151;
 }
 .recall-equipment-status,
 .recall-item-note {
@@ -4262,83 +4070,11 @@ textarea {
   gap: 0.75rem;
   margin: 1rem 0;
 }
-
-/* قرارداد سرویس و گارانتی (گام ۱۰) */
-.coverage-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  border-radius: 999px;
-  padding: 0.15rem 0.6rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  border: 1px solid;
-}
-.coverage-badge-icon {
-  width: 14px;
-  height: 14px;
-}
-.coverage-ACTIVE {
-  background: #ecfdf5;
-  color: #065f46;
-  border-color: #6ee7b7;
-}
-.coverage-EXPIRING,
-.coverage-UPCOMING {
-  background: #fffbeb;
-  color: #92400e;
-  border-color: #fcd34d;
-}
-.coverage-EXPIRED {
-  background: #fef2f2;
-  color: #991b1b;
-  border-color: #fca5a5;
-}
-.coverage-NONE {
-  background: #f3f4f6;
-  color: #6b7280;
-  border-color: #d1d5db;
-}
-.contract-state-badge {
-  display: inline-block;
-  border-radius: 999px;
-  padding: 0.15rem 0.6rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  border: 1px solid;
-  white-space: nowrap;
-}
-.contract-state-ACTIVE {
-  background: #ecfdf5;
-  color: #065f46;
-  border-color: #6ee7b7;
-}
-.contract-state-EXPIRING,
-.contract-state-UPCOMING {
-  background: #fffbeb;
-  color: #92400e;
-  border-color: #fcd34d;
-}
-.contract-state-EXPIRED {
-  background: #fef2f2;
-  color: #991b1b;
-  border-color: #fca5a5;
-}
-.contract-state-TERMINATED,
-.contract-state-RENEWED {
-  background: #f3f4f6;
-  color: #6b7280;
-  border-color: #d1d5db;
-}
 .contract-row-expired {
   background: #fef2f2;
 }
 .contract-row-expiring {
   background: #fffbeb;
-}
-.contract-overdue-tag {
-  color: #991b1b;
-  font-weight: 800;
 }
 .contract-previous {
   color: #6b7280;
@@ -4477,54 +4213,6 @@ textarea {
 .contract-allocated-input {
   flex: 0 1 240px;
 }
-
-/* دستگاه جایگزین (Loaner) و جابه‌جایی بین بخش‌ها (گام ۱۱) */
-.loaner-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  border-radius: 999px;
-  padding: 0.15rem 0.6rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  border: 1px solid;
-  white-space: nowrap;
-}
-.loaner-badge-icon {
-  width: 14px;
-  height: 14px;
-}
-.loaner-AVAILABLE {
-  background: #ecfdf5;
-  color: #065f46;
-  border-color: #6ee7b7;
-}
-.loaner-IN_USE,
-.loaner-HAS_LOANER {
-  background: #eff6ff;
-  color: #1e40af;
-  border-color: #93c5fd;
-}
-.loaner-OVERDUE {
-  background: #fef2f2;
-  color: #991b1b;
-  border-color: #fca5a5;
-}
-.loaner-OUT_OF_SERVICE,
-.loaner-RETURNED {
-  background: #f3f4f6;
-  color: #6b7280;
-  border-color: #d1d5db;
-}
-.loaner-state-badge {
-  display: inline-block;
-  border-radius: 999px;
-  padding: 0.15rem 0.6rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  border: 1px solid;
-  white-space: nowrap;
-}
 .loaner-panel-head {
   display: flex;
   flex-wrap: wrap;
@@ -4576,60 +4264,6 @@ textarea {
   max-width: 220px;
   max-height: 90px;
 }
-
-/* «دستگاه پیدا نشد» و UTL با گردش کار پیدا شدن/اسقاط (گام ۱۲) */
-.status-MISSING {
-  background: #fee2e2;
-  color: #991b1b;
-}
-.status-UNABLE_TO_LOCATE {
-  background: #f3e8ff;
-  color: #6b21a8;
-}
-.missing-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.3rem;
-  border-radius: 999px;
-  padding: 0.15rem 0.6rem;
-  font-size: 0.8rem;
-  font-weight: 700;
-  border: 1px solid;
-  white-space: nowrap;
-}
-.missing-badge-icon {
-  width: 14px;
-  height: 14px;
-}
-.missing-SEARCHING,
-.missing-PENDING,
-.missing-DISPOSAL {
-  background: #fff7ed;
-  color: #9a3412;
-  border-color: #fdba74;
-}
-.missing-OVERDUE {
-  background: #fef2f2;
-  color: #991b1b;
-  border-color: #fca5a5;
-}
-.missing-UTL {
-  background: #faf5ff;
-  color: #6b21a8;
-  border-color: #d8b4fe;
-}
-.missing-FOUND,
-.missing-APPROVED {
-  background: #ecfdf5;
-  color: #065f46;
-  border-color: #6ee7b7;
-}
-.missing-SCRAPPED,
-.missing-REJECTED {
-  background: #f3f4f6;
-  color: #6b7280;
-  border-color: #d1d5db;
-}
 .missing-home-alert {
   background: #fef2f2;
   border: 1px solid #fca5a5;
@@ -4649,27 +4283,6 @@ textarea {
 /* اقدام گروهی روی دستگاه‌های هم‌مدل (گام ۱۳) */
 .samemodel-selected {
   background: #ecfdf5;
-}
-.samemodel-pm-OVERDUE {
-  background: #fef2f2;
-  color: #991b1b;
-  border-color: #fca5a5;
-}
-.samemodel-pm-DUE_SOON {
-  background: #fff7ed;
-  color: #9a3412;
-  border-color: #fdba74;
-}
-.samemodel-pm-OK {
-  background: #ecfdf5;
-  color: #065f46;
-  border-color: #6ee7b7;
-}
-.samemodel-pm-NO_PLAN,
-.samemodel-pm-SCRAPPED {
-  background: #f3f4f6;
-  color: #6b7280;
-  border-color: #d1d5db;
 }
 .samemodel-page h3 {
   margin-top: 1.5rem;
@@ -4691,46 +4304,6 @@ textarea {
 }
 .inventory-selected {
   background: #ecfdf5;
-}
-.inventory-state-OK {
-  background: #ecfdf5;
-  color: #065f46;
-  border: 1px solid #6ee7b7;
-}
-.inventory-state-LOW {
-  background: #fff7ed;
-  color: #9a3412;
-  border: 1px solid #fdba74;
-}
-.inventory-state-OUT {
-  background: #fef2f2;
-  color: #991b1b;
-  border: 1px solid #fca5a5;
-}
-.inventory-order-REGISTERED {
-  background: #f3f4f6;
-  color: #374151;
-  border: 1px solid #d1d5db;
-}
-.inventory-order-ORDERED {
-  background: #eff6ff;
-  color: #1e40af;
-  border: 1px solid #93c5fd;
-}
-.inventory-order-PARTIAL {
-  background: #fff7ed;
-  color: #9a3412;
-  border: 1px solid #fdba74;
-}
-.inventory-order-FULFILLED {
-  background: #ecfdf5;
-  color: #065f46;
-  border: 1px solid #6ee7b7;
-}
-.inventory-order-CANCELLED {
-  background: #fef2f2;
-  color: #991b1b;
-  border: 1px solid #fca5a5;
 }
 .inventory-equipment-checks {
   display: grid;
@@ -4779,32 +4352,6 @@ textarea {
 }
 .inventory-low {
   border-top: 4px solid var(--danger);
-}
-
-/* تعمیر یا تعویض و بازسازی (گام ۱۵) */
-.lifecycle-badge {
-  display: inline-block;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.lifecycle-CONTINUE_REPAIR {
-  background: #e3f4e5;
-  color: #1c6b2a;
-}
-.lifecycle-OVERHAUL {
-  background: #fdf0d5;
-  color: #8a5a00;
-}
-.lifecycle-REPLACE {
-  background: #fde3e3;
-  color: #9c1c1c;
-}
-.lifecycle-SCRAP {
-  background: #e8e8e8;
-  color: #444;
 }
 .lifecycle-headline {
   font-size: 1.05rem;
@@ -5083,27 +4630,6 @@ textarea {
 .manager-dashboard td:not(:first-child) {
   white-space: nowrap;
 }
-
-/* بسته اسناد اعتباربخشی (گام ۱۷) */
-.accreditation-status {
-  display: inline-block;
-  padding: 2px 12px;
-  border-radius: 999px;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.accreditation-complete {
-  background: #e6f4ea;
-  color: #137333;
-}
-.accreditation-incomplete {
-  background: #fef7e0;
-  color: #b06000;
-}
-.accreditation-overdue {
-  background: #fce8e6;
-  color: #a50e0e;
-}
 .accreditation-samples {
   margin: 6px 0 0;
   padding-inline-start: 18px;
@@ -5130,20 +4656,6 @@ textarea {
 .assistant-history-head h2 {
   margin: 0;
 }
-
-/* پیش‌بینی خرابی روی داده واقعی (گام ۱۹) */
-.failure-risk-badge {
-  display: inline-block;
-  padding: 0.15rem 0.6rem;
-  border-radius: 999px;
-  font-size: 0.85rem;
-  font-weight: 700;
-  white-space: nowrap;
-}
-.failure-risk-LOW { background: #e3f4e5; color: #1c6b2a; }
-.failure-risk-MEDIUM { background: #fff3d6; color: #8a5a00; }
-.failure-risk-HIGH { background: #ffe3d3; color: #9a3d00; }
-.failure-risk-CRITICAL { background: #fbdcdc; color: #9c1c1c; }
 .prediction-method {
   background: #eef4fb;
   border: 1px solid #c9dcf2;
@@ -5594,33 +5106,6 @@ textarea {
   color: var(--muted);
   white-space: nowrap;
 }
-.global-search-status {
-  font-size: 0.78rem;
-  font-weight: 700;
-  border-radius: 999px;
-  padding: 0.05rem 0.6rem;
-  white-space: nowrap;
-}
-.global-search-status.tone-success {
-  background: #2fb3441f;
-  color: #1e7e34;
-}
-.global-search-status.tone-warning {
-  background: #f59f0026;
-  color: #9a6700;
-}
-.global-search-status.tone-danger {
-  background: #d639391f;
-  color: #b02a2a;
-}
-.global-search-status.tone-info {
-  background: #206bc41f;
-  color: var(--primary-dark);
-}
-.global-search-status.tone-muted {
-  background: #6c7a911f;
-  color: var(--muted);
-}
 .global-search-foot {
   margin: 0;
   padding: 0.5rem 0.7rem 0.3rem;
@@ -5719,4 +5204,83 @@ tr.row-focused td {
   .app-body { align-items: stretch; }
   .app-main { width: 100%; max-width: 100vw; }
   .container { max-width: 100%; }
+}
+
+/* ---- رنگ و نشان یکدست وضعیت‌ها (ظاهر کاربرپسند ۴) ----
+   پنج لحن ثابت در کل برنامه؛ نشان همیشه آیکون + متن فارسی دارد:
+   قرمز معوق/خراب/بحرانی، زرد نزدیک سررسید/هشدار، سبز انجام‌شده/سالم/فعال،
+   آبی در انتظار تأیید/در حال بررسی، خاکستری خنثی/بسته/اسقاط. */
+.status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.12rem 0.65rem;
+  border: 1px solid;
+  border-radius: 999px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.7;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+.status-badge-icon {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.status-badge.tone-danger {
+  background: #fdecec;
+  color: #991b1b;
+  border-color: #f0a8a8;
+}
+.status-badge.tone-warning {
+  background: #fef3c7;
+  color: #92400e;
+  border-color: #f5c451;
+}
+.status-badge.tone-success {
+  background: #dcfce7;
+  color: #166534;
+  border-color: #86efac;
+}
+.status-badge.tone-info {
+  background: #dbeafe;
+  color: #1e40af;
+  border-color: #93c5fd;
+}
+.status-badge.tone-muted {
+  background: #eef1f5;
+  color: #4b5563;
+  border-color: #cbd5e1;
+}
+.status-legend {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+/* برچسب «معوق» کنار تاریخ‌ها هم همان قرمز نشان‌هاست */
+.overdue-tag {
+  color: #991b1b;
+  font-weight: 800;
+  white-space: nowrap;
+}
+/* تقویم PM: همان سه رنگ سررسید (معوق قرمز، نزدیک زرد، در موعد سبز، غیرفعال خاکستری) */
+.calendar-plan-soon {
+  background: #fef3c7;
+  border-color: #f5c451;
+  color: #92400e;
+}
+.calendar-plan-soon:hover {
+  background: #fde68a;
+}
+.calendar-plan-inactive {
+  background: #eef1f5;
+  border-color: #cbd5e1;
+  color: #4b5563;
+}
+.calendar-plan-inactive:hover {
+  background: #e2e8f0;
 }

@@ -18,6 +18,8 @@ import type {
   ReminderChannel,
   ReminderSettings,
 } from '@/features/admin/types.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { notificationTone } from '@/shared/lib/status.ts';
 
 // یادآوری سررسید برنامه‌های نت برنامه‌ای با پیامک و ایمیل (فقط مدیر سیستم).
 // زمان‌بند روزانه در ساعت تنظیم‌شده برنامه‌ها را بررسی می‌کند؛ در حالت تست
@@ -31,14 +33,6 @@ const STATUS_LABELS: Record<NotificationStatus, string> = {
   NOT_CONFIGURED: 'پیکربندی نشده',
   DRY_RUN: 'حالت تست',
   SKIPPED: 'رد شد',
-};
-
-const STATUS_CLASSES: Record<NotificationStatus, string> = {
-  SENT: 'status-ACTIVE',
-  FAILED: 'status-STOPPED',
-  NOT_CONFIGURED: 'status-IN_REPAIR',
-  DRY_RUN: 'status-RESERVED',
-  SKIPPED: 'status-SCRAPPED',
 };
 
 function triggerLabel(triggerKey: string): string {
@@ -515,9 +509,10 @@ export default function ReminderPage() {
                       </td>
                       <td>{entry.channel === 'SMS' ? 'پیامک' : 'ایمیل'}</td>
                       <td>
-                        <span className={`status-badge ${STATUS_CLASSES[entry.status]}`}>
-                          {STATUS_LABELS[entry.status]}
-                        </span>
+                        <StatusBadge
+                          tone={notificationTone(entry.status)}
+                          label={STATUS_LABELS[entry.status]}
+                        />
                         {entry.errorMessage && (
                           <div className="form-note">{entry.errorMessage}</div>
                         )}

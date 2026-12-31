@@ -33,7 +33,11 @@ export type IconName =
   | 'swap'
   | 'alert'
   | 'search'
-  | 'box';
+  | 'box'
+  | 'check'
+  | 'clock'
+  | 'eye'
+  | 'minus';
 
 const PATHS: Record<IconName, ReactNode> = {
   home: (
@@ -252,6 +256,20 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="m21 21-4.3-4.3" />
     </>
   ),
+  check: <path d="m4.5 12.5 5 5 10-11" />,
+  clock: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3.5 2" />
+    </>
+  ),
+  eye: (
+    <>
+      <path d="M2.5 12S6 5 12 5s9.5 7 9.5 7-3.5 7-9.5 7-9.5-7-9.5-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </>
+  ),
+  minus: <path d="M5 12h14" />,
   box: (
     <>
       <path d="M21 8 12 3 3 8v8l9 5 9-5V8Z" />

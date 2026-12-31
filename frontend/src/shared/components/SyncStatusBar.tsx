@@ -9,6 +9,8 @@ import {
 } from '@/shared/lib/offline.ts';
 import type { QueuedOperation } from '@/shared/lib/offline.ts';
 import { WORK_ORDER_STATUS_LABELS } from '@/features/work-orders/labels.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { workOrderStatusTone } from '@/shared/lib/status.ts';
 
 /**
  * نشان آنلاین/آفلاین و وضعیت همگام‌سازی صف آفلاین (گام ۵).
@@ -143,7 +145,14 @@ export default function SyncStatusBar() {
               {op.completionNotes && <span>شرح شما: {op.completionNotes}</span>}
               {op.targetStatus && (
                 <span>
-                  وضعیت مقصد: {WORK_ORDER_STATUS_LABELS[op.targetStatus] ?? op.targetStatus}
+                  وضعیت مقصد:{' '}
+                  <StatusBadge
+                    tone={workOrderStatusTone(op.targetStatus)}
+                    label={
+                      WORK_ORDER_STATUS_LABELS[op.targetStatus] ??
+                      op.targetStatus
+                    }
+                  />
                 </span>
               )}
               <span>{op.conflictMessage}</span>

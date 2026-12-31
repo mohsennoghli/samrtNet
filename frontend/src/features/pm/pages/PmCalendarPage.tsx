@@ -4,7 +4,8 @@ import { listPmPlans } from '@/features/pm/api.ts';
 import { getDashboardStats } from '@/features/reports/api.ts';
 import type { PmPlanItem } from '@/features/pm/types.ts';
 import type { DashboardStats } from '@/features/reports/types.ts';
-import { isOverdue, JALALI_MONTHS_FA, showJalaliDate, toFaDigits } from '@/shared/lib/format.ts';
+import { daysUntil, isOverdue, JALALI_MONTHS_FA, showJalaliDate, toFaDigits } from '@/shared/lib/format.ts';
+import Icon from '@/shared/components/icons.tsx';
 
 interface PmCalendarPageProps {
   onOpenEquipment: (id: number) => void;
@@ -159,15 +160,40 @@ export default function PmCalendarPage({ onOpenEquipment }: PmCalendarPageProps)
                   <div className="calendar-day-number">{toFaDigits(day)}</div>
                   {dayPlans.map((plan) => {
                     const overdue = plan.active && isOverdue(plan.nextDueDate);
+                    const days = daysUntil(plan.nextDueDate);
+                    const soon =
+                      plan.active && !overdue && days !== null && days <= 7;
                     return (
                       <button
                         key={plan.id}
                         type="button"
-                        className={`calendar-plan${overdue ? ' calendar-plan-overdue' : ''}`}
+                        className={`calendar-plan${
+                          overdue
+                            ? ' calendar-plan-overdue'
+                            : soon
+                              ? ' calendar-plan-soon'
+                              : !plan.active
+                                ? ' calendar-plan-inactive'
+                                : ''
+                        }`}
                         onClick={() => onOpenEquipment(plan.equipmentId)}
                         title={`${plan.equipmentName} (${plan.equipmentCode}) — سررسید ${showJalaliDate(plan.nextDueDate)}`}
                       >
-                        {overdue && <span className="calendar-plan-badge">سررسید گذشته</span>}
+                        {(overdue || soon || !plan.active) && (
+                          <span className="calendar-plan-badge">
+                            <Icon
+                              name={overdue ? 'alert' : soon ? 'clock' : 'minus'}
+                              className="status-badge-icon"
+                            />{' '}
+                            {overdue
+                              ? 'سررسید گذشته (معوق)'
+                              : soon
+                                ? days === 0
+                                  ? 'سررسید امروز'
+                                  : 'نزدیک سررسید'
+                                : 'غیرفعال'}
+                          </span>
+                        )}
                         <span className="calendar-plan-name">{plan.equipmentName}</span>
                         <span className="calendar-plan-code">{plan.equipmentCode}</span>
                       </button>

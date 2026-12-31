@@ -37,6 +37,8 @@ import {
 import Modal from '@/shared/components/Modal.tsx';
 import Icon from '@/shared/components/icons.tsx';
 import { errorText } from '@/shared/lib/errors.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { contractExpiryTone, notificationTone } from '@/shared/lib/status.ts';
 
 interface ContractPageProps {
   canManage: boolean;
@@ -243,7 +245,7 @@ export default function ContractPage({
         (report.expiredList.length > 0 || report.expiringList.length > 0) && (
           <section className="detail-section contract-expiring-section">
             <h2>
-              <Icon name="alert" className="coverage-badge-icon" /> قراردادهای
+              <Icon name="alert" className="status-badge-icon" /> قراردادهای
               رو به انقضا و معوق
             </h2>
             <ul className="contract-expiring-list">
@@ -471,11 +473,11 @@ export default function ContractPage({
                       {endText(contract)}
                     </td>
                     <td>
-                      <span
-                        className={`contract-state-badge contract-state-${contract.expiryState}`}
-                      >
-                        {contract.expiryStateLabel}
-                      </span>
+                      <StatusBadge
+                        tone={contractExpiryTone(contract.expiryState)}
+                        icon="shield"
+                        label={contract.expiryStateLabel}
+                      />
                     </td>
                     <td>
                       {toFaDigits(contract.equipmentCount)} دستگاه
@@ -493,8 +495,11 @@ export default function ContractPage({
                       {toFaDigits(contract.paidInstallments)} از{' '}
                       {toFaDigits(contract.installmentCount)} پرداخت‌شده
                       {contract.overdueInstallments > 0 && (
-                        <div className="contract-overdue-tag">
-                          {toFaDigits(contract.overdueInstallments)} قسط معوق
+                        <div>
+                          <StatusBadge
+                            tone="danger"
+                            label={`${toFaDigits(contract.overdueInstallments)} قسط معوق`}
+                          />
                         </div>
                       )}
                     </td>
@@ -601,7 +606,12 @@ function ContractDetailSection({
           </h2>
           <p className="page-subtitle">
             {contract.vendorName} · {contract.serviceLevelLabel} ·{' '}
-            {contract.expiryStateLabel} · پایان {endText(contract)}
+            <StatusBadge
+              tone={contractExpiryTone(contract.expiryState)}
+              icon="shield"
+              label={contract.expiryStateLabel}
+            />{' '}
+            · پایان {endText(contract)}
             {contract.previousContractNo &&
               ` · تمدید قرارداد ${contract.previousContractNo}`}
             {contract.nextContractNo &&
@@ -721,7 +731,13 @@ function ContractDetailSection({
           {formatMoney(contract.unpaidAmount)}
         </dd>
         <dt>وضعیت</dt>
-        <dd>{contract.expiryStateLabel}</dd>
+        <dd>
+          <StatusBadge
+            tone={contractExpiryTone(contract.expiryState)}
+            icon="shield"
+            label={contract.expiryStateLabel}
+          />
+        </dd>
         {contract.notes && (
           <>
             <dt>توضیح قرارداد</dt>
@@ -820,11 +836,11 @@ function ContractDetailSection({
                 <td>{formatMoney(installment.amount)}</td>
                 <td>
                   {installment.paid ? (
-                    'پرداخت‌شده'
+                    <StatusBadge tone="success" label="پرداخت‌شده" />
                   ) : installment.overdue ? (
-                    <span className="contract-overdue-tag">معوق</span>
+                    <StatusBadge tone="danger" label="معوق" />
                   ) : (
-                    'پرداخت‌نشده'
+                    <StatusBadge tone="warning" label="پرداخت‌نشده" />
                   )}
                 </td>
                 <td>
@@ -942,7 +958,10 @@ function ContractDetailSection({
                   <td dir="ltr">{log.destination ?? '—'}</td>
                   <td>{log.channel === 'SMS' ? 'پیامک' : 'ایمیل'}</td>
                   <td>
-                    {NOTIFICATION_LOG_STATUS_LABELS[log.status] ?? log.status}
+                    <StatusBadge
+                      tone={notificationTone(log.status)}
+                      label={NOTIFICATION_LOG_STATUS_LABELS[log.status] ?? log.status}
+                    />
                     {log.errorMessage && (
                       <div className="contract-previous">
                         {log.errorMessage}

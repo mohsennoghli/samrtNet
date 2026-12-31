@@ -7,6 +7,8 @@ import {
 import type { LifecycleOptions, LifecycleReport } from '@/features/lifecycle/types.ts';
 import LifecyclePanel, { LifecycleBadge } from '@/features/lifecycle/components/LifecyclePanel.tsx';
 import { formatMoneyShort, toFaDigits } from '@/shared/lib/format.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { equipmentStatusTone, riskLevelTone } from '@/shared/lib/status.ts';
 
 const RISK_CLASS_LABELS: Record<string, string> = {
   CLASS_I: 'کلاس I',
@@ -264,7 +266,10 @@ export default function LifecyclePage({
                         ? ` — ${row.manufacturerName ?? ''} ${row.model ?? ''}`
                         : ''}
                       <br />
-                      <span className="field-hint">{row.statusLabel}</span>
+                      <StatusBadge
+                        tone={equipmentStatusTone(row.status)}
+                        label={row.statusLabel}
+                      />
                     </td>
                     <td>{row.locationName ?? '—'}</td>
                     <td>
@@ -293,10 +298,14 @@ export default function LifecyclePage({
                       {toFaDigits(row.failures12)} ({row.trendLabel})
                     </td>
                     <td>
-                      {row.riskClassLabel ?? '—'}
-                      {row.aemScore != null
-                        ? ` / ${toFaDigits(row.aemScore)}`
-                        : ''}
+                      {row.riskClassLabel ? (
+                        <StatusBadge
+                          tone={riskLevelTone(row.riskClass)}
+                          label={`${row.riskClassLabel}${row.aemScore != null ? ` / AEM ${toFaDigits(row.aemScore)}` : ''}`}
+                        />
+                      ) : (
+                        '—'
+                      )}
                     </td>
                     <td>
                       <LifecycleBadge
@@ -305,9 +314,14 @@ export default function LifecyclePage({
                       />
                     </td>
                     <td>
-                      {row.latestDecision
-                        ? row.latestDecision.decisionLabel
-                        : 'ثبت نشده'}
+                      {row.latestDecision ? (
+                        <LifecycleBadge
+                          value={row.latestDecision.decision}
+                          label={row.latestDecision.decisionLabel}
+                        />
+                      ) : (
+                        'ثبت نشده'
+                      )}
                     </td>
                     <td>
                       <button

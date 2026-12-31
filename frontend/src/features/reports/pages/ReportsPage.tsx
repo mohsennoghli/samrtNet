@@ -17,6 +17,8 @@ import {
   rangeOf,
   type RangeKey,
 } from '@/shared/lib/jalali.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { accreditationTone } from '@/shared/lib/status.ts';
 
 /**
  * صفحه «بسته اسناد اعتباربخشی» (گام ۱۷): تولید بسته در لحظه از داده
@@ -310,12 +312,22 @@ export default function ReportsPage({
                     <tr key={item.key}>
                       <td>{item.title}</td>
                       <td>
-                        <span className={`accreditation-status accreditation-${item.status.toLowerCase()}`}>
-                          {STATUS_LABELS[item.status] ?? item.status}
-                        </span>
+                        <StatusBadge
+                          tone={accreditationTone(item.status)}
+                          label={STATUS_LABELS[item.status] ?? item.status}
+                        />
                       </td>
                       <td>{toFaDigits(item.okCount)} از {toFaDigits(item.total)}</td>
-                      <td>{toFaDigits(item.overdueCount)}</td>
+                      <td>
+                        {item.overdueCount > 0 ? (
+                          <StatusBadge
+                            tone="danger"
+                            label={`${toFaDigits(item.overdueCount)} معوق`}
+                          />
+                        ) : (
+                          toFaDigits(item.overdueCount)
+                        )}
+                      </td>
                       <td>
                         {item.detail}
                         {item.samples.length > 0 && (

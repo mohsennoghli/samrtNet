@@ -20,6 +20,7 @@ import type {
 } from '@/features/admin/types.ts';
 import { showJalaliDateTime } from '@/shared/lib/format.ts';
 import Modal from '@/shared/components/Modal.tsx';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
 
 // آماده‌سازی پایلوت بیمارستان (گام ۲۰) — فقط مدیر سیستم:
 // چک‌لیست راه‌اندازی با وضعیت خودکار از داده واقعی، ماتریس نقش‌ها
@@ -247,12 +248,14 @@ export default function PilotPage({
                             }
                           />
                           <span className="pilot-item-title">{item.title}</span>
-                          {item.done && <span className="chip">انجام شده</span>}
+                          {item.done && (
+                            <StatusBadge tone="success" label="انجام شده" />
+                          )}
                           {item.autoSatisfied === true && !item.manualDone && (
-                            <span className="chip">خودکار بررسی شد</span>
+                            <StatusBadge tone="info" label="خودکار بررسی شد" />
                           )}
                           {item.autoSatisfied === false && (
-                            <span className="chip chip-warning">هنوز آماده نیست</span>
+                            <StatusBadge tone="warning" label="هنوز آماده نیست" />
                           )}
                         </label>
                         <p className="pilot-item-desc">{item.description}</p>

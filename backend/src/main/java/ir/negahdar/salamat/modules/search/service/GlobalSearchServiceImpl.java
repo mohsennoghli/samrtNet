@@ -363,10 +363,14 @@ public class GlobalSearchServiceImpl implements GlobalSearchService {
         return labels.getOrDefault(key, key);
     }
 
+    // لحن‌ها همان نظام یکدست وضعیت‌ها در فرانت‌اندند
+    // (frontend/src/shared/lib/status.ts): قرمز معوق/خراب، زرد هشدار،
+    // سبز انجام‌شده/سالم، آبی در انتظار تأیید/بررسی، خاکستری بسته/اسقاط.
     private static String equipmentTone(String status) {
         return switch (status) {
             case "ACTIVE" -> "success";
-            case "IN_REPAIR", "RESERVED" -> "warning";
+            case "IN_REPAIR" -> "warning";
+            case "RESERVED" -> "info";
             case "STOPPED", "MISSING", "UNABLE_TO_LOCATE" -> "danger";
             default -> "muted";
         };
@@ -374,18 +378,20 @@ public class GlobalSearchServiceImpl implements GlobalSearchService {
 
     private static String workOrderTone(String status) {
         return switch (status) {
-            case "NEW", "RETURNED" -> "danger";
-            case "ASSIGNED", "IN_PROGRESS" -> "info";
-            case "WAITING_PART", "WAITING_DECISION", "DONE" -> "warning";
+            case "RETURNED" -> "danger";
+            case "WAITING_PART", "WAITING_DECISION" -> "warning";
+            case "CLOSED" -> "success";
+            // NEW/ASSIGNED/IN_PROGRESS و DONE (در انتظار تأیید بخش) آبی‌اند.
+            case "NEW", "ASSIGNED", "IN_PROGRESS", "DONE" -> "info";
             default -> "muted";
         };
     }
 
     private static String requestTone(String status) {
         return switch (status) {
-            case "NEW" -> "danger";
-            case "TRIAGE" -> "warning";
+            case "NEW", "TRIAGE" -> "info";
             case "CONVERTED" -> "success";
+            case "REJECTED" -> "danger";
             default -> "muted";
         };
     }

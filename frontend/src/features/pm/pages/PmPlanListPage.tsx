@@ -3,6 +3,8 @@ import { generateDueWorkOrders, listPmPlans } from '@/features/pm/api.ts';
 import type { PmPlanItem } from '@/features/pm/types.ts';
 import { PM_INTERVAL_LABELS } from '@/features/work-orders/labels.ts';
 import { daysUntil, isOverdue, showDate } from '@/shared/lib/format.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { dueTone } from '@/shared/lib/status.ts';
 
 interface PmPlanListPageProps {
   onOpenEquipment: (id: number) => void;
@@ -138,14 +140,17 @@ export default function PmPlanListPage({ onOpenEquipment }: PmPlanListPageProps)
                     <td>{showDate(plan.nextDueDate)}</td>
                     <td>{plan.nextDueMeter ?? '—'}</td>
                     <td>
-                      {overdue ? (
-                        <span className="status-badge status-STOPPED">سررسید گذشته</span>
+                      {!plan.active ? (
+                        <StatusBadge tone="muted" label="غیرفعال" />
+                      ) : overdue ? (
+                        <StatusBadge tone="danger" label="سررسید گذشته (معوق)" />
                       ) : days !== null && days <= 30 ? (
-                        <span className="status-badge status-IN_REPAIR">
-                          {days === 0 ? 'سررسید امروز' : `${days} روز دیگر`}
-                        </span>
+                        <StatusBadge
+                          tone={dueTone(days)}
+                          label={days === 0 ? 'سررسید امروز' : `${days} روز دیگر`}
+                        />
                       ) : (
-                        <span className="status-badge status-ACTIVE">در موعد</span>
+                        <StatusBadge tone="success" label="در موعد" />
                       )}
                     </td>
                     <td>{plan.active ? 'بله' : 'خیر'}</td>

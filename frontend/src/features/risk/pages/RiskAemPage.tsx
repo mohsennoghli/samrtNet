@@ -14,6 +14,8 @@ import {
 } from '@/features/risk/labels.ts';
 import { showJalaliDate, toFaDigits, normalizeFa } from '@/shared/lib/format.ts';
 import { RiskBadge, RiskEditModal } from '@/features/risk/components/RiskPanel.tsx';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { equipmentStatusTone, riskLevelTone } from '@/shared/lib/status.ts';
 
 interface RiskAemPageProps {
   canEdit: boolean;
@@ -78,12 +80,15 @@ function RiskTable({
                   >
                     {row.equipmentName}
                   </button>
-                  <div className="code">
-                    {row.equipmentCode} ·{' '}
-                    {EQUIPMENT_STATUS_LABELS[
-                      row.status as keyof typeof EQUIPMENT_STATUS_LABELS
-                    ] ?? row.status}
-                  </div>
+                  <div className="code">{row.equipmentCode}</div>
+                  <StatusBadge
+                    tone={equipmentStatusTone(row.status)}
+                    label={
+                      EQUIPMENT_STATUS_LABELS[
+                        row.status as keyof typeof EQUIPMENT_STATUS_LABELS
+                      ] ?? row.status
+                    }
+                  />
                 </td>
                 <td>{row.locationName ?? '—'}</td>
                 <td>
@@ -94,7 +99,14 @@ function RiskTable({
                   />
                 </td>
                 <td>
-                  {a ? (AEM_RISK_CLASS_LABELS[a.riskClass] ?? a.riskClass) : '—'}
+                  {a ? (
+                    <StatusBadge
+                      tone={riskLevelTone(a.riskClass)}
+                      label={`خطر ${AEM_RISK_CLASS_LABELS[a.riskClass] ?? a.riskClass}`}
+                    />
+                  ) : (
+                    '—'
+                  )}
                 </td>
                 <td>
                   {a ? (AEM_DECISION_LABELS[a.aemDecision] ?? a.aemDecision) : '—'}
@@ -111,8 +123,11 @@ function RiskTable({
                 <td>
                   {row.nextPmDueDate ? showJalaliDate(row.nextPmDueDate) : '—'}
                   {row.pmOverdue && (
-                    <div className="risk-overdue">
-                      معوق ({toFaDigits(row.pmOverdueDays ?? 0)} روز تأخیر)
+                    <div>
+                      <StatusBadge
+                        tone="danger"
+                        label={`معوق (${toFaDigits(row.pmOverdueDays ?? 0)} روز تأخیر)`}
+                      />
                     </div>
                   )}
                 </td>

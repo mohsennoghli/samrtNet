@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { getEquipmentParts } from '@/features/inventory/api.ts';
 import type { EquipmentParts } from '@/features/inventory/types.ts';
 import { formatMoney, showJalaliDateTime, toFaDigits } from '@/shared/lib/format.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { stockStateTone } from '@/shared/lib/status.ts';
 
 /**
  * پنل قطعات پرونده دستگاه (گام ۱۴): قطعات مرتبط دستگاه با موجودی و
@@ -81,9 +83,11 @@ export default function EquipmentPartsPanel({
                     {toFaDigits(part.minStock)} {part.unit}
                   </td>
                   <td>
-                    <span className={`pill inventory-state-${part.stockState}`}>
-                      {part.stockStateLabel}
-                    </span>
+                    <StatusBadge
+                      tone={stockStateTone(part.stockState)}
+                      icon="box"
+                      label={part.stockStateLabel}
+                    />
                   </td>
                   <td>{part.storageLocation ?? '—'}</td>
                   <td>{formatMoney(part.averagePrice)}</td>

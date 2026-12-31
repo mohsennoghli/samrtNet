@@ -25,6 +25,8 @@ import {
   rangeOf,
   type RangeKey,
 } from '@/shared/lib/jalali.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { workOrderStatusTone } from '@/shared/lib/status.ts';
 
 // داشبورد مدیر (گام ۱۶): کامل‌کردن داشبورد موجود صفحه خانه با KPI،
 // پارتو خرابی، MTBF/MTTR، آپ‌تایم و هزینه هر بخش؛ نمودارها SVG سبک
@@ -808,11 +810,14 @@ export default function ManagerDashboard({
                           : ''}
                       </span>
                     </span>
-                    <span className="pill">
-                      {WORK_ORDER_STATUS_LABELS[wo.status ?? ''] ??
+                    <StatusBadge
+                      tone={workOrderStatusTone(wo.status)}
+                      label={
+                        WORK_ORDER_STATUS_LABELS[wo.status ?? ''] ??
                         wo.status ??
-                        '—'}
-                    </span>
+                        '—'
+                      }
+                    />
                   </button>
                 ))}
               </div>

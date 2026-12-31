@@ -18,6 +18,8 @@ import {
   WORK_ORDER_TYPE_LABELS,
 } from '@/features/work-orders/labels.ts';
 import { showDate, toLocalInput } from '@/shared/lib/format.ts';
+import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { priorityTone, workOrderStatusTone } from '@/shared/lib/status.ts';
 
 const CACHE_KEY = 'my-work-orders';
 const OPEN_STATUSES = new Set([
@@ -331,17 +333,19 @@ export default function MyWorkOrdersPage({
                 >
                   {order.woNo}
                 </button>
-                <span
-                  className={`status-badge ${status.pending ? 'status-RESERVED' : order.status === 'CLOSED' ? 'status-ACTIVE' : order.status === 'RETURNED' ? 'status-STOPPED' : 'status-IN_REPAIR'}`}
-                >
-                  {status.label}
-                </span>
+                <StatusBadge
+                  tone={status.pending ? 'info' : workOrderStatusTone(order.status)}
+                  label={status.label}
+                />
               </header>
               <p className="my-order-equipment">{order.equipmentName}</p>
               <p className="my-order-meta">
-                {WORK_ORDER_TYPE_LABELS[order.type] ?? order.type} · اولویت{' '}
-                {WORK_ORDER_PRIORITY_LABELS[order.priority] ?? order.priority} ·
-                باز شده در {showDate(order.openedAt)}
+                {WORK_ORDER_TYPE_LABELS[order.type] ?? order.type} ·{' '}
+                <StatusBadge
+                  tone={priorityTone(order.priority)}
+                  label={`اولویت ${WORK_ORDER_PRIORITY_LABELS[order.priority] ?? order.priority}`}
+                />{' '}
+                · باز شده در {showDate(order.openedAt)}
               </p>
               {queued.length > 0 && (
                 <p className="my-order-queued">
