@@ -34,6 +34,7 @@ import {
   toFaDigits,
 } from '@/shared/lib/format.ts';
 import { errorText } from '@/shared/lib/errors.ts';
+import FormWizard, { MoreDetails } from '@/shared/components/FormWizard.tsx';
 
 interface InventoryPageProps {
   canManage: boolean;
@@ -126,6 +127,7 @@ export default function InventoryPage({
     description: '',
   });
   const [pfEquipment, setPfEquipment] = useState<Record<number, boolean>>({});
+  const [partFormError, setPartFormError] = useState<string | null>(null);
 
   // فرم‌های گردش روی قطعه انتخاب‌شده
   const [purchaseQty, setPurchaseQty] = useState('');
@@ -296,6 +298,7 @@ export default function InventoryPage({
       description: '',
     });
     setPfEquipment({});
+    setPartFormError(null);
     setPartFormOpen(true);
   }
 
@@ -327,11 +330,27 @@ export default function InventoryPage({
         detail.equipment.map((link) => [link.equipmentId, true]),
       ),
     );
+    setPartFormError(null);
     setPartFormOpen(true);
   }
 
-  async function submitPart(event: FormEvent) {
-    event.preventDefault();
+  function validatePartStep(step: number): string | null {
+    if (step === 0 && !pf.name.trim()) return 'نام قطعه را وارد کنید.';
+    if (step === 1) {
+      const fields: [string, string][] = [
+        ['حداقل موجودی', pf.minStock],
+        ['موجودی آغازین', pf.initialStock],
+        ['قیمت خرید', pf.purchasePrice],
+      ];
+      for (const [label, value] of fields) {
+        if (value.trim() && (num(value) == null || (num(value) ?? 0) < 0))
+          return `${label} باید عددی صفر یا بیشتر باشد.`;
+      }
+    }
+    return null;
+  }
+
+  async function submitPart() {
     const data = {
       code: pf.code.trim() || undefined,
       name: pf.name.trim(),
@@ -352,18 +371,30 @@ export default function InventoryPage({
         .filter(([, checked]) => checked)
         .map(([id]) => Number(id)),
     };
-    await run(async () => {
+    setBusy(true);
+    setPartFormError(null);
+    setError(null);
+    setSuccess(null);
+    try {
+      let message: string;
       if (editingPartId != null) {
         const saved = await updatePart(editingPartId, data);
         selectedIdRef.current = saved.part.id;
-        setPartFormOpen(false);
-        return `قطعه «${saved.part.name}» (${saved.part.code}) ویرایش شد.`;
+        message = `قطعه «${saved.part.name}» (${saved.part.code}) ویرایش شد.`;
+      } else {
+        const saved = await createPart(data);
+        selectedIdRef.current = saved.part.id;
+        message = `قطعه «${saved.part.name}» با کد ${saved.part.code} ثبت شد.`;
       }
-      const saved = await createPart(data);
-      selectedIdRef.current = saved.part.id;
       setPartFormOpen(false);
-      return `قطعه «${saved.part.name}» با کد ${saved.part.code} ثبت شد.`;
-    });
+      await load(true);
+      setSuccess(message);
+    } catch (err) {
+      // خطای سرور کنار همان فرم مرحله‌ای دیده شود، نه فقط بالای صفحه
+      setPartFormError(errorText(err, 'ذخیره قطعه ممکن نشد.'));
+    } finally {
+      setBusy(false);
+    }
   }
 
   function openNewOrder(part?: PartSummary) {
@@ -609,188 +640,271 @@ export default function InventoryPage({
       {partFormOpen && canManage && (
         <section className="detail-section form-section">
           <h2>{editingPartId != null ? 'ویرایش قطعه' : 'ثبت قطعه تازه'}</h2>
-          <form onSubmit={submitPart} className="form form-grid">
-            <label className="field">
-              <span>کد قطعه (خالی = کد خودکار)</span>
-              <input
-                value={pf.code}
-                onChange={(e) => setPf({ ...pf, code: e.target.value })}
-                placeholder="مثلاً PRT-0011"
-                dir="ltr"
-              />
-            </label>
-            <label className="field">
-              <span>نام قطعه *</span>
-              <input
-                value={pf.name}
-                onChange={(e) => setPf({ ...pf, name: e.target.value })}
-                required
-              />
-            </label>
-            <label className="field">
-              <span>دسته قطعه</span>
-              <input
-                value={pf.category}
-                onChange={(e) => setPf({ ...pf, category: e.target.value })}
-                list="part-categories"
-              />
-              <datalist id="part-categories">
-                {(options?.categories ?? []).map((item) => (
-                  <option key={item} value={item} />
-                ))}
-              </datalist>
-            </label>
-            <label className="field">
-              <span>سازنده سازگار</span>
-              <input
-                value={pf.compatibleManufacturer}
-                onChange={(e) =>
-                  setPf({ ...pf, compatibleManufacturer: e.target.value })
-                }
-                placeholder="مثلاً Philips"
-              />
-            </label>
-            <label className="field">
-              <span>مدل سازگار</span>
-              <input
-                value={pf.compatibleModel}
-                onChange={(e) =>
-                  setPf({ ...pf, compatibleModel: e.target.value })
-                }
-                placeholder="مثلاً IntelliVue MX750"
-              />
-            </label>
-            <label className="field">
-              <span>واحد</span>
-              <input
-                value={pf.unit}
-                onChange={(e) => setPf({ ...pf, unit: e.target.value })}
-                list="part-units"
-              />
-              <datalist id="part-units">
-                {(options?.units ?? []).map((item) => (
-                  <option key={item} value={item} />
-                ))}
-              </datalist>
-            </label>
-            <label className="field">
-              <span>محل انبار</span>
-              <input
-                value={pf.storageLocation}
-                onChange={(e) =>
-                  setPf({ ...pf, storageLocation: e.target.value })
-                }
-                placeholder="انبار مهندسی پزشکی، قفسه ۳"
-              />
-            </label>
-            <label className="field">
-              <span>قیمت خرید هر واحد (تومان)</span>
-              <input
-                type="number"
-                dir="ltr"
-                min={0}
-                value={pf.purchasePrice}
-                onChange={(e) =>
-                  setPf({ ...pf, purchasePrice: e.target.value })
-                }
-              />
-            </label>
-            <label className="field">
-              <span>حداقل موجودی</span>
-              <input
-                type="number"
-                dir="ltr"
-                min={0}
-                value={pf.minStock}
-                onChange={(e) => setPf({ ...pf, minStock: e.target.value })}
-              />
-            </label>
-            {editingPartId == null && (
-              <label className="field">
-                <span>موجودی آغازین</span>
-                <input
-                  type="number"
-                  dir="ltr"
-                  min={0}
-                  value={pf.initialStock}
-                  onChange={(e) =>
-                    setPf({ ...pf, initialStock: e.target.value })
-                  }
-                />
-              </label>
-            )}
-            <label className="field">
-              <span>تأمین‌کننده پیش‌فرض</span>
-              <input
-                value={pf.supplierName}
-                onChange={(e) =>
-                  setPf({ ...pf, supplierName: e.target.value })
-                }
-              />
-            </label>
-            <label className="field">
-              <span>مسئول انبار</span>
-              <select
-                value={pf.warehouseResponsibleId}
-                onChange={(e) =>
-                  setPf({ ...pf, warehouseResponsibleId: e.target.value })
-                }
-              >
-                <option value="">— مشخص نشده —</option>
-                {(options?.users ?? []).map((user) => (
-                  <option key={user.id} value={user.id}>
-                    {user.fullName}
-                    {user.roleName ? ` (${user.roleName})` : ''}
-                  </option>
-                ))}
-              </select>
-            </label>
-            <label className="field form-span">
-              <span>توضیحات</span>
-              <textarea
-                rows={2}
-                value={pf.description}
-                onChange={(e) =>
-                  setPf({ ...pf, description: e.target.value })
-                }
-              />
-            </label>
-            <div className="field form-span">
-              <span>دستگاه‌های مرتبط</span>
-              <div className="inventory-equipment-checks">
-                {(options?.equipment ?? []).map((equipment) => (
-                  <label key={equipment.id} className="inventory-check">
-                    <input
-                      type="checkbox"
-                      checked={!!pfEquipment[equipment.id]}
-                      onChange={(e) =>
-                        setPfEquipment({
-                          ...pfEquipment,
-                          [equipment.id]: e.target.checked,
-                        })
-                      }
-                    />
-                    {equipment.code} — {equipment.name}
-                    {equipment.locationName
-                      ? ` (${equipment.locationName})`
-                      : ''}
-                  </label>
-                ))}
-              </div>
-            </div>
-            <div className="form-span">
-              <button className="btn" type="submit" disabled={busy}>
-                {editingPartId != null ? 'ذخیره ویرایش قطعه' : 'ثبت قطعه'}
-              </button>{' '}
-              <button
-                type="button"
-                className="btn btn-outline"
-                onClick={() => setPartFormOpen(false)}
-              >
-                انصراف
-              </button>
-            </div>
-          </form>
+          <FormWizard
+            ariaLabel={editingPartId != null ? 'فرم ویرایش قطعه' : 'فرم ثبت قطعه تازه'}
+            error={partFormError}
+            saving={busy}
+            savingLabel="در حال ذخیره…"
+            submitLabel={editingPartId != null ? 'ذخیره ویرایش قطعه' : 'ثبت قطعه'}
+            onCancel={() => setPartFormOpen(false)}
+            validateStep={validatePartStep}
+            onSubmit={submitPart}
+            summary={[
+              { label: 'نام قطعه', value: pf.name },
+              {
+                label: 'کد قطعه',
+                value: pf.code.trim() || 'کد خودکار ساخته می‌شود',
+              },
+              { label: 'دسته قطعه', value: pf.category },
+              { label: 'واحد', value: pf.unit },
+              { label: 'سازنده سازگار', value: pf.compatibleManufacturer },
+              { label: 'مدل سازگار', value: pf.compatibleModel },
+              { label: 'محل انبار', value: pf.storageLocation },
+              {
+                label: 'حداقل موجودی',
+                value: pf.minStock ? `${toFaDigits(pf.minStock)} ${pf.unit}` : '',
+              },
+              ...(editingPartId == null
+                ? [
+                    {
+                      label: 'موجودی آغازین',
+                      value: pf.initialStock
+                        ? `${toFaDigits(pf.initialStock)} ${pf.unit}`
+                        : '',
+                    },
+                  ]
+                : []),
+              {
+                label: 'قیمت خرید هر واحد',
+                value: pf.purchasePrice
+                  ? formatMoney(num(pf.purchasePrice))
+                  : '',
+              },
+              { label: 'تأمین‌کننده پیش‌فرض', value: pf.supplierName },
+              {
+                label: 'مسئول انبار',
+                value:
+                  (options?.users ?? []).find(
+                    (u) => String(u.id) === pf.warehouseResponsibleId,
+                  )?.fullName ?? '',
+              },
+              {
+                label: 'دستگاه‌های مرتبط',
+                value: (options?.equipment ?? [])
+                  .filter((e) => pfEquipment[e.id])
+                  .map((e) => `${e.code} — ${e.name}`)
+                  .join('، '),
+              },
+              { label: 'توضیحات', value: pf.description },
+            ]}
+            steps={[
+              {
+                title: 'مشخصات قطعه',
+                hint: 'فقط نام قطعه الزامی است؛ کد و سازگاری در «جزئیات بیشتر» است.',
+                content: (
+                  <>
+                    <label className="field">
+                      <span>نام قطعه *</span>
+                      <input
+                        value={pf.name}
+                        onChange={(e) => setPf({ ...pf, name: e.target.value })}
+                      />
+                    </label>
+                    <label className="field">
+                      <span>دسته قطعه</span>
+                      <input
+                        value={pf.category}
+                        onChange={(e) => setPf({ ...pf, category: e.target.value })}
+                        list="part-categories"
+                      />
+                      <datalist id="part-categories">
+                        {(options?.categories ?? []).map((item) => (
+                          <option key={item} value={item} />
+                        ))}
+                      </datalist>
+                    </label>
+                    <label className="field">
+                      <span>واحد</span>
+                      <input
+                        value={pf.unit}
+                        onChange={(e) => setPf({ ...pf, unit: e.target.value })}
+                        list="part-units"
+                      />
+                      <datalist id="part-units">
+                        {(options?.units ?? []).map((item) => (
+                          <option key={item} value={item} />
+                        ))}
+                      </datalist>
+                    </label>
+                    <MoreDetails
+                      defaultOpen={Boolean(
+                        pf.code || pf.compatibleManufacturer || pf.compatibleModel,
+                      )}
+                    >
+                      <label className="field">
+                        <span>کد قطعه (خالی = کد خودکار)</span>
+                        <input
+                          value={pf.code}
+                          onChange={(e) => setPf({ ...pf, code: e.target.value })}
+                          placeholder="مثلاً PRT-0011"
+                          dir="ltr"
+                        />
+                      </label>
+                      <label className="field">
+                        <span>سازنده سازگار</span>
+                        <input
+                          value={pf.compatibleManufacturer}
+                          onChange={(e) =>
+                            setPf({ ...pf, compatibleManufacturer: e.target.value })
+                          }
+                          placeholder="مثلاً Philips"
+                        />
+                      </label>
+                      <label className="field">
+                        <span>مدل سازگار</span>
+                        <input
+                          value={pf.compatibleModel}
+                          onChange={(e) =>
+                            setPf({ ...pf, compatibleModel: e.target.value })
+                          }
+                          placeholder="مثلاً IntelliVue MX750"
+                        />
+                      </label>
+                    </MoreDetails>
+                  </>
+                ),
+              },
+              {
+                title: 'موجودی و محل انبار',
+                hint: 'محل نگهداری و حداقل موجودی برای هشدار کمبود؛ قیمت و تأمین‌کننده در «جزئیات بیشتر» است.',
+                content: (
+                  <>
+                    <label className="field">
+                      <span>محل انبار</span>
+                      <input
+                        value={pf.storageLocation}
+                        onChange={(e) =>
+                          setPf({ ...pf, storageLocation: e.target.value })
+                        }
+                        placeholder="انبار مهندسی پزشکی، قفسه ۳"
+                      />
+                    </label>
+                    <label className="field">
+                      <span>حداقل موجودی</span>
+                      <input
+                        type="number"
+                        dir="ltr"
+                        min={0}
+                        value={pf.minStock}
+                        onChange={(e) => setPf({ ...pf, minStock: e.target.value })}
+                      />
+                    </label>
+                    {editingPartId == null && (
+                      <label className="field">
+                        <span>موجودی آغازین</span>
+                        <input
+                          type="number"
+                          dir="ltr"
+                          min={0}
+                          value={pf.initialStock}
+                          onChange={(e) =>
+                            setPf({ ...pf, initialStock: e.target.value })
+                          }
+                        />
+                      </label>
+                    )}
+                    <MoreDetails
+                      defaultOpen={Boolean(
+                        pf.purchasePrice || pf.supplierName || pf.warehouseResponsibleId,
+                      )}
+                    >
+                      <label className="field">
+                        <span>قیمت خرید هر واحد (تومان)</span>
+                        <input
+                          type="number"
+                          dir="ltr"
+                          min={0}
+                          value={pf.purchasePrice}
+                          onChange={(e) =>
+                            setPf({ ...pf, purchasePrice: e.target.value })
+                          }
+                        />
+                      </label>
+                      <label className="field">
+                        <span>تأمین‌کننده پیش‌فرض</span>
+                        <input
+                          value={pf.supplierName}
+                          onChange={(e) =>
+                            setPf({ ...pf, supplierName: e.target.value })
+                          }
+                        />
+                      </label>
+                      <label className="field">
+                        <span>مسئول انبار</span>
+                        <select
+                          value={pf.warehouseResponsibleId}
+                          onChange={(e) =>
+                            setPf({ ...pf, warehouseResponsibleId: e.target.value })
+                          }
+                        >
+                          <option value="">— مشخص نشده —</option>
+                          {(options?.users ?? []).map((user) => (
+                            <option key={user.id} value={user.id}>
+                              {user.fullName}
+                              {user.roleName ? ` (${user.roleName})` : ''}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    </MoreDetails>
+                  </>
+                ),
+              },
+              {
+                title: 'دستگاه‌های مرتبط',
+                hint: 'اختیاری است؛ دستگاه‌هایی را که این قطعه برایشان مصرف می‌شود علامت بزنید.',
+                content: (
+                  <>
+                    <div className="field form-span">
+                      <span>دستگاه‌های مرتبط</span>
+                      <div className="inventory-equipment-checks">
+                        {(options?.equipment ?? []).map((equipment) => (
+                          <label key={equipment.id} className="inventory-check">
+                            <input
+                              type="checkbox"
+                              checked={!!pfEquipment[equipment.id]}
+                              onChange={(e) =>
+                                setPfEquipment({
+                                  ...pfEquipment,
+                                  [equipment.id]: e.target.checked,
+                                })
+                              }
+                            />
+                            {equipment.code} — {equipment.name}
+                            {equipment.locationName
+                              ? ` (${equipment.locationName})`
+                              : ''}
+                          </label>
+                        ))}
+                      </div>
+                    </div>
+                    <MoreDetails defaultOpen={Boolean(pf.description)}>
+                      <label className="field form-span">
+                        <span>توضیحات</span>
+                        <textarea
+                          rows={2}
+                          value={pf.description}
+                          onChange={(e) =>
+                            setPf({ ...pf, description: e.target.value })
+                          }
+                        />
+                      </label>
+                    </MoreDetails>
+                  </>
+                ),
+              },
+            ]}
+          />
         </section>
       )}
 

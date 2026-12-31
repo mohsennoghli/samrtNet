@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { FormEvent } from 'react';
 import { listEquipment } from '@/features/equipment/api.ts';
 import {
   convertRepairRequest,
@@ -12,6 +11,7 @@ import type { FailureSystem, RepairRequest } from '@/features/work-orders/types.
 import { REQUEST_STATUS_LABELS, SEVERITY_LABELS } from '@/features/work-orders/labels.ts';
 import { showDate, showJalaliDateTime } from '@/shared/lib/format.ts';
 import ComboBox from '@/shared/components/ComboBox.tsx';
+import FormWizard, { MoreDetails } from '@/shared/components/FormWizard.tsx';
 
 interface RepairRequestPageProps {
   currentUserId: number;
@@ -43,6 +43,8 @@ export default function RepairRequestPage({ currentUserId, currentUserName, focu
   const [formSuccess, setFormSuccess] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [convertingId, setConvertingId] = useState<number | null>(null);
+  // بعد از ثبت موفق، فرم مرحله‌ای از مرحله اول شروع شود.
+  const [formRound, setFormRound] = useState(0);
 
   function load() {
     setLoading(true);
@@ -94,14 +96,14 @@ export default function RepairRequestPage({ currentUserId, currentUserName, focu
     setCauseId('');
   }
 
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault();
+  function validateStep(step: number): string | null {
+    if (step === 0 && !equipmentId) return 'تجهیز را انتخاب کنید.';
+    return null;
+  }
+
+  async function handleSubmit() {
     setFormError(null);
     setFormSuccess(null);
-    if (!equipmentId) {
-      setFormError('تجهیز را انتخاب کنید.');
-      return;
-    }
     setSaving(true);
     try {
       const created = await createRepairRequest({
@@ -120,6 +122,7 @@ export default function RepairRequestPage({ currentUserId, currentUserName, focu
       setModeId('');
       setCauseId('');
       setDescription('');
+      setFormRound((r) => r + 1);
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'خطایی در ثبت درخواست رخ داد.');
     } finally {
@@ -151,88 +154,130 @@ export default function RepairRequestPage({ currentUserId, currentUserName, focu
       <section className="detail-section form-section">
         <h2>درخواست تعمیر جدید</h2>
         <p className="form-note">درخواست‌کننده: {currentUserName}</p>
-        <form onSubmit={handleSubmit} className="form form-grid">
-          <label className="field">
-            <span>تجهیز *</span>
-            <ComboBox
-              value={equipmentId}
-              onChange={setEquipmentId}
-              options={equipment.map((e) => ({
-                value: String(e.id),
-                label: `${e.name} (${e.code})`,
-              }))}
-              placeholder="— انتخاب تجهیز —"
-              ariaLabel="تجهیز"
-            />
-          </label>
-          <label className="field">
-            <span>سیستم خرابی</span>
-            <ComboBox
-              value={systemId}
-              onChange={handleSystemChange}
-              options={systems.map((s) => ({
-                value: String(s.id),
-                label: `${s.name} (${s.code})`,
-              }))}
-              placeholder="— انتخاب سیستم —"
-              ariaLabel="سیستم خرابی"
-            />
-          </label>
-          <label className="field">
-            <span>حالت خرابی</span>
-            <ComboBox
-              value={modeId}
-              onChange={handleModeChange}
-              options={(selectedSystem?.modes ?? []).map((m) => ({
-                value: String(m.id),
-                label: `${m.name} (${m.code})`,
-              }))}
-              placeholder="— انتخاب حالت —"
-              disabled={!selectedSystem}
-              ariaLabel="حالت خرابی"
-            />
-          </label>
-          <label className="field">
-            <span>علت خرابی</span>
-            <ComboBox
-              value={causeId}
-              onChange={setCauseId}
-              options={(selectedMode?.causes ?? []).map((c) => ({
-                value: String(c.id),
-                label: c.name,
-              }))}
-              placeholder="— انتخاب علت —"
-              disabled={!selectedMode}
-              ariaLabel="علت خرابی"
-            />
-          </label>
-          <label className="field">
-            <span>شدت خرابی</span>
-            <ComboBox
-              value={severity}
-              onChange={setSeverity}
-              options={SEVERITIES.map((s) => ({ value: s.key, label: s.label }))}
-              allowClear={false}
-              ariaLabel="شدت خرابی"
-            />
-          </label>
-          <label className="field form-span">
-            <span>شرح خرابی</span>
-            <textarea
-              rows={3}
-              value={description}
-              onChange={(e) => setDescription(e.target.value)}
-              placeholder="شرح مشکل را بنویسید…"
-            />
-          </label>
-          {formError && <p className="form-error form-span">{formError}</p>}
-          {formSuccess && <p className="form-success form-span">{formSuccess}</p>}
-          <div className="form-span">
-            <button className="btn" type="submit" disabled={saving || loading}>
-              {saving ? 'در حال ثبت…' : 'ثبت درخواست'}
-            </button>
-          </div>
-        </form>
+        <FormWizard
+          key={formRound}
+          ariaLabel="فرم ثبت درخواست تعمیر"
+          error={formError}
+          success={formSuccess}
+          saving={saving || loading}
+          savingLabel="در حال ثبت…"
+          submitLabel="ثبت درخواست"
+          validateStep={validateStep}
+          onSubmit={handleSubmit}
+          summary={[
+            { label: 'درخواست‌کننده', value: currentUserName },
+            {
+              label: 'تجهیز',
+              value: equipment.find((e) => String(e.id) === equipmentId)
+                ? `${equipment.find((e) => String(e.id) === equipmentId)!.name} (${equipment.find((e) => String(e.id) === equipmentId)!.code})`
+                : '',
+            },
+            {
+              label: 'شدت خرابی',
+              value: SEVERITIES.find((s) => s.key === severity)?.label ?? severity,
+            },
+            { label: 'شرح خرابی', value: description },
+            { label: 'سیستم خرابی', value: selectedSystem?.name ?? '' },
+            { label: 'حالت خرابی', value: selectedMode?.name ?? '' },
+            {
+              label: 'علت خرابی',
+              value: selectedMode?.causes.find((c) => String(c.id) === causeId)?.name ?? '',
+            },
+          ]}
+          steps={[
+            {
+              title: 'تجهیز و شرح خرابی',
+              hint: 'تجهیز را انتخاب کنید و مشکل را کوتاه بنویسید؛ همین برای ثبت کافی است.',
+              content: (
+                <>
+                  <label className="field">
+                    <span>تجهیز *</span>
+                    <ComboBox
+                      value={equipmentId}
+                      onChange={setEquipmentId}
+                      options={equipment.map((e) => ({
+                        value: String(e.id),
+                        label: `${e.name} (${e.code})`,
+                      }))}
+                      placeholder="— انتخاب تجهیز —"
+                      ariaLabel="تجهیز"
+                    />
+                  </label>
+                  <label className="field">
+                    <span>شدت خرابی</span>
+                    <ComboBox
+                      value={severity}
+                      onChange={setSeverity}
+                      options={SEVERITIES.map((s) => ({ value: s.key, label: s.label }))}
+                      allowClear={false}
+                      ariaLabel="شدت خرابی"
+                    />
+                  </label>
+                  <label className="field form-span">
+                    <span>شرح خرابی</span>
+                    <textarea
+                      rows={3}
+                      value={description}
+                      onChange={(e) => setDescription(e.target.value)}
+                      placeholder="شرح مشکل را بنویسید…"
+                    />
+                  </label>
+                </>
+              ),
+            },
+            {
+              title: 'دسته‌بندی خرابی',
+              hint: 'اختیاری است، ولی به گزارش‌گیری و پیش‌بینی خرابی کمک می‌کند؛ اگر نمی‌دانید، «بعدی» را بزنید.',
+              content: (
+                <>
+                  <label className="field">
+                    <span>سیستم خرابی</span>
+                    <ComboBox
+                      value={systemId}
+                      onChange={handleSystemChange}
+                      options={systems.map((s) => ({
+                        value: String(s.id),
+                        label: `${s.name} (${s.code})`,
+                      }))}
+                      placeholder="— انتخاب سیستم —"
+                      ariaLabel="سیستم خرابی"
+                    />
+                  </label>
+                  <label className="field">
+                    <span>حالت خرابی</span>
+                    <ComboBox
+                      value={modeId}
+                      onChange={handleModeChange}
+                      options={(selectedSystem?.modes ?? []).map((m) => ({
+                        value: String(m.id),
+                        label: `${m.name} (${m.code})`,
+                      }))}
+                      placeholder="— انتخاب حالت —"
+                      disabled={!selectedSystem}
+                      ariaLabel="حالت خرابی"
+                    />
+                  </label>
+                  <MoreDetails defaultOpen={Boolean(causeId)}>
+                    <label className="field">
+                      <span>علت خرابی</span>
+                      <ComboBox
+                        value={causeId}
+                        onChange={setCauseId}
+                        options={(selectedMode?.causes ?? []).map((c) => ({
+                          value: String(c.id),
+                          label: c.name,
+                        }))}
+                        placeholder="— انتخاب علت —"
+                        disabled={!selectedMode}
+                        ariaLabel="علت خرابی"
+                      />
+                    </label>
+                  </MoreDetails>
+                </>
+              ),
+            },
+          ]}
+        />
       </section>
 
       {loading && <p className="loading">در حال دریافت درخواست‌ها…</p>}

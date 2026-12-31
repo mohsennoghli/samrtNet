@@ -1,5 +1,4 @@
 import { useEffect, useMemo, useState } from 'react';
-import type { FormEvent } from 'react';
 import {
   createEquipment,
   getEquipmentFormOptions,
@@ -14,6 +13,7 @@ import { EQUIPMENT_STATUS_LABELS } from '@/features/equipment/labels.ts';
 import { showJalaliDate } from '@/shared/lib/format.ts';
 import ComboBox from '@/shared/components/ComboBox.tsx';
 import Modal from '@/shared/components/Modal.tsx';
+import FormWizard, { MoreDetails } from '@/shared/components/FormWizard.tsx';
 
 interface EquipmentFormProps {
   // null یعنی ثبت دستگاه جدید؛ وگرنه ویرایش همین دستگاه
@@ -53,7 +53,7 @@ function locationLabel(
   return parts.join(' / ');
 }
 
-// فرم ثبت و ویرایش دستگاه: فارسی، راست‌چین و چندستونه.
+// فرم ثبت و ویرایش دستگاه: کوتاه و مرحله‌ای (ظاهر ۳)، فارسی و راست‌چین.
 // کد در ثبت اختیاری است و خالی ماندنش یعنی کد خودکار یکتا در بک‌اند ساخته شود.
 export default function EquipmentForm({
   equipment,
@@ -154,32 +154,46 @@ export default function EquipmentForm({
     setFieldErrors((prev) => ({ ...prev, [field]: undefined }));
   }
 
-  function validate(): boolean {
-    const errors: FieldErrors = {};
-    if (!name.trim()) errors.name = 'نام دستگاه الزامی است.';
-    if (!categoryId) errors.categoryId = 'دسته‌بندی دستگاه را انتخاب کنید.';
-    const trimmedCode = code.trim();
-    if (isEdit && !trimmedCode) {
-      errors.code = 'کد دستگاه الزامی است.';
-    } else if (trimmedCode && !CODE_PATTERN.test(trimmedCode)) {
-      errors.code =
-        'کد فقط می‌تواند شامل حروف و عدد لاتین، خط تیره و زیرخط باشد و نباید فاصله داشته باشد.';
+  // اعتبارسنجی همان مرحله پیش از رفتن به بعد؛ پیام فارسی برمی‌گردد.
+  function validateStep(step: number): string | null {
+    const errors: FieldErrors = { ...fieldErrors };
+    let message: string | null = null;
+    if (step === 0) {
+      if (!name.trim()) errors.name = 'نام دستگاه الزامی است.';
+      else errors.name = undefined;
+      if (!categoryId) errors.categoryId = 'دسته‌بندی دستگاه را انتخاب کنید.';
+      else errors.categoryId = undefined;
+      const trimmedCode = code.trim();
+      if (isEdit && !trimmedCode) errors.code = 'کد دستگاه الزامی است.';
+      else if (trimmedCode && !CODE_PATTERN.test(trimmedCode))
+        errors.code =
+          'کد فقط می‌تواند شامل حروف و عدد لاتین، خط تیره و زیرخط باشد و نباید فاصله داشته باشد.';
+      else errors.code = undefined;
+      message = errors.name ?? errors.categoryId ?? errors.code ?? null;
     }
-    const today = new Date().toISOString().slice(0, 10);
-    if (purchaseDate && purchaseDate > today) {
-      errors.purchaseDate = 'تاریخ خرید نمی‌تواند در آینده باشد.';
-    }
-    if (purchaseDate && warrantyEnd && warrantyEnd < purchaseDate) {
-      errors.warrantyEnd = 'پایان گارانتی نمی‌تواند قبل از تاریخ خرید باشد.';
+    if (step === 2) {
+      const today = new Date().toISOString().slice(0, 10);
+      if (purchaseDate && purchaseDate > today)
+        errors.purchaseDate = 'تاریخ خرید نمی‌تواند در آینده باشد.';
+      else errors.purchaseDate = undefined;
+      if (purchaseDate && warrantyEnd && warrantyEnd < purchaseDate)
+        errors.warrantyEnd = 'پایان گارانتی نمی‌تواند قبل از تاریخ خرید باشد.';
+      else errors.warrantyEnd = undefined;
+      message = errors.purchaseDate ?? errors.warrantyEnd ?? null;
     }
     setFieldErrors(errors);
-    return Object.keys(errors).length === 0;
+    return message;
   }
 
-  async function handleSubmit(event: FormEvent) {
-    event.preventDefault();
+  function optionLabel(
+    optionsList: { value: string; label: string }[],
+    value: string,
+  ): string {
+    return optionsList.find((o) => o.value === value)?.label ?? '';
+  }
+
+  async function handleSubmit() {
     setFormError(null);
-    if (!validate()) return;
     setSaving(true);
     const data = {
       code: code.trim() || undefined,
@@ -231,226 +245,259 @@ export default function EquipmentForm({
       )}
 
       {options && (
-        <form className="form" onSubmit={handleSubmit} noValidate>
-          {formError && (
-            <p className="form-error" role="alert">
-              {formError}
-            </p>
-          )}
+        <FormWizard
+          ariaLabel={isEdit ? 'فرم ویرایش دستگاه' : 'فرم ثبت دستگاه جدید'}
+          error={formError}
+          saving={saving}
+          savingLabel="در حال ذخیره…"
+          submitLabel={isEdit ? 'ذخیره تغییرات' : 'ثبت دستگاه'}
+          onCancel={onClose}
+          validateStep={validateStep}
+          onSubmit={handleSubmit}
+          summary={[
+            { label: 'نام دستگاه', value: name },
+            { label: 'دسته‌بندی', value: optionLabel(categoryOptions, categoryId) },
+            {
+              label: 'کد دستگاه',
+              value: code.trim() || (isEdit ? '' : 'کد خودکار ساخته می‌شود'),
+            },
+            { label: 'سازنده', value: optionLabel(manufacturerOptions, manufacturerId) },
+            { label: 'مدل', value: model },
+            { label: 'شماره سریال', value: serialNo },
+            { label: 'UDI', value: udi },
+            { label: 'محل استقرار', value: optionLabel(locationOptions, locationId) },
+            { label: 'مسئول دستگاه', value: optionLabel(userOptions, responsibleUserId) },
+            { label: 'وضعیت', value: EQUIPMENT_STATUS_LABELS[status] },
+            {
+              label: 'تاریخ خرید',
+              value: purchaseDate ? showJalaliDate(purchaseDate) : '',
+            },
+            {
+              label: 'پایان گارانتی',
+              value: warrantyEnd ? showJalaliDate(warrantyEnd) : '',
+            },
+          ]}
+          steps={[
+            {
+              title: 'مشخصات اصلی',
+              hint: 'فقط نام و دسته‌بندی الزامی است؛ کد اگر خالی بماند خودکار ساخته می‌شود.',
+              content: (
+                <>
+                  <label className={`field form-span${fieldErrors.name ? ' has-error' : ''}`}>
+                    <span>
+                      نام دستگاه <span className="required-mark">*</span>
+                    </span>
+                    <input
+                      type="text"
+                      value={name}
+                      maxLength={300}
+                      placeholder="مثلاً ونتیلاتور ICU"
+                      onChange={(e) => {
+                        setName(e.target.value);
+                        clearFieldError('name');
+                      }}
+                    />
+                    {fieldErrors.name && (
+                      <span className="field-error">{fieldErrors.name}</span>
+                    )}
+                  </label>
 
-          <div className="form-grid">
-            <label className={`field form-span${fieldErrors.name ? ' has-error' : ''}`}>
-              <span>
-                نام دستگاه <span className="required-mark">*</span>
-              </span>
-              <input
-                type="text"
-                value={name}
-                maxLength={300}
-                placeholder="مثلاً ونتیلاتور ICU"
-                onChange={(e) => {
-                  setName(e.target.value);
-                  clearFieldError('name');
-                }}
-              />
-              {fieldErrors.name && (
-                <span className="field-error">{fieldErrors.name}</span>
-              )}
-            </label>
+                  <div className={`field${fieldErrors.categoryId ? ' has-error' : ''}`}>
+                    <span>
+                      دسته‌بندی <span className="required-mark">*</span>
+                    </span>
+                    <ComboBox
+                      value={categoryId}
+                      onChange={(value) => {
+                        setCategoryId(value);
+                        clearFieldError('categoryId');
+                      }}
+                      options={categoryOptions}
+                      placeholder="دسته را انتخاب کنید…"
+                      ariaLabel="دسته‌بندی دستگاه"
+                    />
+                    {fieldErrors.categoryId && (
+                      <span className="field-error">{fieldErrors.categoryId}</span>
+                    )}
+                  </div>
 
-            <div className={`field${fieldErrors.categoryId ? ' has-error' : ''}`}>
-              <span>
-                دسته‌بندی <span className="required-mark">*</span>
-              </span>
-              <ComboBox
-                value={categoryId}
-                onChange={(value) => {
-                  setCategoryId(value);
-                  clearFieldError('categoryId');
-                }}
-                options={categoryOptions}
-                placeholder="دسته را انتخاب کنید…"
-                ariaLabel="دسته‌بندی دستگاه"
-              />
-              {fieldErrors.categoryId && (
-                <span className="field-error">{fieldErrors.categoryId}</span>
-              )}
-            </div>
+                  <label className={`field${fieldErrors.code ? ' has-error' : ''}`}>
+                    <span>
+                      کد دستگاه{isEdit && <span className="required-mark"> *</span>}
+                    </span>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={code}
+                      maxLength={50}
+                      placeholder={isEdit ? '' : 'خالی = کد خودکار'}
+                      onChange={(e) => {
+                        setCode(e.target.value);
+                        clearFieldError('code');
+                      }}
+                    />
+                    {fieldErrors.code ? (
+                      <span className="field-error">{fieldErrors.code}</span>
+                    ) : (
+                      <span className="field-hint">
+                        {isEdit
+                          ? 'تکراری بودن کد با دستگاه‌های دیگر بررسی می‌شود.'
+                          : 'اگر خالی بماند، کد خودکار یکتا ساخته می‌شود.'}
+                      </span>
+                    )}
+                  </label>
+                </>
+              ),
+            },
+            {
+              title: 'سازنده و شناسه',
+              hint: 'همه این مرحله اختیاری است؛ هرچه را می‌دانید وارد کنید.',
+              content: (
+                <>
+                  <div className="field">
+                    <span>سازنده</span>
+                    <ComboBox
+                      value={manufacturerId}
+                      onChange={setManufacturerId}
+                      options={manufacturerOptions}
+                      placeholder="سازنده را انتخاب کنید…"
+                      ariaLabel="سازنده دستگاه"
+                    />
+                  </div>
 
-            <label className={`field${fieldErrors.code ? ' has-error' : ''}`}>
-              <span>
-                کد دستگاه{isEdit && <span className="required-mark"> *</span>}
-              </span>
-              <input
-                type="text"
-                dir="ltr"
-                value={code}
-                maxLength={50}
-                placeholder={isEdit ? '' : 'خالی = کد خودکار'}
-                onChange={(e) => {
-                  setCode(e.target.value);
-                  clearFieldError('code');
-                }}
-              />
-              {fieldErrors.code ? (
-                <span className="field-error">{fieldErrors.code}</span>
-              ) : (
-                <span className="field-hint">
-                  {isEdit
-                    ? 'تکراری بودن کد با دستگاه‌های دیگر بررسی می‌شود.'
-                    : 'اگر خالی بماند، کد خودکار یکتا ساخته می‌شود.'}
-                </span>
-              )}
-            </label>
+                  <label className="field">
+                    <span>مدل</span>
+                    <input
+                      type="text"
+                      value={model}
+                      maxLength={200}
+                      placeholder="مثلاً Hamilton C1"
+                      onChange={(e) => setModel(e.target.value)}
+                    />
+                  </label>
 
-            <div className="field">
-              <span>سازنده</span>
-              <ComboBox
-                value={manufacturerId}
-                onChange={setManufacturerId}
-                options={manufacturerOptions}
-                placeholder="سازنده را انتخاب کنید…"
-                ariaLabel="سازنده دستگاه"
-              />
-            </div>
+                  <label className="field">
+                    <span>شماره سریال</span>
+                    <input
+                      type="text"
+                      dir="ltr"
+                      value={serialNo}
+                      maxLength={200}
+                      placeholder="سریال یکتای دستگاه"
+                      onChange={(e) => setSerialNo(e.target.value)}
+                    />
+                    <span className="field-hint">اگر پر شود، نباید تکراری باشد.</span>
+                  </label>
 
-            <label className="field">
-              <span>مدل</span>
-              <input
-                type="text"
-                value={model}
-                maxLength={200}
-                placeholder="مثلاً Hamilton C1"
-                onChange={(e) => setModel(e.target.value)}
-              />
-            </label>
+                  <MoreDetails defaultOpen={Boolean(udi)}>
+                    <label className="field">
+                      <span>UDI</span>
+                      <input
+                        type="text"
+                        dir="ltr"
+                        value={udi}
+                        maxLength={200}
+                        placeholder="شناسه یکتای وسیله پزشکی"
+                        onChange={(e) => setUdi(e.target.value)}
+                      />
+                    </label>
+                  </MoreDetails>
+                </>
+              ),
+            },
+            {
+              title: 'محل، مسئول و وضعیت',
+              hint: 'محل استقرار و مسئول دستگاه را مشخص کنید؛ تاریخ‌ها در «جزئیات بیشتر» است.',
+              content: (
+                <>
+                  <div className="field">
+                    <span>محل استقرار</span>
+                    <ComboBox
+                      value={locationId}
+                      onChange={setLocationId}
+                      options={locationOptions}
+                      placeholder="بخش یا مکان را انتخاب کنید…"
+                      ariaLabel="محل استقرار دستگاه"
+                    />
+                  </div>
 
-            <label className="field">
-              <span>شماره سریال</span>
-              <input
-                type="text"
-                dir="ltr"
-                value={serialNo}
-                maxLength={200}
-                placeholder="سریال یکتای دستگاه"
-                onChange={(e) => setSerialNo(e.target.value)}
-              />
-              <span className="field-hint">اگر پر شود، نباید تکراری باشد.</span>
-            </label>
+                  <div className="field">
+                    <span>مسئول دستگاه</span>
+                    <ComboBox
+                      value={responsibleUserId}
+                      onChange={setResponsibleUserId}
+                      options={userOptions}
+                      placeholder="کاربر مسئول را انتخاب کنید…"
+                      ariaLabel="مسئول دستگاه"
+                    />
+                  </div>
 
-            <label className="field">
-              <span>UDI</span>
-              <input
-                type="text"
-                dir="ltr"
-                value={udi}
-                maxLength={200}
-                placeholder="شناسه یکتای وسیله پزشکی"
-                onChange={(e) => setUdi(e.target.value)}
-              />
-            </label>
+                  <label className="field">
+                    <span>وضعیت</span>
+                    <select
+                      value={status}
+                      onChange={(e) => setStatus(e.target.value as EquipmentStatus)}
+                    >
+                      {(MANUAL_STATUSES.includes(status)
+                        ? MANUAL_STATUSES
+                        : [status, ...MANUAL_STATUSES]
+                      ).map((s) => (
+                        <option key={s} value={s}>
+                          {EQUIPMENT_STATUS_LABELS[s]}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
 
-            <div className="field">
-              <span>محل استقرار</span>
-              <ComboBox
-                value={locationId}
-                onChange={setLocationId}
-                options={locationOptions}
-                placeholder="بخش یا مکان را انتخاب کنید…"
-                ariaLabel="محل استقرار دستگاه"
-              />
-            </div>
+                  <MoreDetails defaultOpen={Boolean(purchaseDate || warrantyEnd)}>
+                    <label
+                      className={`field${fieldErrors.purchaseDate ? ' has-error' : ''}`}
+                    >
+                      <span>تاریخ خرید</span>
+                      <input
+                        type="date"
+                        value={purchaseDate}
+                        onChange={(e) => {
+                          setPurchaseDate(e.target.value);
+                          clearFieldError('purchaseDate');
+                          clearFieldError('warrantyEnd');
+                        }}
+                      />
+                      {fieldErrors.purchaseDate ? (
+                        <span className="field-error">{fieldErrors.purchaseDate}</span>
+                      ) : (
+                        purchaseDate && (
+                          <span className="field-hint">{showJalaliDate(purchaseDate)}</span>
+                        )
+                      )}
+                    </label>
 
-            <div className="field">
-              <span>مسئول دستگاه</span>
-              <ComboBox
-                value={responsibleUserId}
-                onChange={setResponsibleUserId}
-                options={userOptions}
-                placeholder="کاربر مسئول را انتخاب کنید…"
-                ariaLabel="مسئول دستگاه"
-              />
-            </div>
-
-            <label className="field">
-              <span>وضعیت</span>
-              <select
-                value={status}
-                onChange={(e) => setStatus(e.target.value as EquipmentStatus)}
-              >
-                {(MANUAL_STATUSES.includes(status)
-                  ? MANUAL_STATUSES
-                  : [status, ...MANUAL_STATUSES]
-                ).map((s) => (
-                  <option key={s} value={s}>
-                    {EQUIPMENT_STATUS_LABELS[s]}
-                  </option>
-                ))}
-              </select>
-            </label>
-
-            <label
-              className={`field${fieldErrors.purchaseDate ? ' has-error' : ''}`}
-            >
-              <span>تاریخ خرید</span>
-              <input
-                type="date"
-                value={purchaseDate}
-                onChange={(e) => {
-                  setPurchaseDate(e.target.value);
-                  clearFieldError('purchaseDate');
-                  clearFieldError('warrantyEnd');
-                }}
-              />
-              {fieldErrors.purchaseDate ? (
-                <span className="field-error">{fieldErrors.purchaseDate}</span>
-              ) : (
-                purchaseDate && (
-                  <span className="field-hint">{showJalaliDate(purchaseDate)}</span>
-                )
-              )}
-            </label>
-
-            <label
-              className={`field${fieldErrors.warrantyEnd ? ' has-error' : ''}`}
-            >
-              <span>پایان گارانتی</span>
-              <input
-                type="date"
-                value={warrantyEnd}
-                onChange={(e) => {
-                  setWarrantyEnd(e.target.value);
-                  clearFieldError('warrantyEnd');
-                }}
-              />
-              {fieldErrors.warrantyEnd ? (
-                <span className="field-error">{fieldErrors.warrantyEnd}</span>
-              ) : (
-                warrantyEnd && (
-                  <span className="field-hint">{showJalaliDate(warrantyEnd)}</span>
-                )
-              )}
-            </label>
-          </div>
-
-          <div className="form-actions">
-            <button type="submit" className="btn" disabled={saving}>
-              {saving
-                ? 'در حال ذخیره…'
-                : isEdit
-                  ? 'ذخیره تغییرات'
-                  : 'ثبت دستگاه'}
-            </button>
-            <button
-              type="button"
-              className="btn btn-outline"
-              onClick={onClose}
-              disabled={saving}
-            >
-              انصراف
-            </button>
-          </div>
-        </form>
+                    <label
+                      className={`field${fieldErrors.warrantyEnd ? ' has-error' : ''}`}
+                    >
+                      <span>پایان گارانتی</span>
+                      <input
+                        type="date"
+                        value={warrantyEnd}
+                        onChange={(e) => {
+                          setWarrantyEnd(e.target.value);
+                          clearFieldError('warrantyEnd');
+                        }}
+                      />
+                      {fieldErrors.warrantyEnd ? (
+                        <span className="field-error">{fieldErrors.warrantyEnd}</span>
+                      ) : (
+                        warrantyEnd && (
+                          <span className="field-hint">{showJalaliDate(warrantyEnd)}</span>
+                        )
+                      )}
+                    </label>
+                  </MoreDetails>
+                </>
+              ),
+            },
+          ]}
+        />
       )}
     </Modal>
   );
