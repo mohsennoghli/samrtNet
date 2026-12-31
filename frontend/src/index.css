@@ -2953,3 +2953,119 @@ textarea {
   gap: 0.5rem;
   flex-wrap: wrap;
 }
+
+/* ایمپورت دسته‌ای دستگاه‌ها از اکسل */
+.page-head-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.import-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 1rem;
+}
+
+.import-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--bg);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  align-items: flex-start;
+}
+
+.import-card h3 {
+  margin: 0;
+  font-size: 1rem;
+}
+
+.import-card p {
+  margin: 0;
+  color: var(--muted);
+  line-height: 1.8;
+  flex: 1;
+}
+
+.import-upload {
+  cursor: pointer;
+}
+
+.import-summary {
+  display: flex;
+  gap: 0.6rem;
+  align-items: center;
+  flex-wrap: wrap;
+  font-weight: 700;
+}
+
+.import-badge {
+  display: inline-block;
+  padding: 0.15rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.import-badge-ok {
+  background: #e6f6ea;
+  color: #166534;
+}
+
+.import-badge-error {
+  background: #fdecec;
+  color: var(--danger);
+}
+
+.import-table-wrap {
+  max-height: 45vh;
+  overflow: auto;
+}
+
+.import-table th,
+.import-table td {
+  padding: 0.5rem 0.7rem;
+  vertical-align: top;
+  font-size: 0.9rem;
+}
+
+.import-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+}
+
+.import-row-error td {
+  background: #fff7f7;
+}
+
+.import-errors {
+  margin: 0;
+  padding-inline-start: 1.1rem;
+  color: var(--danger);
+  line-height: 1.8;
+}
+
+.import-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.import-result-block h3 {
+  margin: 0 0 0.4rem;
+  font-size: 1rem;
+}
+
+.import-result-list {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+  line-height: 2;
+  max-height: 30vh;
+  overflow: auto;
+}

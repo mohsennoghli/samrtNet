@@ -18,6 +18,8 @@ import type {
   Equipment,
   EquipmentFormData,
   EquipmentFormOptions,
+  EquipmentImportPreview,
+  EquipmentImportResult,
   FailureSystem,
   NotificationLogItem,
   PmPlanItem,
@@ -175,6 +177,113 @@ export function updateEquipment(
 // گزینه‌های انتخابی فرم دستگاه: دسته‌ها، سازندگان، مکان‌ها و کاربران فعال
 export function getEquipmentFormOptions(): Promise<EquipmentFormOptions> {
   return request<EquipmentFormOptions>('/api/equipment/form-options');
+}
+
+// ---- ایمپورت دسته‌ای دستگاه‌ها از اکسل ----
+
+// دانلود فایل از سرور با توکن ورود؛ نام فایل از پاسخ سرور خوانده می‌شود.
+async function downloadFile(path: string, options: RequestInit, fallbackName: string): Promise<void> {
+  const token = getStoredToken();
+  const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
+    headers: {
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(options.headers ?? {}),
+    },
+  });
+  if (response.status === 401) handleUnauthorized();
+  if (!response.ok) {
+    let message = `خطای سرور (${response.status})`;
+    try {
+      const body = (await response.json()) as { message?: string };
+      if (body.message) message = body.message;
+    } catch {
+      // بدنه JSON نیست؛ پیام پیش‌فرض می‌ماند.
+    }
+    throw new Error(message);
+  }
+  const disposition = response.headers.get('Content-Disposition') ?? '';
+  const utf8Name = /filename\*=UTF-8''([^;]+)/i.exec(disposition)?.[1];
+  const plainName = /filename="([^"]+)"/.exec(disposition)?.[1];
+  const fileName = utf8Name ? decodeURIComponent(utf8Name) : plainName ?? fallbackName;
+  const url = URL.createObjectURL(await response.blob());
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = fileName;
+  link.click();
+  URL.revokeObjectURL(url);
+}
+
+// قالب اکسل نمونه ایمپورت: ستون‌های فارسی، ردیف نمونه و راهنما
+export function downloadEquipmentImportTemplate(): Promise<void> {
+  return downloadFile(
+    '/api/equipment/import/template',
+    { method: 'GET' },
+    'قالب-ایمپورت-دستگاه‌ها.xlsx',
+  );
+}
+
+// پیش‌نمایش فایل ایمپورت؛ هنوز چیزی ثبت نمی‌شود و خطای هر ردیف برمی‌گردد.
+export async function previewEquipmentImport(file: File): Promise<EquipmentImportPreview> {
+  const form = new FormData();
+  form.append('file', file);
+  const token = getStoredToken();
+  const response = await fetch(`${API_BASE}/api/equipment/import/preview`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: form,
+  });
+  if (response.status === 401) handleUnauthorized();
+  if (!response.ok) {
+    let message = `خطای سرور (${response.status})`;
+    try {
+      const body = (await response.json()) as { message?: string };
+      if (body.message) message = body.message;
+    } catch {
+      // بدنه JSON نیست؛ پیام پیش‌فرض می‌ماند.
+    }
+    throw new Error(message);
+  }
+  return (await response.json()) as EquipmentImportPreview;
+}
+
+// ثبت ردیف‌های سالم انتخاب‌شده از همان فایل؛ گزارش نتیجه برمی‌گردد.
+export async function commitEquipmentImport(
+  file: File,
+  rowNumbers: number[],
+): Promise<EquipmentImportResult> {
+  const form = new FormData();
+  form.append('file', file);
+  form.append('rowNumbers', rowNumbers.join(','));
+  const token = getStoredToken();
+  const response = await fetch(`${API_BASE}/api/equipment/import/commit`, {
+    method: 'POST',
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+    body: form,
+  });
+  if (response.status === 401) handleUnauthorized();
+  if (!response.ok) {
+    let message = `خطای سرور (${response.status})`;
+    try {
+      const body = (await response.json()) as { message?: string };
+      if (body.message) message = body.message;
+    } catch {
+      // بدنه JSON نیست؛ پیام پیش‌فرض می‌ماند.
+    }
+    throw new Error(message);
+  }
+  return (await response.json()) as EquipmentImportResult;
+}
+
+// گزارش خطاهای فایل ایمپورت به‌صورت اکسل
+export function downloadEquipmentImportErrorReport(file: File): Promise<void> {
+  const form = new FormData();
+  form.append('file', file);
+  return downloadFile(
+    '/api/equipment/import/error-report',
+    { method: 'POST', body: form },
+    'گزارش-خطاهای-ایمپورت-دستگاه‌ها.xlsx',
+  );
 }
 
 // ---- درخواست‌های تعمیرات ----

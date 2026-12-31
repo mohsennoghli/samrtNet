@@ -3,6 +3,7 @@ import { listEquipment } from '../api.ts';
 import type { Equipment, EquipmentStatus } from '../types.ts';
 import EquipmentCard from '../components/EquipmentCard.tsx';
 import EquipmentForm from '../components/EquipmentForm.tsx';
+import EquipmentImport from '../components/EquipmentImport.tsx';
 
 interface EquipmentListPageProps {
   onOpenEquipment: (id: number) => void;
@@ -34,6 +35,7 @@ export default function EquipmentListPage({ onOpenEquipment }: EquipmentListPage
     { mode: 'create' } | { mode: 'edit'; equipment: Equipment } | null
   >(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [importOpen, setImportOpen] = useState(false);
 
   function load() {
     setLoading(true);
@@ -80,16 +82,28 @@ export default function EquipmentListPage({ onOpenEquipment }: EquipmentListPage
           <h1 className="page-title">فهرست تجهیزات</h1>
           <p className="page-subtitle">همه تجهیزات ثبت‌شده در سامانه</p>
         </div>
-        <button
-          type="button"
-          className="btn"
-          onClick={() => {
-            setSuccess(null);
-            setFormTarget({ mode: 'create' });
-          }}
-        >
-          + ثبت دستگاه جدید
-        </button>
+        <div className="page-head-actions">
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => {
+              setSuccess(null);
+              setImportOpen(true);
+            }}
+          >
+            ایمپورت اکسل
+          </button>
+          <button
+            type="button"
+            className="btn"
+            onClick={() => {
+              setSuccess(null);
+              setFormTarget({ mode: 'create' });
+            }}
+          >
+            + ثبت دستگاه جدید
+          </button>
+        </div>
       </div>
 
       {success && (
@@ -149,6 +163,18 @@ export default function EquipmentListPage({ onOpenEquipment }: EquipmentListPage
             />
           ))}
         </div>
+      )}
+
+      {importOpen && (
+        <EquipmentImport
+          onClose={() => setImportOpen(false)}
+          onImported={(createdCount) => {
+            load();
+            setSuccess(
+              `${createdCount.toLocaleString('fa-IR')} دستگاه از فایل اکسل ثبت شد.`,
+            );
+          }}
+        />
       )}
 
       {formTarget && (

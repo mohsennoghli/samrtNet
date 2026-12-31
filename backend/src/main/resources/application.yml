@@ -20,6 +20,11 @@ spring:
   # پروفایل postgres فعال شود: SPRING_PROFILES_ACTIVE=postgres
   profiles:
     default: h2
+  servlet:
+    multipart:
+      # سقف آپلود فایل ایمپورت اکسل دستگاه‌ها
+      max-file-size: 10MB
+      max-request-size: 12MB
   jpa:
     hibernate:
       ddl-auto: validate

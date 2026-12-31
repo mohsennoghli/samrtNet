@@ -23,6 +23,8 @@
         <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
         <!-- Spring AI 1.1 خط Spring Boot 4 است؛ نسخه 1.1.8 در Maven Central بررسی شد -->
         <spring-ai.version>1.1.8</spring-ai.version>
+        <!-- خواندن/نوشتن اکسل (ایمپورت دسته‌ای دستگاه‌ها و قالب نمونه) -->
+        <poi.version>5.4.1</poi.version>
     </properties>
 
     <dependencyManagement>
@@ -89,6 +91,11 @@
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-h2console</artifactId>
             <scope>runtime</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.apache.poi</groupId>
+            <artifactId>poi-ooxml</artifactId>
+            <version>${poi.version}</version>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>

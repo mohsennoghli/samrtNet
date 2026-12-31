@@ -109,6 +109,34 @@ export interface EquipmentFormData {
   warrantyEnd?: string | null;
 }
 
+// ایمپورت دسته‌ای دستگاه‌ها از اکسل — پیش‌نمایش ردیف‌ها قبل از ثبت
+export interface EquipmentImportPreviewRow {
+  rowNumber: number;
+  valid: boolean;
+  errors: string[];
+  // مقدارهای خوانده‌شده از فایل: code, name, category, manufacturer, model,
+  // serialNo, udi, location, responsible, status, purchaseDate, warrantyEnd
+  values: Record<string, string>;
+}
+
+export interface EquipmentImportPreview {
+  fileName: string;
+  totalRows: number;
+  validCount: number;
+  errorCount: number;
+  warnings: string[];
+  rows: EquipmentImportPreviewRow[];
+}
+
+// گزارش نتیجه ثبت ایمپورت: چند ثبت شد، چند رد شد و چرا
+export interface EquipmentImportResult {
+  createdCount: number;
+  errorCount: number;
+  notSelectedCount: number;
+  created: { rowNumber: number; id: number; code: string; name: string }[];
+  skipped: { rowNumber: number; name: string; errors: string[] }[];
+}
+
 // گزینه‌های انتخابی فرم دستگاه — پاسخ GET /api/equipment/form-options
 export interface EquipmentFormOptions {
   categories: { id: number; code: string; name: string; parentId?: number | null }[];
