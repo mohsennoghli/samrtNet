@@ -2473,3 +2473,96 @@ export interface PredictionScanResult {
   skippedCooldown: number;
   message: string;
 }
+
+// آماده‌سازی پایلوت (گام ۲۰)
+export interface PilotPermission {
+  code: string;
+  label: string;
+  module: string;
+}
+
+export interface PilotRole {
+  id: number;
+  name: string;
+  admin: boolean;
+  permissions: string[];
+  activeUsers: number;
+  totalUsers: number;
+}
+
+export interface RolesMatrix {
+  permissions: PilotPermission[];
+  roles: PilotRole[];
+}
+
+export interface UserChangeItem {
+  id: number;
+  actorName?: string | null;
+  targetUsername?: string | null;
+  action: string;
+  actionLabel: string;
+  detail?: string | null;
+  createdAt: string;
+}
+
+export interface PilotChecklistItem {
+  key: string;
+  group: string;
+  title: string;
+  description: string;
+  route?: string | null;
+  autoSatisfied?: boolean | null;
+  autoDetail?: string | null;
+  manualDone: boolean;
+  done: boolean;
+  note?: string | null;
+  updatedBy?: string | null;
+  updatedAt?: string | null;
+}
+
+export interface PilotChecklist {
+  items: PilotChecklistItem[];
+  doneCount: number;
+  totalCount: number;
+  percent: number;
+}
+
+export interface BackupItem {
+  name: string;
+  kind: string;
+  dbType: string;
+  createdAt: string;
+  createdBy?: string | null;
+  attachmentFiles: number;
+  sizeBytes: number;
+}
+
+export interface BackupHistoryItem {
+  id: number;
+  backupName: string;
+  kind: string;
+  status: string;
+  dbType?: string | null;
+  sizeBytes: number;
+  createdBy?: string | null;
+  detail?: string | null;
+  createdAt: string;
+}
+
+export interface BackupsView {
+  settings: {
+    dbType: string;
+    backupDir: string;
+    retention: number;
+    scheduleEnabled: boolean;
+    note: string;
+  };
+  backups: BackupItem[];
+  history: BackupHistoryItem[];
+}
+
+export interface RestoreResult {
+  restoredBackup: string;
+  preRestoreBackup: string;
+  message: string;
+}

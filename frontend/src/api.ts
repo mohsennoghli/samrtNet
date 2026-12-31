@@ -81,6 +81,12 @@ import type {
   PredictionOptions,
   PredictionReport,
   PredictionScanResult,
+  BackupItem,
+  BackupsView,
+  PilotChecklist,
+  RestoreResult,
+  RolesMatrix,
+  UserChangeItem,
   PredictionSettings,
   ManagerDashboard,
   ManagerDashboardOptions,
@@ -2267,4 +2273,54 @@ export function downloadPredictionReportExcel(): Promise<void> {
     { method: 'GET' },
     'failure-prediction-report.xlsx',
   );
+}
+
+// آماده‌سازی پایلوت (گام ۲۰): فقط مدیر سیستم
+export function getRolesMatrix(): Promise<RolesMatrix> {
+  return request<RolesMatrix>('/api/pilot/roles-matrix');
+}
+
+export function getUserChanges(): Promise<UserChangeItem[]> {
+  return request<UserChangeItem[]>('/api/pilot/user-changes');
+}
+
+export function getPilotChecklist(): Promise<PilotChecklist> {
+  return request<PilotChecklist>('/api/pilot/checklist');
+}
+
+export function updatePilotChecklistItem(
+  key: string,
+  done: boolean,
+  note?: string,
+): Promise<PilotChecklist> {
+  return request<PilotChecklist>(`/api/pilot/checklist/${key}`, {
+    method: 'PUT',
+    body: JSON.stringify({ done, note: note ?? null }),
+  });
+}
+
+export function getBackups(): Promise<BackupsView> {
+  return request<BackupsView>('/api/pilot/backups');
+}
+
+export function createBackup(): Promise<BackupItem> {
+  return request<BackupItem>('/api/pilot/backups', { method: 'POST' });
+}
+
+export function downloadBackup(name: string): Promise<void> {
+  return downloadFile(
+    `/api/pilot/backups/${name}/download`,
+    { method: 'GET' },
+    `${name}.zip`,
+  );
+}
+
+export function restoreBackup(
+  name: string,
+  confirm: string,
+): Promise<RestoreResult> {
+  return request<RestoreResult>(`/api/pilot/backups/${name}/restore`, {
+    method: 'POST',
+    body: JSON.stringify({ confirm }),
+  });
 }

@@ -6,7 +6,7 @@ services:
       POSTGRES_USER: ${POSTGRES_USER:-negahdar}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-negahdar}
     ports:
-      - "5432:5432"
+      - "127.0.0.1:5432:5432"
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -18,7 +18,7 @@ services:
   backend:
     build: ./backend
     ports:
-      - "8080:8080"
+      - "127.0.0.1:8080:8080"
     depends_on:
       postgres:
         condition: service_healthy
@@ -45,8 +45,22 @@ services:
       # عکس و سند دستگاه و دستور کار روی volume زیر می‌ماند تا با بازسازی
       # کانتینر پاک نشود.
       ATTACHMENT_STORAGE_DIR: /app/data/attachments
+      # راز امضای توکن ورود؛ اسکریپت نصب تصادفی در .env می‌گذارد.
+      JWT_SECRET: ${JWT_SECRET:-}
+      # پشتیبان‌گیری پایلوت: روزانه خودکار، نگهداری چند نسخه آخر روی volume.
+      BACKUP_DIR: /app/data/backups
+      BACKUP_RETENTION: ${BACKUP_RETENTION:-14}
+      BACKUP_ENABLED: ${BACKUP_ENABLED:-true}
+      BACKUP_CRON: ${BACKUP_CRON:-0 30 2 * * *}
     volumes:
       - attachments:/app/data/attachments
+      - backups:/app/data/backups
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /api/health HTTP/1.0\\r\\n\\r\\n\" >&3 && grep -q UP <&3'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 40s
 
   frontend:
     build: ./frontend
@@ -60,7 +74,7 @@ services:
   ai-service:
     build: ./ai-service
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       postgres:
         condition: service_healthy
@@ -79,3 +93,4 @@ volumes:
   pgdata:
   whisper-models:
   attachments:
+  backups:

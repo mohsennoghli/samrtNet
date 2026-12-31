@@ -82,7 +82,11 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers(HttpMethod.OPTIONS, "/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/api/auth/login").permitAll()
+                        // بررسی سلامت اسکریپت نصب پایلوت؛ داده‌ای لو نمی‌دهد.
+                        .requestMatchers(HttpMethod.GET, "/api/health").permitAll()
                         .requestMatchers("/api/users/**").hasAuthority(SecurityAuthorities.ADMIN)
+                        // آماده‌سازی پایلوت: نقش‌ها، چک‌لیست و پشتیبان‌گیری فقط مدیر سیستم.
+                        .requestMatchers("/api/pilot/**").hasAuthority(SecurityAuthorities.ADMIN)
                         .requestMatchers("/api/notifications/**").hasAuthority(SecurityAuthorities.ADMIN)
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())

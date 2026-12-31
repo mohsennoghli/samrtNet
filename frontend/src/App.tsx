@@ -23,6 +23,8 @@ import NotificationBell from './components/NotificationBell.tsx';
 import FailureCatalogPage from './pages/FailureCatalogPage.tsx';
 import LoginPage from './pages/LoginPage.tsx';
 import UsersPage from './pages/UsersPage.tsx';
+import PilotPage from './pages/PilotPage.tsx';
+import HelpPage from './pages/HelpPage.tsx';
 import ChangePasswordPage from './pages/ChangePasswordPage.tsx';
 import PmCalendarPage from './pages/PmCalendarPage.tsx';
 import ReportsPage from './pages/ReportsPage.tsx';
@@ -61,6 +63,8 @@ type Route =
   | { name: 'workorder'; workOrderId: number }
   | { name: 'catalog' }
   | { name: 'users' }
+  | { name: 'pilot' }
+  | { name: 'help' }
   | { name: 'calendar' }
   | { name: 'reminders' }
   | { name: 'reports' }
@@ -132,8 +136,12 @@ const MENU: MenuEntry[] = [
     key: 'admin',
     label: 'مدیریت',
     icon: 'sliders',
-    children: [{ route: 'users', label: 'کاربران', icon: 'users' }],
+    children: [
+      { route: 'users', label: 'کاربران', icon: 'users' },
+      { route: 'pilot', label: 'آماده‌سازی پایلوت', icon: 'shield' },
+    ],
   },
+  { kind: 'leaf', route: 'help', label: 'آموزش و راهنما', icon: 'info' },
   { kind: 'leaf', route: 'bugreports', label: 'اعلام اشکالات', icon: 'chat' },
   { kind: 'leaf', route: 'contact', label: 'ارتباط با ما', icon: 'phone' },
   { kind: 'leaf', route: 'about', label: 'درباره', icon: 'info' },
@@ -610,6 +618,15 @@ export default function App() {
           )}
           {route.name === 'catalog' && <FailureCatalogPage />}
           {route.name === 'users' && <UsersPage />}
+          {route.name === 'pilot' && (
+            <PilotPage onNavigate={(name) => go(name as Route['name'])} />
+          )}
+          {route.name === 'help' && (
+            <HelpPage
+              currentRole={user.roleName}
+              onNavigate={(name) => go(name as Route['name'])}
+            />
+          )}
         </main>
       </div>
       {/* چت شناور در صفحه اختصاصی دستیار چتی تکراری است؛ آنجا نشان داده نمی‌شود. */}

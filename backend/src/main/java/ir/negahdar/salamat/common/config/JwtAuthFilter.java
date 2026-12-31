@@ -46,9 +46,11 @@ public class JwtAuthFilter extends OncePerRequestFilter {
                                     FilterChain filterChain) throws ServletException, IOException {
         String uri = request.getRequestURI();
         boolean isLogin = "/api/auth/login".equals(uri) && "POST".equalsIgnoreCase(request.getMethod());
+        // بررسی سلامت اسکریپت نصب پایلوت بدون ورود است و داده‌ای لو نمی‌دهد.
+        boolean isHealth = "/api/health".equals(uri) && "GET".equalsIgnoreCase(request.getMethod());
         boolean isApi = uri != null && uri.startsWith("/api/");
         boolean isPreflight = "OPTIONS".equalsIgnoreCase(request.getMethod());
-        if (!isApi || isLogin || isPreflight) {
+        if (!isApi || isLogin || isHealth || isPreflight) {
             filterChain.doFilter(request, response);
             return;
         }

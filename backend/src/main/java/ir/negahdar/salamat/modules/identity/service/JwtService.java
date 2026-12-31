@@ -38,7 +38,10 @@ public class JwtService {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     public JwtService(@Value("${app.jwt.secret}") String secret) {
-        this.secret = secret;
+        // JWT_SECRET خالی در .env نباید ورود را خراب کند؛ به راز
+        // توسعه برمی‌گردیم و هشدار می‌دهیم (نصب پایلوت آن را پر می‌کند).
+        this.secret = secret == null || secret.length() < 32
+                ? DEV_DEFAULT_SECRET : secret;
     }
 
     /** هشدار در راه‌اندازی اگر راز پیش‌فرض توسعه استفاده شده باشد. */

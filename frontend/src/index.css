@@ -5214,3 +5214,116 @@ textarea {
 .prediction-actions li,
 .prediction-recent li,
 .prediction-alerts li { line-height: 2; }
+
+/* آماده‌سازی پایلوت و آموزش (گام ۲۰) */
+.chip-active {
+  background: #206bc4;
+  color: #fff;
+  border-color: #206bc4;
+}
+.pilot-tabs { margin-bottom: 16px; flex-wrap: wrap; }
+.pilot-section { margin-bottom: 32px; }
+.pilot-progress {
+  height: 12px;
+  background: #e9ecef;
+  border-radius: 6px;
+  overflow: hidden;
+  margin-bottom: 8px;
+}
+.pilot-progress-bar {
+  height: 100%;
+  background: #2fb344;
+  transition: width 0.3s ease;
+}
+.pilot-group { margin-top: 20px; }
+.pilot-group-title { font-size: 1.05rem; margin: 20px 0 10px; }
+.pilot-item {
+  border: 1px solid #dee2e6;
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 10px;
+  background: #fff;
+}
+.pilot-item-done { border-color: #b2dfbb; background: #f4fbf5; }
+.pilot-item-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  cursor: pointer;
+}
+.pilot-item-title { font-weight: 700; }
+.pilot-item-desc { margin: 8px 0 0; color: #495057; }
+.pilot-item-auto { margin: 6px 0 0; color: #206bc4; font-size: 0.92rem; }
+.pilot-item-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+}
+.pilot-table-wrap { overflow-x: auto; margin-bottom: 16px; }
+.pilot-table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  font-size: 0.95rem;
+}
+.pilot-table th,
+.pilot-table td {
+  border: 1px solid #dee2e6;
+  padding: 8px 10px;
+  text-align: right;
+  vertical-align: top;
+}
+.pilot-table th { background: #f1f3f5; }
+.pilot-cell-center { text-align: center; font-size: 1.05rem; }
+.pilot-role-count,
+.pilot-perm-module {
+  display: block;
+  font-weight: 400;
+  font-size: 0.82rem;
+  color: #868e96;
+  margin-top: 2px;
+}
+.pilot-role-select { padding: 6px 8px; border-radius: 8px; }
+.pilot-backup-settings {
+  border: 1px solid #dee2e6;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 16px;
+  background: #fff;
+}
+.help-section { margin-bottom: 32px; }
+.help-steps { padding-inline-start: 22px; }
+.help-step {
+  margin-bottom: 10px;
+  line-height: 1.9;
+}
+.help-step .btn { margin-inline-start: 10px; }
+.help-workflow {
+  border: 1px solid #dee2e6;
+  border-radius: 10px;
+  padding: 12px 16px;
+  margin-bottom: 12px;
+  background: #fff;
+}
+.help-workflow h3 { margin: 4px 0 10px; font-size: 1rem; }
+.help-faq {
+  border: 1px solid #dee2e6;
+  border-radius: 10px;
+  margin-bottom: 8px;
+  background: #fff;
+}
+.help-faq-q {
+  width: 100%;
+  text-align: right;
+  background: none;
+  border: none;
+  padding: 12px 16px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.help-faq-a { margin: 0; padding: 0 16px 14px; line-height: 1.9; color: #495057; }
+.help-bullets { padding-inline-start: 20px; line-height: 1.9; margin: 0; }
