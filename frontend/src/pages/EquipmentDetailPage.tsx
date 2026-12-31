@@ -13,6 +13,7 @@ import LabelPrintModal from '../components/LabelPrintModal.tsx';
 import { EquipmentBarcode, EquipmentQr } from '../components/EquipmentQr.tsx';
 import { equipmentQrPayload } from '../qr.ts';
 import AttachmentPanel from '../components/AttachmentPanel.tsx';
+import PmChecklistHistory from '../components/PmChecklistHistory.tsx';
 
 interface EquipmentDetailPageProps {
   equipmentId: number;
@@ -388,6 +389,12 @@ export default function EquipmentDetailPage({ equipmentId, onBack }: EquipmentDe
               </table>
             </div>
           )}
+        </section>
+
+        {/* سابقه اجرای چک‌لیست PM تصویری با تاریخ شمسی و انجام‌دهنده (گام ۷) */}
+        <section className="detail-section">
+          <h2>سابقه چک‌لیست PM تصویری</h2>
+          <PmChecklistHistory equipmentId={equipment.id} />
         </section>
       </div>
 

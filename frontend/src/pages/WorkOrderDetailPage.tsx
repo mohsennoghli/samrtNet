@@ -15,6 +15,7 @@ import {
 import type { AuthUser, RepairRequest, WorkOrder } from '../types.ts';
 import AttachmentPanel from '../components/AttachmentPanel.tsx';
 import AcceptancePanel from '../components/AcceptancePanel.tsx';
+import PmChecklistPanel from '../components/PmChecklistPanel.tsx';
 import {
   WORK_ORDER_PRIORITY_LABELS,
   WORK_ORDER_TYPE_LABELS,
@@ -51,11 +52,13 @@ export default function WorkOrderDetailPage({
   currentUser,
   onBack,
   onOpenEquipment,
+  onOpenWorkOrder,
 }: {
   workOrderId: number;
   currentUser: AuthUser;
   onBack: () => void;
   onOpenEquipment: (id: number) => void;
+  onOpenWorkOrder?: (id: number) => void;
 }) {
   const [order, setOrder] = useState<WorkOrder | null>(null);
   const [request, setRequest] = useState<RepairRequest | null>(null);
@@ -284,6 +287,14 @@ export default function WorkOrderDetailPage({
           <p className="modal-note">درخواست مرتبط ({request.requestNo}): {request.description}</p>
         )}
       </section>
+
+      {/* چک‌لیست PM تصویری مرحله‌ای روی دستور کار سرویس دوره‌ای (گام ۷) */}
+      {order.type === 'PM' && (
+        <section className="detail-section">
+          <h2>چک‌لیست PM تصویری</h2>
+          <PmChecklistPanel order={order} onOpenWorkOrder={onOpenWorkOrder} />
+        </section>
+      )}
 
       {/* عکس و سند دستور کار: عکس قبل/بعد تعمیر، گزارش سرویس و صورت‌جلسه */}
       <section className="detail-section">

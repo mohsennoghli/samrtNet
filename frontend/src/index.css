@@ -3790,3 +3790,160 @@ textarea {
   font-size: 0.8rem;
   opacity: 0.75;
 }
+
+/* ---- چک‌لیست PM تصویری مرحله‌ای (گام ۷) ---- */
+.pm-runner {
+  margin-top: 1rem;
+}
+.pm-runner-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+.pm-runner-meta {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.pm-progress {
+  height: 10px;
+  background: #e5e7eb;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-top: 0.75rem;
+}
+.pm-progress-bar {
+  height: 100%;
+  background: var(--success);
+  transition: width 0.3s ease;
+}
+.pm-progress-text {
+  color: var(--muted);
+  margin: 0.35rem 0 0.75rem;
+}
+.chip-warning {
+  border-color: var(--danger) !important;
+  color: var(--danger) !important;
+}
+.chip-warning.active {
+  background: #fef2f2 !important;
+}
+.pm-step-card,
+.pm-template-card {
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 14px;
+  padding: 1rem;
+  margin-top: 1rem;
+  background: #fff;
+}
+.pm-step-card h3 {
+  margin-top: 0;
+}
+.pm-step-desc {
+  line-height: 1.9;
+}
+.pm-step-range {
+  font-weight: 700;
+  color: var(--primary);
+}
+.pm-photo-row {
+  display: flex;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  margin: 0.75rem 0;
+}
+.pm-photo-figure {
+  margin: 0;
+  text-align: center;
+}
+.pm-photo {
+  max-width: 320px;
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--border, #e5e7eb);
+  display: block;
+}
+.pm-photo-figure figcaption {
+  color: var(--muted);
+  font-size: 0.85rem;
+  margin-top: 0.25rem;
+}
+.pm-photo-loading {
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.pm-photo-upload {
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+}
+.pm-step-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+.pm-step-nav {
+  display: flex;
+  justify-content: space-between;
+  margin-top: 1rem;
+}
+.pm-warning-box {
+  color: #991b1b;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  border-radius: 10px;
+  padding: 0.6rem 1rem;
+  margin: 0.75rem 0;
+  line-height: 1.9;
+}
+.pm-complete-box {
+  border-top: 1px dashed var(--border, #e5e7eb);
+  margin-top: 1.25rem;
+  padding-top: 1rem;
+  display: grid;
+  gap: 0.75rem;
+  justify-items: start;
+}
+.pm-step-form {
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 12px;
+  padding: 1rem;
+}
+.pm-history {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.75rem;
+}
+.pm-history-item {
+  border: 1px solid var(--border, #e5e7eb);
+  border-radius: 12px;
+  padding: 0.75rem 1rem;
+  background: #fff;
+}
+.pm-history-head {
+  width: 100%;
+  background: none;
+  border: none;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  text-align: right;
+  font: inherit;
+  cursor: pointer;
+  padding: 0;
+}
+.pm-history-steps {
+  line-height: 1.9;
+  padding-right: 1.25rem;
+}
+.pm-history-steps li {
+  margin-bottom: 0.5rem;
+}
+.pm-history-step-warning {
+  color: #991b1b;
+}

@@ -4,6 +4,7 @@ import AboutPage from './pages/AboutPage.tsx';
 import EquipmentListPage from './pages/EquipmentListPage.tsx';
 import EquipmentDetailPage from './pages/EquipmentDetailPage.tsx';
 import PmPlanListPage from './pages/PmPlanListPage.tsx';
+import PmChecklistPage from './pages/PmChecklistPage.tsx';
 import RepairRequestPage from './pages/RepairRequestPage.tsx';
 import WorkOrderDetailPage from './pages/WorkOrderDetailPage.tsx';
 import WorkOrderListPage from './pages/WorkOrderListPage.tsx';
@@ -36,6 +37,7 @@ type Route =
   | { name: 'scan' }
   | { name: 'detail'; equipmentId: number }
   | { name: 'pm' }
+  | { name: 'pmchecklist' }
   | { name: 'repair' }
   | { name: 'workorders' }
   | { name: 'myworkorders' }
@@ -75,6 +77,7 @@ const MENU: MenuEntry[] = [
     icon: 'calendar',
     children: [
       { route: 'pm', label: 'سرویس دوره‌ای', icon: 'calendarCheck' },
+      { route: 'pmchecklist', label: 'چک‌لیست PM تصویری', icon: 'clipboard' },
       { route: 'calendar', label: 'تقویم نت', icon: 'calendar' },
       { route: 'reminders', label: 'یادآوری سررسید', icon: 'bell' },
     ],
@@ -360,6 +363,16 @@ export default function App() {
             />
           )}
           {route.name === 'pm' && <PmPlanListPage onOpenEquipment={openEquipment} />}
+          {route.name === 'pmchecklist' && (
+            <PmChecklistPage
+              canManageTemplates={
+                user.roleName === 'مدیر سیستم' || user.roleName === 'سرپرست نت'
+              }
+              onOpenWorkOrder={(id) =>
+                setRoute({ name: 'workorder', workOrderId: id })
+              }
+            />
+          )}
           {route.name === 'calendar' && (
             <PmCalendarPage onOpenEquipment={openEquipment} />
           )}
@@ -403,6 +416,9 @@ export default function App() {
               currentUser={user}
               onBack={() => setRoute({ name: 'workorders' })}
               onOpenEquipment={openEquipment}
+              onOpenWorkOrder={(id) =>
+                setRoute({ name: 'workorder', workOrderId: id })
+              }
             />
           )}
           {route.name === 'catalog' && <FailureCatalogPage />}

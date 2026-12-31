@@ -6,6 +6,9 @@ import ir.negahdar.salamat.modules.attachment.model.AttachmentOwnerType;
 import ir.negahdar.salamat.modules.attachment.repository.AttachmentRepository;
 import ir.negahdar.salamat.modules.equipment.repository.EquipmentRepository;
 import ir.negahdar.salamat.modules.identity.repository.UserRepository;
+import ir.negahdar.salamat.modules.planned.model.PmStepOutcome;
+import ir.negahdar.salamat.modules.planned.repository.PmChecklistStepResultRepository;
+import ir.negahdar.salamat.modules.planned.repository.PmChecklistTemplateStepRepository;
 import ir.negahdar.salamat.modules.unplanned.repository.WorkOrderRepository;
 import java.awt.Color;
 import java.awt.Font;
@@ -40,6 +43,8 @@ public class AttachmentDemoSeeder implements ApplicationRunner {
     private final AttachmentRepository attachmentRepository;
     private final EquipmentRepository equipmentRepository;
     private final WorkOrderRepository workOrderRepository;
+    private final PmChecklistTemplateStepRepository pmTemplateStepRepository;
+    private final PmChecklistStepResultRepository pmStepResultRepository;
     private final UserRepository userRepository;
     private final Path storageRoot;
     private final boolean demoSeed;
@@ -47,12 +52,16 @@ public class AttachmentDemoSeeder implements ApplicationRunner {
     public AttachmentDemoSeeder(AttachmentRepository attachmentRepository,
                                 EquipmentRepository equipmentRepository,
                                 WorkOrderRepository workOrderRepository,
+                                PmChecklistTemplateStepRepository pmTemplateStepRepository,
+                                PmChecklistStepResultRepository pmStepResultRepository,
                                 UserRepository userRepository,
                                 @Value("${app.attachments.storage-dir:./data/attachments}") String storageDir,
                                 @Value("${app.attachments.demo-seed:false}") boolean demoSeed) {
         this.attachmentRepository = attachmentRepository;
         this.equipmentRepository = equipmentRepository;
         this.workOrderRepository = workOrderRepository;
+        this.pmTemplateStepRepository = pmTemplateStepRepository;
+        this.pmStepResultRepository = pmStepResultRepository;
         this.userRepository = userRepository;
         this.storageRoot = Path.of(storageDir).toAbsolutePath().normalize();
         this.demoSeed = demoSeed;
@@ -63,9 +72,14 @@ public class AttachmentDemoSeeder implements ApplicationRunner {
         if (!demoSeed) {
             return;
         }
+        seedPmChecklistPhotos();
         try {
             Path marker = storageRoot.resolve(".demo-seeded");
-            if (Files.exists(marker) || attachmentRepository.count() > 0) {
+            // عکس‌های نمونه چک‌لیست PM (گام ۷) جدا ساخته می‌شوند و نباید جلوی
+            // نمونه عکس/سند دستگاه و دستور کار را بگیرند.
+            if (Files.exists(marker) || attachmentRepository.existsByOwnerTypeIn(
+                    java.util.List.of(AttachmentOwnerType.EQUIPMENT,
+                            AttachmentOwnerType.WORK_ORDER))) {
                 return;
             }
             var equipment = equipmentRepository.findAll().stream()
@@ -102,10 +116,65 @@ public class AttachmentDemoSeeder implements ApplicationRunner {
         }
     }
 
+    /**
+     * عکس راهنمای نمونه برای همه مرحله‌های قالب‌های چک‌لیست PM و عکس نتیجه
+     * نمونه برای مرحله‌های عکس‌الزامی سابقه‌های نمونه (گام ۷)؛ نشان جدا
+     * دارد تا روی دیتابیس موجود هم یک بار ساخته شود و حذف نمونه‌ها در
+     * اجرای بعدی برنگردد. عکس واقعی راهنما را سرپرست نت جایگزین می‌کند.
+     */
+    private void seedPmChecklistPhotos() {
+        try {
+            Path marker = storageRoot.resolve(".pm-checklist-demo-seeded");
+            if (Files.exists(marker)
+                    || attachmentRepository.existsByOwnerType(
+                            AttachmentOwnerType.PM_TEMPLATE_STEP)) {
+                return;
+            }
+            var steps = pmTemplateStepRepository.findAll();
+            if (steps.isEmpty()) {
+                return;
+            }
+            for (var step : steps) {
+                save(AttachmentOwnerType.PM_TEMPLATE_STEP, step.getId(),
+                        AttachmentDocType.PM_GUIDE_PHOTO,
+                        "عکس راهنمای نمایشی مرحله «" + step.getTitle()
+                                + "» (نمونه ساخته‌شده برای نمایش؛ عکس واقعی راهنما را جایگزین کنید)",
+                        "عکس-راهنمای-مرحله-" + step.getSortOrder() + ".png",
+                        "image/png",
+                        demoPng("PM Checklist", "Guide photo - step " + step.getSortOrder()),
+                        null);
+            }
+            for (var result : pmStepResultRepository.findAll()) {
+                if (result.isPhotoRequired()
+                        && result.getOutcome() != PmStepOutcome.PENDING) {
+                    save(AttachmentOwnerType.PM_EXECUTION_STEP, result.getId(),
+                            AttachmentDocType.PM_RESULT_PHOTO,
+                            "عکس نتیجه نمایشی مرحله «" + result.getTitle()
+                                    + "» (نمونه ساخته‌شده برای نمایش)",
+                            "عکس-نتیجه-مرحله-" + result.getSortOrder() + ".png",
+                            "image/png",
+                            demoPng("PM Checklist",
+                                    "Result photo - step " + result.getSortOrder()),
+                            null);
+                }
+            }
+            Files.createDirectories(storageRoot);
+            Files.writeString(marker, "pm checklist demo photos seeded\n");
+            log.info("عکس‌های نمایشی راهنما و نتیجه چک‌لیست PM ساخته شدند");
+        } catch (Exception e) {
+            log.warn("ساخت عکس نمایشی چک‌لیست PM انجام نشد: {}", e.getMessage());
+        }
+    }
+
     private void save(AttachmentOwnerType ownerType, Long ownerId, AttachmentDocType docType,
                       String description, String originalName, String contentType,
                       byte[] bytes, LocalDate expiryDate) throws IOException {
-        String ownerDir = ownerType == AttachmentOwnerType.EQUIPMENT ? "equipment" : "work-orders";
+        String ownerDir = switch (ownerType) {
+            case EQUIPMENT -> "equipment";
+            case WORK_ORDER -> "work-orders";
+            case PM_TEMPLATE_STEP -> "pm-guide";
+            case PM_EXECUTION_STEP -> "pm-result";
+        };
         String extension = originalName.substring(originalName.lastIndexOf('.') + 1);
         String storedPath = ownerDir + "/" + ownerId + "/demo-" + java.util.UUID.randomUUID() + "." + extension;
         Path target = storageRoot.resolve(storedPath).normalize();

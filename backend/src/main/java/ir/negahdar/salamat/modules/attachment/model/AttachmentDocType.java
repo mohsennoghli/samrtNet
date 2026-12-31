@@ -13,5 +13,9 @@ public enum AttachmentDocType {
     CERTIFICATE,
     SERVICE_REPORT,
     CONTRACT,
+    /** عکس راهنمای مرحله چک‌لیست PM (گام ۷) */
+    PM_GUIDE_PHOTO,
+    /** عکس نتیجه مرحله چک‌لیست PM که تکنسین هنگام اجرا می‌گیرد (گام ۷) */
+    PM_RESULT_PHOTO,
     OTHER
 }

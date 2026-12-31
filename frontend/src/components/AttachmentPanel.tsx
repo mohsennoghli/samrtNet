@@ -49,6 +49,8 @@ const DOC_TYPES_BY_OWNER: Record<AttachmentOwnerType, AttachmentDocType[]> = {
     'INVOICE',
     'OTHER',
   ],
+  PM_TEMPLATE_STEP: ['PM_GUIDE_PHOTO'],
+  PM_EXECUTION_STEP: ['PM_RESULT_PHOTO'],
 };
 
 const ACCEPT =

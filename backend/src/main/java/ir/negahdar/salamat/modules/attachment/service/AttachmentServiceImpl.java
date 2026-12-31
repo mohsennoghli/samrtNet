@@ -11,6 +11,8 @@ import ir.negahdar.salamat.modules.equipment.repository.EquipmentRepository;
 import ir.negahdar.salamat.modules.identity.repository.UserRepository;
 import ir.negahdar.salamat.modules.identity.service.AppUserDetails;
 import ir.negahdar.salamat.modules.identity.service.SecurityAuthorities;
+import ir.negahdar.salamat.modules.planned.repository.PmChecklistStepResultRepository;
+import ir.negahdar.salamat.modules.planned.repository.PmChecklistTemplateStepRepository;
 import ir.negahdar.salamat.modules.unplanned.repository.WorkOrderRepository;
 import java.io.IOException;
 import java.io.InputStream;
@@ -66,10 +68,15 @@ public class AttachmentServiceImpl implements AttachmentService {
             SecurityAuthorities.ADMIN, "equipment:write", "work_order:manage", "work_order:execute");
     private static final Set<String> DELETE_AUTHORITIES = Set.of(
             SecurityAuthorities.ADMIN, "equipment:write", "work_order:manage");
+    /** عکس راهنمای مرحله قالب چک‌لیست PM را فقط سرپرست نت/مدیر می‌گذارد (گام ۷). */
+    private static final Set<String> GUIDE_PHOTO_AUTHORITIES = Set.of(
+            SecurityAuthorities.ADMIN, "pm:manage", "work_order:manage");
 
     private final AttachmentRepository attachmentRepository;
     private final EquipmentRepository equipmentRepository;
     private final WorkOrderRepository workOrderRepository;
+    private final PmChecklistTemplateStepRepository pmTemplateStepRepository;
+    private final PmChecklistStepResultRepository pmStepResultRepository;
     private final UserRepository userRepository;
     private final Path storageRoot;
     private final long maxSizeBytes;
@@ -77,12 +84,16 @@ public class AttachmentServiceImpl implements AttachmentService {
     public AttachmentServiceImpl(AttachmentRepository attachmentRepository,
                                  EquipmentRepository equipmentRepository,
                                  WorkOrderRepository workOrderRepository,
+                                 PmChecklistTemplateStepRepository pmTemplateStepRepository,
+                                 PmChecklistStepResultRepository pmStepResultRepository,
                                  UserRepository userRepository,
                                  @Value("${app.attachments.storage-dir:./data/attachments}") String storageDir,
                                  @Value("${app.attachments.max-size-bytes:10485760}") long maxSizeBytes) {
         this.attachmentRepository = attachmentRepository;
         this.equipmentRepository = equipmentRepository;
         this.workOrderRepository = workOrderRepository;
+        this.pmTemplateStepRepository = pmTemplateStepRepository;
+        this.pmStepResultRepository = pmStepResultRepository;
         this.userRepository = userRepository;
         this.storageRoot = Path.of(storageDir).toAbsolutePath().normalize();
         this.maxSizeBytes = maxSizeBytes;
@@ -96,7 +107,7 @@ public class AttachmentServiceImpl implements AttachmentService {
         List<AttachmentDtos.Item> items = attachmentRepository
                 .findByOwnerTypeAndOwnerIdOrderByUploadedAtDescIdDesc(ownerType, ownerId)
                 .stream().map(a -> toItem(a, canDelete)).toList();
-        return new AttachmentDtos.Listing(items, hasAny(UPLOAD_AUTHORITIES), canDelete,
+        return new AttachmentDtos.Listing(items, canUpload(ownerType), canDelete,
                 maxSizeBytes, ALLOWED.keySet().stream().sorted().toList());
     }
 
@@ -105,12 +116,22 @@ public class AttachmentServiceImpl implements AttachmentService {
     public AttachmentDtos.Item upload(AttachmentOwnerType ownerType, Long ownerId,
                                       AttachmentDocType docType, String description,
                                       LocalDate expiryDate, MultipartFile file) {
-        if (!hasAny(UPLOAD_AUTHORITIES)) {
-            throw new ForbiddenException("نقش شما اجازه آپلود عکس و سند ندارد");
+        if (!canUpload(ownerType)) {
+            throw new ForbiddenException(ownerType == AttachmentOwnerType.PM_TEMPLATE_STEP
+                    ? "عکس راهنمای مرحله چک‌لیست PM را فقط سرپرست نت یا مدیر سیستم می‌تواند بگذارد"
+                    : "نقش شما اجازه آپلود عکس و سند ندارد");
         }
         requireOwner(ownerType, ownerId);
         if (docType == null) {
             throw new IllegalArgumentException("نوع سند را انتخاب کنید");
+        }
+        if (ownerType == AttachmentOwnerType.PM_TEMPLATE_STEP
+                && docType != AttachmentDocType.PM_GUIDE_PHOTO) {
+            throw new IllegalArgumentException("برای مرحله قالب چک‌لیست PM فقط عکس راهنما بارگذاری می‌شود");
+        }
+        if (ownerType == AttachmentOwnerType.PM_EXECUTION_STEP
+                && docType != AttachmentDocType.PM_RESULT_PHOTO) {
+            throw new IllegalArgumentException("برای نتیجه مرحله چک‌لیست PM فقط عکس نتیجه بارگذاری می‌شود");
         }
         if (file == null || file.isEmpty()) {
             throw new IllegalArgumentException("فایلی انتخاب نشده است؛ یک عکس یا سند انتخاب کنید");
@@ -137,7 +158,12 @@ public class AttachmentServiceImpl implements AttachmentService {
             throw new IllegalArgumentException("توضیح سند حداکثر ۱۰۰۰ نویسه می‌تواند باشد");
         }
 
-        String ownerDir = ownerType == AttachmentOwnerType.EQUIPMENT ? "equipment" : "work-orders";
+        String ownerDir = switch (ownerType) {
+            case EQUIPMENT -> "equipment";
+            case WORK_ORDER -> "work-orders";
+            case PM_TEMPLATE_STEP -> "pm-guide";
+            case PM_EXECUTION_STEP -> "pm-result";
+        };
         String storedPath = ownerDir + "/" + ownerId + "/" + UUID.randomUUID() + "." + extension;
         Path target = resolveStored(storedPath);
         try {
@@ -204,16 +230,29 @@ public class AttachmentServiceImpl implements AttachmentService {
         }
     }
 
+    private boolean canUpload(AttachmentOwnerType ownerType) {
+        return ownerType == AttachmentOwnerType.PM_TEMPLATE_STEP
+                ? hasAny(GUIDE_PHOTO_AUTHORITIES)
+                : hasAny(UPLOAD_AUTHORITIES);
+    }
+
     private void requireOwner(AttachmentOwnerType ownerType, Long ownerId) {
         if (ownerType == null || ownerId == null) {
             throw new IllegalArgumentException("دستگاه یا دستور کار مشخص نشده است");
         }
-        boolean exists = ownerType == AttachmentOwnerType.EQUIPMENT
-                ? equipmentRepository.existsById(ownerId)
-                : workOrderRepository.existsById(ownerId);
+        boolean exists = switch (ownerType) {
+            case EQUIPMENT -> equipmentRepository.existsById(ownerId);
+            case WORK_ORDER -> workOrderRepository.existsById(ownerId);
+            case PM_TEMPLATE_STEP -> pmTemplateStepRepository.existsById(ownerId);
+            case PM_EXECUTION_STEP -> pmStepResultRepository.existsById(ownerId);
+        };
         if (!exists) {
-            throw new NotFoundException(ownerType == AttachmentOwnerType.EQUIPMENT
-                    ? "دستگاه پیدا نشد" : "دستور کار پیدا نشد");
+            throw new NotFoundException(switch (ownerType) {
+                case EQUIPMENT -> "دستگاه پیدا نشد";
+                case WORK_ORDER -> "دستور کار پیدا نشد";
+                case PM_TEMPLATE_STEP -> "مرحله قالب چک‌لیست PM پیدا نشد";
+                case PM_EXECUTION_STEP -> "مرحله اجرای چک‌لیست PM پیدا نشد";
+            });
         }
     }
 
