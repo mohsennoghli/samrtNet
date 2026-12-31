@@ -28,7 +28,7 @@ import org.springframework.transaction.annotation.Transactional;
  * یادآوری سررسید روی داده نمونه H2: برنامه‌های نمونه نسبت به امروز
  * سررسیدهای +۳۰، +۱۵، ۵- (عقب‌افتاده)، +۷، +۴۵ و +۶۰ روز دارند؛
  * با تنظیم پیش‌فرض (۳۰،۷،۱،۰ و گیرنده مسئول+سرپرست و هر دو کانال)
- * امروز سه برنامه نوبت یادآوری دارند. حالت تست پیش‌فرض روشن است،
+ * امروز چهار برنامه نوبت یادآوری دارند. حالت تست پیش‌فرض روشن است،
  * پس هیچ پیام واقعی ارسال نمی‌شود.
  */
 @SpringBootTest
@@ -61,18 +61,18 @@ class ReminderServiceTest {
     void runCreatesDryRunRemindersAndNeverDuplicates() {
         ReminderDtos.RunResult first = reminderService.runForDate(LocalDate.now());
         assertTrue(first.enabled());
-        assertEquals(3, first.plansChecked());
+        assertEquals(4, first.plansChecked());
         // برنامه +۳۰: مسئول همان سرپرست است (۱ گیرنده × ۲ کانال)
-        // برنامه عقب‌افتاده: ۱ گیرنده × ۲ کانال
+        // دو برنامه عقب‌افتاده (سی‌تی‌اسکن و گاز طبی مرکزی گام ۸): هر کدام ۱ گیرنده × ۲ کانال
         // برنامه +۷: مسئول و سرپرست جدا (۲ گیرنده × ۲ کانال)
-        assertEquals(8, first.remindersCreated());
-        assertEquals(8, first.dryRun());
+        assertEquals(10, first.remindersCreated());
+        assertEquals(10, first.dryRun());
         assertEquals(0, first.sent());
 
         ReminderDtos.RunResult second = reminderService.runForDate(LocalDate.now());
         assertEquals(0, second.remindersCreated());
-        assertEquals(8, second.duplicatesSkipped());
-        assertEquals(8, reminderService.listLogs(50).size());
+        assertEquals(10, second.duplicatesSkipped());
+        assertEquals(10, reminderService.listLogs(50).size());
     }
 
     @Test
@@ -81,8 +81,8 @@ class ReminderServiceTest {
                 true, "BOTH", List.of(30, 7, 1, 0), "08:00", "BOTH", 1,
                 "یادآوری {equipment} {dueDate}", false));
         ReminderDtos.RunResult result = reminderService.runForDate(LocalDate.now());
-        assertEquals(8, result.remindersCreated());
-        assertEquals(8, result.notConfigured());
+        assertEquals(10, result.remindersCreated());
+        assertEquals(10, result.notConfigured());
         assertEquals(0, result.sent());
         assertTrue(reminderService.listLogs(50).stream()
                 .allMatch(l -> "NOT_CONFIGURED".equals(l.status())));

@@ -1,0 +1,89 @@
+-- کلاس خطر و AEM دستگاه‌ها (گام ۸): کلاس خطر خود دستگاه (I / IIa / IIb / III)
+-- و چهار عامل امتیاز AEM (کارکرد از ۳۰، خطر فیزیکی از ۲۵، نیاز نگهداری از ۲۵،
+-- سابقه خرابی از ۲۰؛ جمع = امتیاز AEM در ستون risk_score) به ارزیابی‌های خطر
+-- اضافه می‌شود. فاصله PM پیشنهادی خودکار و توضیح سرپرست هم در همان سطر
+-- می‌ماند. هر ویرایش سرپرست سطر تازه می‌سازد و ارزیابی جاری، تازه‌ترین
+-- سطر هر دستگاه است؛ سطرهای قدیمی عامل‌ها را ندارند و خالی می‌مانند.
+ALTER TABLE risk_assessments ADD COLUMN device_risk_class VARCHAR(10)
+    CHECK (device_risk_class IN ('CLASS_I', 'CLASS_IIA', 'CLASS_IIB', 'CLASS_III'));
+ALTER TABLE risk_assessments ADD COLUMN function_score INT
+    CHECK (function_score BETWEEN 0 AND 30);
+ALTER TABLE risk_assessments ADD COLUMN physical_risk_score INT
+    CHECK (physical_risk_score BETWEEN 0 AND 25);
+ALTER TABLE risk_assessments ADD COLUMN maintenance_need_score INT
+    CHECK (maintenance_need_score BETWEEN 0 AND 25);
+ALTER TABLE risk_assessments ADD COLUMN failure_history_score INT
+    CHECK (failure_history_score BETWEEN 0 AND 20);
+ALTER TABLE risk_assessments ADD COLUMN suggested_pm_interval_days INT
+    CHECK (suggested_pm_interval_days > 0);
+ALTER TABLE risk_assessments ADD COLUMN note VARCHAR(1000);
+CREATE INDEX idx_risk_assessments_equipment
+    ON risk_assessments (equipment_id, assessed_at);
+
+-- ارزیابی‌های قدیمی نمونه (بدون عامل و کلاس دستگاه) سابقه‌اند و نباید
+-- روی ارزیابی‌های کامل زیر بنشینند؛ تاریخشان به گذشته برده می‌شود.
+UPDATE risk_assessments
+SET assessed_at = TIMESTAMPADD(DAY, -90, CURRENT_TIMESTAMP)
+WHERE device_risk_class IS NULL;
+
+-- داده نمونه کامل: ارزیابی جاری هر ۱۴ دستگاه نمونه با عامل‌های شفاف.
+-- امتیاز AEM جمع چهار عامل است؛ سطح خطر: ۷۰+ بالا، ۴۰ تا ۶۹ متوسط، زیر ۴۰ کم.
+-- تصمیم AEM: امتیاز ۵۰+ یا کلاس III یعنی PM کامل، وگرنه راهبرد جایگزین.
+-- فاصله PM پیشنهادی: AEM هشتاد به بالا ۳۰ روز، ۶۵ تا ۷۹ نود روز،
+-- ۵۰ تا ۶۴ صد و هشتاد روز، زیر ۵۰ سیصد و شصت و پنج روز؛ با سقف کلاس
+-- III نود روز و IIb صد و هشتاد روز.
+INSERT INTO risk_assessments
+    (id, equipment_id, risk_score, risk_class, aem_decision, device_risk_class,
+     function_score, physical_risk_score, maintenance_need_score,
+     failure_history_score, suggested_pm_interval_days, note,
+     assessed_by, assessed_at)
+VALUES
+    (5, 1, 85, 'HIGH', 'FULL_PM', 'CLASS_III', 30, 20, 20, 15, 30,
+     'پشتیبانی حیات؛ خرابی مستقیم جان بیمار را تهدید می‌کند.',
+     1, TIMESTAMPADD(DAY, -6, CURRENT_TIMESTAMP)),
+    (6, 2, 65, 'MEDIUM', 'FULL_PM', 'CLASS_IIB', 20, 15, 15, 15, 90,
+     'مانیتور CCU با سابقه خرابی سنسور؛ کابل بیمار دوره‌ای بازرسی شود.',
+     1, TIMESTAMPADD(DAY, -6, CURRENT_TIMESTAMP)),
+    (7, 3, 80, 'HIGH', 'FULL_PM', 'CLASS_IIB', 25, 25, 20, 10, 30,
+     'تشعشع یونیزان و تیوب گران؛ PM سازنده عقب نیفتد.',
+     1, TIMESTAMPADD(DAY, -5, CURRENT_TIMESTAMP)),
+    (8, 4, 20, 'LOW', 'ALTERNATIVE', 'CLASS_I', 5, 5, 10, 0, 365,
+     'چیلر تأسیساتی؛ بازرسی سالانه و آزمون عملکرد کافی است.',
+     1, TIMESTAMPADD(DAY, -5, CURRENT_TIMESTAMP)),
+    (9, 5, 60, 'MEDIUM', 'FULL_PM', 'CLASS_IIA', 15, 15, 20, 10, 180,
+     'آمبولانس؛ سرویس دوره‌ای خودرو و تجهیزات داخل کابین با هم دیده شود.',
+     1, TIMESTAMPADD(DAY, -4, CURRENT_TIMESTAMP)),
+    (10, 6, 75, 'HIGH', 'FULL_PM', 'CLASS_III', 30, 20, 20, 5, 90,
+     'ونتیلاتور دوم ICU؛ سابقه خرابی کم ولی کارکرد حیاتی است.',
+     1, TIMESTAMPADD(DAY, -4, CURRENT_TIMESTAMP)),
+    (11, 7, 55, 'MEDIUM', 'FULL_PM', 'CLASS_IIB', 20, 15, 15, 5, 180,
+     NULL, 1, TIMESTAMPADD(DAY, -3, CURRENT_TIMESTAMP)),
+    (12, 8, 30, 'LOW', 'ALTERNATIVE', 'CLASS_IIA', 10, 5, 10, 5, 365,
+     'سونوگرافی غیرتهاجمی؛ آزمون کیفیت تصویر سالانه.',
+     1, TIMESTAMPADD(DAY, -3, CURRENT_TIMESTAMP)),
+    (13, 9, 55, 'MEDIUM', 'FULL_PM', 'CLASS_IIA', 15, 10, 20, 10, 180,
+     'آنالایزر بیوشیمی؛ کنترل کیفی و کالیبراسیون به PM گره خورده است.',
+     1, TIMESTAMPADD(DAY, -2, CURRENT_TIMESTAMP)),
+    (14, 10, 75, 'HIGH', 'FULL_PM', 'CLASS_IIB', 20, 20, 20, 15, 90,
+     'اتوکلاو با بخار تحت فشار؛ خرابی المنت سابقه دارد.',
+     1, TIMESTAMPADD(DAY, -2, CURRENT_TIMESTAMP)),
+    (15, 11, 80, 'HIGH', 'FULL_PM', 'CLASS_IIB', 25, 25, 20, 10, 30,
+     'گاز طبی مرکزی؛ افت فشار همه بخش‌ها را درگیر می‌کند.',
+     1, TIMESTAMPADD(DAY, -1, CURRENT_TIMESTAMP)),
+    (16, 12, 80, 'HIGH', 'FULL_PM', 'CLASS_III', 30, 25, 20, 5, 30,
+     'دستگاه بیهوشی اتاق عمل؛ گاز بیهوشی و پشتیبانی حیات هم‌زمان.',
+     1, TIMESTAMPADD(DAY, -1, CURRENT_TIMESTAMP)),
+    (17, 13, 45, 'MEDIUM', 'ALTERNATIVE', 'CLASS_IIA', 15, 10, 10, 10, 365,
+     'الکتروکاردیوگراف اورژانس؛ آلارم کاذب گاه‌به‌گاه دیده شده است.',
+     1, CURRENT_TIMESTAMP),
+    (18, 14, 60, 'MEDIUM', 'FULL_PM', 'CLASS_IIB', 25, 15, 15, 5, 180,
+     'پمپ انفوزیون ICU؛ دقت نرخ تزریق با چک‌لیست تصویری سنجیده می‌شود.',
+     1, CURRENT_TIMESTAMP);
+
+ALTER TABLE risk_assessments ALTER COLUMN id RESTART WITH 19;
+
+-- برنامه PM گاز طبی مرکزی (پرخطر) با سررسید گذشته، تا «PM معوق پرخطرها»
+-- در گزارش نمونه خالی نباشد؛ سی‌تی‌اسکن هم از قبل PM معوق دارد.
+INSERT INTO pm_plans (id, equipment_id, category_id, interval_type, interval_value, next_due_date, is_active) VALUES
+(8, 11, 7, 'TIME', 90, CAST(TIMESTAMPADD(DAY, -3, CURRENT_DATE) AS DATE), TRUE);
+ALTER TABLE pm_plans ALTER COLUMN id RESTART WITH 9;

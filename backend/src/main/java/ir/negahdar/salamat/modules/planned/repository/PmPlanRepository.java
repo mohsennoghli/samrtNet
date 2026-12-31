@@ -11,6 +11,9 @@ public interface PmPlanRepository extends JpaRepository<PmPlan, Long> {
     long countByActiveTrueAndNextDueDateBefore(LocalDate date);
     List<PmPlan> findByActiveTrueAndNextDueDateLessThanEqual(LocalDate date);
 
+    /** برنامه‌های PM یک دستگاه؛ برای گزارش کلاس خطر/AEM و اعمال فاصله پیشنهادی. */
+    List<PmPlan> findByEquipmentIdOrderByIdAsc(Long equipmentId);
+
     /**
      * برنامه‌های فعال با سررسید تا تاریخ داده‌شده (شامل عقب‌افتاده‌ها)،
      * همراه تجهیز و مسئول و مکان؛ برای یادآوری سررسید.

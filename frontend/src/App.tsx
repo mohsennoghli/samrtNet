@@ -5,6 +5,7 @@ import EquipmentListPage from './pages/EquipmentListPage.tsx';
 import EquipmentDetailPage from './pages/EquipmentDetailPage.tsx';
 import PmPlanListPage from './pages/PmPlanListPage.tsx';
 import PmChecklistPage from './pages/PmChecklistPage.tsx';
+import RiskAemPage from './pages/RiskAemPage.tsx';
 import RepairRequestPage from './pages/RepairRequestPage.tsx';
 import WorkOrderDetailPage from './pages/WorkOrderDetailPage.tsx';
 import WorkOrderListPage from './pages/WorkOrderListPage.tsx';
@@ -38,6 +39,7 @@ type Route =
   | { name: 'detail'; equipmentId: number }
   | { name: 'pm' }
   | { name: 'pmchecklist' }
+  | { name: 'risk' }
   | { name: 'repair' }
   | { name: 'workorders' }
   | { name: 'myworkorders' }
@@ -78,6 +80,7 @@ const MENU: MenuEntry[] = [
     children: [
       { route: 'pm', label: 'سرویس دوره‌ای', icon: 'calendarCheck' },
       { route: 'pmchecklist', label: 'چک‌لیست PM تصویری', icon: 'clipboard' },
+      { route: 'risk', label: 'کلاس خطر و AEM', icon: 'shield' },
       { route: 'calendar', label: 'تقویم نت', icon: 'calendar' },
       { route: 'reminders', label: 'یادآوری سررسید', icon: 'bell' },
     ],
@@ -371,6 +374,14 @@ export default function App() {
               onOpenWorkOrder={(id) =>
                 setRoute({ name: 'workorder', workOrderId: id })
               }
+            />
+          )}
+          {route.name === 'risk' && (
+            <RiskAemPage
+              canEdit={
+                user.roleName === 'مدیر سیستم' || user.roleName === 'سرپرست نت'
+              }
+              onOpenEquipment={openEquipment}
             />
           )}
           {route.name === 'calendar' && (

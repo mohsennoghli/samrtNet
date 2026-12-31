@@ -3,7 +3,9 @@ package ir.negahdar.salamat.modules.reports.service;
 import ir.negahdar.salamat.modules.equipment.repository.EquipmentRepository;
 import ir.negahdar.salamat.modules.contract.repository.RecallRepository;
 import ir.negahdar.salamat.modules.contract.repository.ServiceContractRepository;
+import ir.negahdar.salamat.modules.planned.model.DeviceRiskClass;
 import ir.negahdar.salamat.modules.planned.model.PmPlan;
+import ir.negahdar.salamat.modules.planned.model.RiskAssessment;
 import ir.negahdar.salamat.modules.planned.repository.CalibrationRepository;
 import ir.negahdar.salamat.modules.planned.repository.PmPlanRepository;
 import ir.negahdar.salamat.modules.planned.repository.RiskAssessmentRepository;
@@ -11,6 +13,7 @@ import ir.negahdar.salamat.modules.reports.web.ReportDtos;
 import ir.negahdar.salamat.modules.unplanned.model.WorkOrderStatus;
 import ir.negahdar.salamat.modules.unplanned.repository.WorkOrderRepository;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
@@ -63,11 +66,20 @@ public class ReportServiceImpl implements ReportService {
                 .filter(PmPlan::isActive)
                 .toList();
 
+        // کلاس خطر/AEM هر دستگاه فقط با ارزیابی جاری‌اش شمرده می‌شود، نه همه سابقه.
+        List<RiskAssessment> latestAssessments = latestAssessments();
+        Map<String, Long> deviceRiskClassCounts = new LinkedHashMap<>();
+        for (DeviceRiskClass deviceClass : DeviceRiskClass.values()) {
+            deviceRiskClassCounts.put(deviceClass.name(), latestAssessments.stream()
+                    .filter(r -> r.getDeviceRiskClass() == deviceClass).count());
+        }
+
         return new ReportDtos.AccreditationPack(
                 equipmentRepository.count(),
                 groupBy(equipmentRepository.findAll(), e -> e.getStatus().name()),
-                groupBy(riskAssessmentRepository.findAll(), r -> r.getRiskClass().name()),
-                groupBy(riskAssessmentRepository.findAll(), r -> r.getAemDecision().name()),
+                groupBy(latestAssessments, r -> r.getRiskClass().name()),
+                deviceRiskClassCounts,
+                groupBy(latestAssessments, r -> r.getAemDecision().name()),
                 groupBy(calibrationRepository.findAll(), c -> c.getResult().name()),
                 activePlans.size(),
                 activePlans.stream()
@@ -106,11 +118,23 @@ public class ReportServiceImpl implements ReportService {
         row(sb, "کلی", "فراخوان‌های باز", pack.openRecalls());
         row(sb, "کلی", "قراردادهای منقضی در ۹۰ روز آینده", pack.contractsExpiringIn90Days());
         mapRows(sb, "وضعیت تجهیزات", pack.equipmentByStatus());
-        mapRows(sb, "کلاس ریسک", pack.riskClassCounts());
+        mapRows(sb, "سطح خطر AEM", pack.riskClassCounts());
+        pack.deviceRiskClassCounts().forEach((key, value) -> row(sb,
+                "کلاس خطر دستگاه", DeviceRiskClass.valueOf(key).labelFa(), value));
         mapRows(sb, "تصمیم AEM", pack.aemDecisionCounts());
         mapRows(sb, "نتیجه کالیبراسیون", pack.calibrationResults());
         mapRows(sb, "دستور کار باز بر اساس وضعیت", pack.openWorkOrdersByStatus());
         return sb.toString();
+    }
+
+    /** ارزیابی جاری هر دستگاه: تازه‌ترین سطر آن. */
+    private List<RiskAssessment> latestAssessments() {
+        Map<Long, RiskAssessment> latest = new LinkedHashMap<>();
+        for (RiskAssessment assessment : riskAssessmentRepository
+                .findAllByOrderByAssessedAtDescIdDesc()) {
+            latest.putIfAbsent(assessment.getEquipment().getId(), assessment);
+        }
+        return List.copyOf(latest.values());
     }
 
     private void mapRows(StringBuilder sb, String section, Map<String, Long> values) {

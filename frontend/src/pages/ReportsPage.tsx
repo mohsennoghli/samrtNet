@@ -2,6 +2,9 @@ import { useEffect, useState } from 'react';
 import { downloadAccreditationCsv, getAccreditationReport } from '../api.ts';
 import type { AccreditationReport } from '../types.ts';
 import {
+  AEM_DECISION_LABELS,
+  AEM_RISK_CLASS_LABELS,
+  DEVICE_RISK_CLASS_LABELS,
   EQUIPMENT_STATUS_LABELS,
   WORK_ORDER_STATUS_LABELS,
 } from '../labels.ts';
@@ -150,9 +153,23 @@ export default function ReportsPage() {
             }
           />
 
-          <MapTable title="تجهیزات بر اساس کلاس ریسک" data={report.riskClassCounts} />
+          <MapTable
+            title="تجهیزات بر اساس کلاس خطر دستگاه"
+            data={report.deviceRiskClassCounts ?? {}}
+            labelFor={(key) => DEVICE_RISK_CLASS_LABELS[key] ?? key}
+          />
 
-          <MapTable title="تصمیم AEM (نگهداری مبتنی بر ریسک)" data={report.aemDecisionCounts} />
+          <MapTable
+            title="تجهیزات بر اساس سطح خطر AEM"
+            data={report.riskClassCounts}
+            labelFor={(key) => AEM_RISK_CLASS_LABELS[key] ?? key}
+          />
+
+          <MapTable
+            title="تصمیم AEM (نگهداری جایگزین تجهیزات)"
+            data={report.aemDecisionCounts}
+            labelFor={(key) => AEM_DECISION_LABELS[key] ?? key}
+          />
 
           <MapTable
             title="نتایج کالیبراسیون"

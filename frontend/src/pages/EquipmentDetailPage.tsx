@@ -14,6 +14,7 @@ import { EquipmentBarcode, EquipmentQr } from '../components/EquipmentQr.tsx';
 import { equipmentQrPayload } from '../qr.ts';
 import AttachmentPanel from '../components/AttachmentPanel.tsx';
 import PmChecklistHistory from '../components/PmChecklistHistory.tsx';
+import RiskPanel from '../components/RiskPanel.tsx';
 
 interface EquipmentDetailPageProps {
   equipmentId: number;
@@ -201,6 +202,12 @@ export default function EquipmentDetailPage({ equipmentId, onBack }: EquipmentDe
               </button>
             </div>
           </div>
+        </section>
+
+        {/* کلاس خطر و AEM دستگاه با تجزیه امتیاز و سابقه ارزیابی‌ها (گام ۸) */}
+        <section className="detail-section">
+          <h2>کلاس خطر و AEM</h2>
+          <RiskPanel equipmentId={equipment.id} />
         </section>
 
         {/* عکس و سند دستگاه: آپلود، پیش‌نمایش، دانلود و حذف */}

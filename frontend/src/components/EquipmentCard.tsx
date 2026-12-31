@@ -1,5 +1,6 @@
 import type { Equipment, EquipmentStatus } from '../types.ts';
 import { EquipmentQr } from './EquipmentQr.tsx';
+import { RiskBadge } from './RiskPanel.tsx';
 
 // برچسب فارسی وضعیت تجهیز
 const STATUS_LABELS: Record<EquipmentStatus, string> = {
@@ -37,6 +38,11 @@ export default function EquipmentCard({
         <span className={`status-badge status-${equipment.status}`}>
           {STATUS_LABELS[equipment.status]}
         </span>
+        <RiskBadge
+          deviceRiskClass={equipment.deviceRiskClass}
+          aemScore={equipment.aemScore}
+          riskClass={equipment.riskClass}
+        />
         {onToggleSelect && (
           <label className="card-select">
             <input

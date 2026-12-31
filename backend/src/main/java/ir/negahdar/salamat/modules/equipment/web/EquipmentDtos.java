@@ -75,7 +75,11 @@ public final class EquipmentDtos {
             Long locationId, String locationName,
             Long responsibleUserId, String responsibleUserName,
             EquipmentStatus status,
-            LocalDate purchaseDate, LocalDate warrantyEnd
+            LocalDate purchaseDate, LocalDate warrantyEnd,
+            // خلاصه کلاس خطر و AEM جاری دستگاه (گام ۸) برای کارت و فهرست؛
+            // دستگاه بدون ارزیابی هر چهار مقدار را خالی دارد.
+            String deviceRiskClass, Integer aemScore, String riskClass,
+            Integer suggestedPmIntervalDays
     ) {
     }
 

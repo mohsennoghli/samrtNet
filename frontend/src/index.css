@@ -3947,3 +3947,102 @@ textarea {
 .pm-history-step-warning {
   color: #991b1b;
 }
+
+/* ---- کلاس خطر و AEM دستگاه‌ها (گام ۸) ---- */
+.risk-badge {
+  display: inline-block;
+  padding: 0.15rem 0.8rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.risk-HIGH {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.risk-MEDIUM {
+  background: #fef3c7;
+  color: #92400e;
+}
+.risk-LOW {
+  background: #dcfce7;
+  color: #166534;
+}
+.risk-none {
+  background: #e5e7eb;
+  color: #4b5563;
+}
+.risk-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+  font-weight: 700;
+}
+.risk-factors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.75rem 1.5rem;
+  margin-bottom: 1rem;
+}
+.risk-factor {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+}
+.risk-factor-label {
+  font-size: 0.92rem;
+  color: var(--muted);
+}
+.risk-factor-bar {
+  display: block;
+  height: 10px;
+  border-radius: 999px;
+  background: #e5e7eb;
+  overflow: hidden;
+}
+.risk-factor-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary-gradient);
+}
+.risk-note {
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.6rem 1rem;
+}
+.risk-history-title {
+  margin: 1.25rem 0 0.5rem;
+}
+.risk-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 0.75rem 1rem;
+}
+.risk-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+}
+.risk-sort {
+  min-width: 220px;
+  margin-bottom: 1rem;
+}
+.risk-row-high td {
+  background: #fff7f7;
+}
+.risk-overdue {
+  color: #991b1b;
+  font-weight: 700;
+  font-size: 0.88rem;
+}

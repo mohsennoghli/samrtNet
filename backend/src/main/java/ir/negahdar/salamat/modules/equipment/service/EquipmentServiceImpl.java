@@ -16,6 +16,9 @@ import ir.negahdar.salamat.modules.equipment.repository.ManufacturerRepository;
 import ir.negahdar.salamat.modules.equipment.web.EquipmentDtos;
 import ir.negahdar.salamat.modules.identity.model.User;
 import ir.negahdar.salamat.modules.identity.service.UserService;
+import ir.negahdar.salamat.modules.planned.model.RiskAssessment;
+import ir.negahdar.salamat.modules.planned.repository.RiskAssessmentRepository;
+import ir.negahdar.salamat.modules.planned.service.AemScoring;
 import ir.negahdar.salamat.modules.unplanned.model.WorkOrderAcceptance;
 import ir.negahdar.salamat.modules.unplanned.repository.WorkOrderAcceptanceRepository;
 import ir.negahdar.salamat.modules.unplanned.service.WorkOrderService;
@@ -43,6 +46,7 @@ public class EquipmentServiceImpl implements EquipmentService {
     private final UserService userService;
     private final WorkOrderService workOrderService;
     private final WorkOrderAcceptanceRepository acceptanceRepository;
+    private final RiskAssessmentRepository riskAssessmentRepository;
 
     private final EntityManager entityManager;
 
@@ -54,6 +58,7 @@ public class EquipmentServiceImpl implements EquipmentService {
                             UserService userService,
                             WorkOrderService workOrderService,
                             WorkOrderAcceptanceRepository acceptanceRepository,
+                            RiskAssessmentRepository riskAssessmentRepository,
                             EntityManager entityManager) {
         this.entityManager = entityManager;
         this.equipmentRepository = equipmentRepository;
@@ -64,6 +69,7 @@ public class EquipmentServiceImpl implements EquipmentService {
         this.userService = userService;
         this.workOrderService = workOrderService;
         this.acceptanceRepository = acceptanceRepository;
+        this.riskAssessmentRepository = riskAssessmentRepository;
     }
 
     /**
@@ -149,7 +155,7 @@ public class EquipmentServiceImpl implements EquipmentService {
     @Transactional(readOnly = true)
     @Override
     public List<EquipmentDtos.Response> listAll() {
-        return equipmentRepository.findAll().stream().map(this::toResponse).toList();
+        return withRiskSummaries(equipmentRepository.findAll());
     }
 
     @Transactional(readOnly = true)
@@ -158,7 +164,7 @@ public class EquipmentServiceImpl implements EquipmentService {
         if (q == null || q.isBlank()) {
             return listAll();
         }
-        return equipmentRepository.search(q.trim()).stream().map(this::toResponse).toList();
+        return withRiskSummaries(equipmentRepository.search(q.trim()));
     }
 
     /**
@@ -304,6 +310,31 @@ public class EquipmentServiceImpl implements EquipmentService {
 
     @Override
     public EquipmentDtos.Response toResponse(Equipment e) {
+        RiskAssessment assessment = e.getId() == null ? null : riskAssessmentRepository
+                .findFirstByEquipmentIdOrderByAssessedAtDescIdDesc(e.getId())
+                .orElse(null);
+        return toResponse(e, assessment);
+    }
+
+    /** فهرست دستگاه‌ها با خلاصه کلاس خطر/AEM جاری هر کدام، با یک خواندن همه ارزیابی‌ها. */
+    private List<EquipmentDtos.Response> withRiskSummaries(List<Equipment> equipment) {
+        Map<Long, RiskAssessment> latest = new java.util.LinkedHashMap<>();
+        for (RiskAssessment assessment : riskAssessmentRepository
+                .findAllByOrderByAssessedAtDescIdDesc()) {
+            latest.putIfAbsent(assessment.getEquipment().getId(), assessment);
+        }
+        return equipment.stream().map(e -> toResponse(e, latest.get(e.getId()))).toList();
+    }
+
+    private EquipmentDtos.Response toResponse(Equipment e, RiskAssessment assessment) {
+        Integer suggested = null;
+        if (assessment != null) {
+            suggested = assessment.getSuggestedPmIntervalDays() != null
+                    ? assessment.getSuggestedPmIntervalDays()
+                    : AemScoring.suggestedIntervalDays(
+                            assessment.getRiskScore() == null ? 0 : assessment.getRiskScore(),
+                            assessment.getDeviceRiskClass());
+        }
         return new EquipmentDtos.Response(
                 e.getId(), e.getCode(), e.getName(),
                 e.getCategory() == null ? null : e.getCategory().getId(),
@@ -315,7 +346,12 @@ public class EquipmentServiceImpl implements EquipmentService {
                 e.getLocation() == null ? null : e.getLocation().getName(),
                 e.getResponsibleUser() == null ? null : e.getResponsibleUser().getId(),
                 e.getResponsibleUser() == null ? null : e.getResponsibleUser().getFullName(),
-                e.getStatus(), e.getPurchaseDate(), e.getWarrantyEnd()
+                e.getStatus(), e.getPurchaseDate(), e.getWarrantyEnd(),
+                assessment == null || assessment.getDeviceRiskClass() == null
+                        ? null : assessment.getDeviceRiskClass().name(),
+                assessment == null ? null : assessment.getRiskScore(),
+                assessment == null ? null : assessment.getRiskClass().name(),
+                suggested
         );
     }
 

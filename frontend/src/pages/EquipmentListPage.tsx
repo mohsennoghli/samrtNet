@@ -13,6 +13,22 @@ interface EquipmentListPageProps {
 
 type StatusFilter = 'ALL' | EquipmentStatus;
 
+// فیلتر کلاس خطر دستگاه (گام ۸) و مرتب‌سازی بر اساس امتیاز AEM
+const RISK_CLASS_FILTERS = [
+  { key: '', label: 'همه کلاس‌های خطر' },
+  { key: 'CLASS_I', label: 'کلاس I' },
+  { key: 'CLASS_IIA', label: 'کلاس IIa' },
+  { key: 'CLASS_IIB', label: 'کلاس IIb' },
+  { key: 'CLASS_III', label: 'کلاس III' },
+  { key: 'UNASSESSED', label: 'بدون ارزیابی خطر' },
+];
+
+const SORTS = [
+  { key: 'default', label: 'مرتب‌سازی پیش‌فرض' },
+  { key: 'aemDesc', label: 'امتیاز AEM: زیاد به کم' },
+  { key: 'aemAsc', label: 'امتیاز AEM: کم به زیاد' },
+];
+
 const FILTERS: { key: StatusFilter; label: string }[] = [
   { key: 'ALL', label: 'همه' },
   { key: 'ACTIVE', label: 'فعال' },
@@ -29,6 +45,8 @@ function normalizeFa(value: string): string {
 export default function EquipmentListPage({ onOpenEquipment, onOpenScanner }: EquipmentListPageProps) {
   const [equipment, setEquipment] = useState<Equipment[]>([]);
   const [filter, setFilter] = useState<StatusFilter>('ALL');
+  const [riskClassFilter, setRiskClassFilter] = useState('');
+  const [sort, setSort] = useState('default');
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -58,13 +76,29 @@ export default function EquipmentListPage({ onOpenEquipment, onOpenScanner }: Eq
   const visible = useMemo(() => {
     const byStatus =
       filter === 'ALL' ? equipment : equipment.filter((e) => e.status === filter);
+    const byRiskClass =
+      riskClassFilter === ''
+        ? byStatus
+        : riskClassFilter === 'UNASSESSED'
+          ? byStatus.filter((e) => !e.deviceRiskClass && e.aemScore == null)
+          : byStatus.filter((e) => e.deviceRiskClass === riskClassFilter);
     const q = normalizeFa(search.trim());
-    if (!q) return byStatus;
-    return byStatus.filter((e) =>
-      [e.name, e.code, e.serialNo ?? '', e.model ?? '', e.categoryName ?? '', e.locationName ?? '']
-        .some((v) => normalizeFa(v).includes(q)),
-    );
-  }, [equipment, filter, search]);
+    const searched = !q
+      ? byRiskClass
+      : byRiskClass.filter((e) =>
+          [e.name, e.code, e.serialNo ?? '', e.model ?? '', e.categoryName ?? '', e.locationName ?? '']
+            .some((v) => normalizeFa(v).includes(q)),
+        );
+    if (sort === 'aemDesc' || sort === 'aemAsc') {
+      const direction = sort === 'aemDesc' ? -1 : 1;
+      return [...searched].sort((a, b) => {
+        const aScore = a.aemScore ?? (sort === 'aemDesc' ? -1 : Number.MAX_SAFE_INTEGER);
+        const bScore = b.aemScore ?? (sort === 'aemDesc' ? -1 : Number.MAX_SAFE_INTEGER);
+        return direction * (aScore - bScore) || a.code.localeCompare(b.code);
+      });
+    }
+    return searched;
+  }, [equipment, filter, riskClassFilter, sort, search]);
 
   function handleSaved(saved: Equipment, mode: 'create' | 'edit') {
     setFormTarget(null);
@@ -142,6 +176,31 @@ export default function EquipmentListPage({ onOpenEquipment, onOpenScanner }: Eq
             {f.label}
           </button>
         ))}
+      </div>
+
+      <div className="risk-filter-row">
+        <div className="chip-row" role="group" aria-label="فیلتر بر اساس کلاس خطر">
+          {RISK_CLASS_FILTERS.map((f) => (
+            <button
+              key={f.key}
+              type="button"
+              className={`chip${riskClassFilter === f.key ? ' active' : ''}`}
+              onClick={() => setRiskClassFilter(f.key)}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+        <label className="field risk-sort">
+          <span>مرتب‌سازی</span>
+          <select value={sort} onChange={(e) => setSort(e.target.value)}>
+            {SORTS.map((item) => (
+              <option key={item.key} value={item.key}>
+                {item.label}
+              </option>
+            ))}
+          </select>
+        </label>
       </div>
 
       {loading && <p className="loading">در حال دریافت فهرست تجهیزات…</p>}

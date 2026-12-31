@@ -13,6 +13,7 @@ public final class ReportDtos {
             long equipmentTotal,
             Map<String, Long> equipmentByStatus,
             Map<String, Long> riskClassCounts,
+            Map<String, Long> deviceRiskClassCounts,
             Map<String, Long> aemDecisionCounts,
             Map<String, Long> calibrationResults,
             long pmTotal,
