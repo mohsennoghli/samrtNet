@@ -12,6 +12,7 @@ import LoanerPage from './pages/LoanerPage.tsx';
 import MissingPage from './pages/MissingPage.tsx';
 import SameModelPage from './pages/SameModelPage.tsx';
 import InventoryPage from './pages/InventoryPage.tsx';
+import LifecyclePage from './pages/LifecyclePage.tsx';
 import type { SameModelGroupKey } from './types.ts';
 import RepairRequestPage from './pages/RepairRequestPage.tsx';
 import WorkOrderDetailPage from './pages/WorkOrderDetailPage.tsx';
@@ -53,6 +54,7 @@ type Route =
   | { name: 'missing'; caseId?: number }
   | { name: 'samemodel'; group?: SameModelGroupKey }
   | { name: 'inventory'; partId?: number }
+  | { name: 'lifecycle' }
   | { name: 'repair' }
   | { name: 'workorders' }
   | { name: 'myworkorders' }
@@ -100,6 +102,7 @@ const MENU: MenuEntry[] = [
       { route: 'loaners', label: 'دستگاه جایگزین و جابه‌جایی', icon: 'swap' },
       { route: 'missing', label: 'دستگاه پیدا نشد و UTL', icon: 'alert' },
       { route: 'samemodel', label: 'اقدام گروهی هم‌مدل‌ها', icon: 'layers' },
+      { route: 'lifecycle', label: 'تعمیر یا تعویض', icon: 'trend' },
       { route: 'calendar', label: 'تقویم نت', icon: 'calendar' },
       { route: 'reminders', label: 'یادآوری سررسید', icon: 'bell' },
     ],
@@ -409,6 +412,11 @@ export default function App() {
               onOpenInventory={(partId) =>
                 setRoute({ name: 'inventory', partId })
               }
+              canManageLifecycle={
+                user.roleName === 'مدیر سیستم' ||
+                user.roleName === 'سرپرست نت' ||
+                user.roleName === 'مدیر بیمارستان'
+              }
               onOpenWorkOrder={(id) =>
                 setRoute({ name: 'workorder', workOrderId: id })
               }
@@ -502,6 +510,16 @@ export default function App() {
               onOpenWorkOrder={(id) =>
                 setRoute({ name: 'workorder', workOrderId: id })
               }
+            />
+          )}
+          {route.name === 'lifecycle' && (
+            <LifecyclePage
+              canManage={
+                user.roleName === 'مدیر سیستم' ||
+                user.roleName === 'سرپرست نت' ||
+                user.roleName === 'مدیر بیمارستان'
+              }
+              onOpenEquipment={openEquipment}
             />
           )}
           {route.name === 'calendar' && (

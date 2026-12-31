@@ -17,6 +17,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -68,6 +69,18 @@ public class Equipment {
 
     @Column(name = "purchase_date")
     private LocalDate purchaseDate;
+
+    /** قیمت خرید دستگاه، تومان (گام ۱۵). */
+    @Column(name = "purchase_price", precision = 18, scale = 2)
+    private BigDecimal purchasePrice;
+
+    /** عمر مفید مورد انتظار دستگاه به سال (گام ۱۵). */
+    @Column(name = "expected_life_years")
+    private Integer expectedLifeYears;
+
+    /** قیمت جایگزینی تخمینی (خرید دستگاه تازه هم‌رده)، تومان (گام ۱۵). */
+    @Column(name = "replacement_cost_estimate", precision = 18, scale = 2)
+    private BigDecimal replacementCostEstimate;
 
     @Column(name = "warranty_start")
     private LocalDate warrantyStart;
@@ -131,6 +144,12 @@ public class Equipment {
     public void setStatus(EquipmentStatus status) { this.status = status; }
     public LocalDate getPurchaseDate() { return purchaseDate; }
     public void setPurchaseDate(LocalDate purchaseDate) { this.purchaseDate = purchaseDate; }
+    public BigDecimal getPurchasePrice() { return purchasePrice; }
+    public void setPurchasePrice(BigDecimal purchasePrice) { this.purchasePrice = purchasePrice; }
+    public Integer getExpectedLifeYears() { return expectedLifeYears; }
+    public void setExpectedLifeYears(Integer expectedLifeYears) { this.expectedLifeYears = expectedLifeYears; }
+    public BigDecimal getReplacementCostEstimate() { return replacementCostEstimate; }
+    public void setReplacementCostEstimate(BigDecimal replacementCostEstimate) { this.replacementCostEstimate = replacementCostEstimate; }
     public LocalDate getWarrantyStart() { return warrantyStart; }
     public void setWarrantyStart(LocalDate warrantyStart) { this.warrantyStart = warrantyStart; }
     public LocalDate getWarrantyEnd() { return warrantyEnd; }

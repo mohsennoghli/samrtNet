@@ -21,6 +21,7 @@ import LoanerPanel from '../components/LoanerPanel.tsx';
 import MissingPanel from '../components/MissingPanel.tsx';
 import SameModelPanel from '../components/SameModelPanel.tsx';
 import EquipmentPartsPanel from '../components/EquipmentPartsPanel.tsx';
+import LifecyclePanel from '../components/LifecyclePanel.tsx';
 import type { SameModelGroupKey } from '../types.ts';
 
 interface EquipmentDetailPageProps {
@@ -32,6 +33,7 @@ interface EquipmentDetailPageProps {
   onOpenMissing?: () => void;
   onOpenSameModel?: (key: SameModelGroupKey) => void;
   onOpenInventory?: (partId: number) => void;
+  canManageLifecycle?: boolean;
   onOpenWorkOrder?: (id: number) => void;
   onOpenEquipment?: (id: number) => void;
 }
@@ -76,7 +78,7 @@ function Spec({
   );
 }
 
-export default function EquipmentDetailPage({ equipmentId, onBack, onOpenRecalls, onOpenContracts, onOpenLoaners, onOpenMissing, onOpenSameModel, onOpenInventory, onOpenWorkOrder, onOpenEquipment }: EquipmentDetailPageProps) {
+export default function EquipmentDetailPage({ equipmentId, onBack, onOpenRecalls, onOpenContracts, onOpenLoaners, onOpenMissing, onOpenSameModel, onOpenInventory, canManageLifecycle, onOpenWorkOrder, onOpenEquipment }: EquipmentDetailPageProps) {
   const [equipment, setEquipment] = useState<Equipment | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -271,6 +273,15 @@ export default function EquipmentDetailPage({ equipmentId, onBack, onOpenRecalls
             equipmentId={equipment.id}
             onOpenInventory={onOpenInventory}
             onOpenWorkOrder={onOpenWorkOrder}
+          />
+        </section>
+
+        {/* تعمیر یا تعویض: شاخص، پیشنهاد و سابقه تصمیم مدیر (گام ۱۵) */}
+        <section className="detail-section">
+          <h2>تعمیر یا تعویض و بازسازی</h2>
+          <LifecyclePanel
+            equipmentId={equipment.id}
+            canManage={canManageLifecycle}
           />
         </section>
 

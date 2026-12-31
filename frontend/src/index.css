@@ -4780,3 +4780,55 @@ textarea {
 .inventory-low {
   border-top: 4px solid var(--danger);
 }
+
+/* تعمیر یا تعویض و بازسازی (گام ۱۵) */
+.lifecycle-badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.lifecycle-CONTINUE_REPAIR {
+  background: #e3f4e5;
+  color: #1c6b2a;
+}
+.lifecycle-OVERHAUL {
+  background: #fdf0d5;
+  color: #8a5a00;
+}
+.lifecycle-REPLACE {
+  background: #fde3e3;
+  color: #9c1c1c;
+}
+.lifecycle-SCRAP {
+  background: #e8e8e8;
+  color: #444;
+}
+.lifecycle-headline {
+  font-size: 1.05rem;
+}
+.lifecycle-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+  gap: 1rem;
+  margin: 1rem 0;
+}
+.lifecycle-grid h3,
+.lifecycle-panel > h3 {
+  margin-bottom: 0.4rem;
+}
+.lifecycle-facts,
+.lifecycle-reasons {
+  margin: 0;
+  padding-inline-start: 1.2rem;
+  line-height: 1.9;
+}
+.lifecycle-forms {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+  margin-top: 1rem;
+  align-items: start;
+}

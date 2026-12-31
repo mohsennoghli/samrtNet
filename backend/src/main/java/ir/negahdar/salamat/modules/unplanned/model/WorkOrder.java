@@ -82,6 +82,10 @@ public class WorkOrder {
     @Column(name = "labor_hours", precision = 10, scale = 2)
     private BigDecimal laborHours;
 
+    /** اجرت/هزینه ثبت‌شده انجام کار، تومان (گام ۱۵). */
+    @Column(name = "labor_cost", precision = 18, scale = 2)
+    private BigDecimal laborCost;
+
     @Column(name = "opened_at", nullable = false)
     private LocalDateTime openedAt = LocalDateTime.now();
 
@@ -131,6 +135,8 @@ public class WorkOrder {
     public void setDowntimeHours(BigDecimal downtimeHours) { this.downtimeHours = downtimeHours; }
     public BigDecimal getLaborHours() { return laborHours; }
     public void setLaborHours(BigDecimal laborHours) { this.laborHours = laborHours; }
+    public BigDecimal getLaborCost() { return laborCost; }
+    public void setLaborCost(BigDecimal laborCost) { this.laborCost = laborCost; }
     public LocalDateTime getOpenedAt() { return openedAt; }
     public void setOpenedAt(LocalDateTime openedAt) { this.openedAt = openedAt; }
     public LocalDateTime getClosedAt() { return closedAt; }
