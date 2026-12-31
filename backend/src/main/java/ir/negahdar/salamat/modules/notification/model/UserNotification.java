@@ -52,6 +52,10 @@ public class UserNotification {
     @Column(name = "equipment_id")
     private Long equipmentId;
 
+    /** تحویل جایگزین مرتبط (گام ۱۱)؛ کلیک روی اعلان صفحه جایگزین‌ها را باز می‌کند. */
+    @Column(name = "loaner_assignment_id")
+    private Long loanerAssignmentId;
+
     /** کلید ماشه هشدار انقضا برای جلوگیری از اعلان تکراری (گام ۱۰). */
     @Column(name = "trigger_key", length = 80)
     private String triggerKey;
@@ -78,6 +82,8 @@ public class UserNotification {
     public void setServiceContractId(Long serviceContractId) { this.serviceContractId = serviceContractId; }
     public Long getEquipmentId() { return equipmentId; }
     public void setEquipmentId(Long equipmentId) { this.equipmentId = equipmentId; }
+    public Long getLoanerAssignmentId() { return loanerAssignmentId; }
+    public void setLoanerAssignmentId(Long loanerAssignmentId) { this.loanerAssignmentId = loanerAssignmentId; }
     public String getTriggerKey() { return triggerKey; }
     public void setTriggerKey(String triggerKey) { this.triggerKey = triggerKey; }
     public boolean isRead() { return read; }

@@ -16,6 +16,8 @@ import ir.negahdar.salamat.modules.equipment.model.Equipment;
 import ir.negahdar.salamat.modules.equipment.model.EquipmentStatus;
 import ir.negahdar.salamat.modules.equipment.repository.EquipmentRepository;
 import ir.negahdar.salamat.modules.identity.model.User;
+import ir.negahdar.salamat.modules.loaner.model.LoanerAssignment;
+import ir.negahdar.salamat.modules.loaner.repository.LoanerAssignmentRepository;
 import ir.negahdar.salamat.modules.identity.repository.UserRepository;
 import ir.negahdar.salamat.modules.notification.model.NotificationChannel;
 import ir.negahdar.salamat.modules.notification.model.NotificationLog;
@@ -71,6 +73,7 @@ public class ReminderServiceImpl implements ReminderService {
     private final ServiceContractRepository contractRepository;
     private final ServiceContractEquipmentRepository contractEquipmentRepository;
     private final EquipmentRepository equipmentRepository;
+    private final LoanerAssignmentRepository loanerAssignmentRepository;
     private final InAppNotificationService inAppNotificationService;
     private final Map<NotificationChannel, ChannelSender> senders;
 
@@ -85,6 +88,7 @@ public class ReminderServiceImpl implements ReminderService {
                                ServiceContractRepository contractRepository,
                                ServiceContractEquipmentRepository contractEquipmentRepository,
                                EquipmentRepository equipmentRepository,
+                               LoanerAssignmentRepository loanerAssignmentRepository,
                                InAppNotificationService inAppNotificationService,
                                List<ChannelSender> channelSenders) {
         this.settingsRepository = settingsRepository;
@@ -98,6 +102,7 @@ public class ReminderServiceImpl implements ReminderService {
         this.contractRepository = contractRepository;
         this.contractEquipmentRepository = contractEquipmentRepository;
         this.equipmentRepository = equipmentRepository;
+        this.loanerAssignmentRepository = loanerAssignmentRepository;
         this.inAppNotificationService = inAppNotificationService;
         this.senders = new EnumMap<>(NotificationChannel.class);
         for (ChannelSender sender : channelSenders) {
@@ -207,6 +212,7 @@ public class ReminderServiceImpl implements ReminderService {
         runRecallDeadlineReminders(settings, daysBefore, today, counters);
         runContractExpiryReminders(settings, today, counters);
         runWarrantyExpiryReminders(settings, today, counters);
+        runLoanerReturnReminders(settings, today, counters);
         log.info("Reminder run {}: {} plan(s) due, {} log(s), {} sent, {} dry-run, "
                         + "{} not-configured, {} failed, {} skipped, {} duplicate(s)",
                 today, counters.plansChecked, counters.created, counters.sent, counters.dryRun,
@@ -283,6 +289,29 @@ public class ReminderServiceImpl implements ReminderService {
                 NotificationLog entry = dispatch(settings, null, null, null,
                         equipment, equipment.getWarrantyEnd(), triggerKey,
                         recipient, channel, subject, message);
+                logs.add(toLogResponse(entry));
+            }
+        }
+        return logs;
+    }
+
+    @Override
+    public List<ReminderDtos.LogResponse> sendLoanerNotice(
+            LoanerAssignment assignment, Collection<User> recipients,
+            String subject, String message, String triggerKey) {
+        ReminderSettings settings = loadSettings();
+        List<ReminderDtos.LogResponse> logs = new ArrayList<>();
+        for (User recipient : activeRecipients(recipients).values()) {
+            for (NotificationChannel channel : settings.getChannel().channels()) {
+                if (logRepository
+                        .existsByLoanerAssignmentIdAndTriggerKeyAndRecipientUserIdAndChannel(
+                                assignment.getId(), triggerKey,
+                                recipient.getId(), channel)) {
+                    continue;
+                }
+                NotificationLog entry = dispatch(settings, null, null, null,
+                        null, assignment, assignment.getExpectedReturnDate(),
+                        triggerKey, recipient, channel, subject, message);
                 logs.add(toLogResponse(entry));
             }
         }
@@ -409,6 +438,118 @@ public class ReminderServiceImpl implements ReminderService {
                 }
             }
         }
+    }
+
+    /**
+     * هشدار برگشت دستگاه جایگزین (گام ۱۱) در همان اجرای روزانه
+     * یادآوری: یک روز قبل از برگشت مورد انتظار، روز برگشت و بعد از
+     * آن (معوق) با تکرار تنظیمات یادآوری تا وقتی دستگاه برگردد؛
+     * گیرنده تحویل‌گیرنده بخش، مسئولان دستگاه اصلی و جایگزین و
+     * سرپرست نت‌اند و هم اعلان داخل برنامه می‌گیرند و هم ایمیل/پیامک.
+     */
+    private void runLoanerReturnReminders(ReminderSettings settings,
+                                          LocalDate today,
+                                          Counters counters) {
+        List<LoanerAssignment> assignments = loanerAssignmentRepository
+                .findByReturnedAtIsNullAndExpectedReturnDateIsNotNullAndExpectedReturnDateLessThanEqualOrderByExpectedReturnDateAsc(
+                        today.plusDays(1));
+        for (LoanerAssignment assignment : assignments) {
+            long daysLeft = ChronoUnit.DAYS.between(today,
+                    assignment.getExpectedReturnDate());
+            String triggerKey = loanerTriggerKey(settings, daysLeft, today);
+            if (triggerKey == null) {
+                continue;
+            }
+            Map<Long, User> recipients = new LinkedHashMap<>();
+            if (assignment.getReceiverUser() != null
+                    && assignment.getReceiverUser().isActive()) {
+                recipients.put(assignment.getReceiverUser().getId(),
+                        assignment.getReceiverUser());
+            }
+            User brokenResponsible = assignment.getBrokenEquipment()
+                    .getResponsibleUser();
+            if (brokenResponsible != null && brokenResponsible.isActive()) {
+                recipients.putIfAbsent(brokenResponsible.getId(),
+                        brokenResponsible);
+            }
+            User loanerResponsible = assignment.getLoanerEquipment()
+                    .getResponsibleUser();
+            if (loanerResponsible != null && loanerResponsible.isActive()) {
+                recipients.putIfAbsent(loanerResponsible.getId(),
+                        loanerResponsible);
+            }
+            addSupervisors(recipients);
+            String title = "هشدار برگشت دستگاه جایگزین: "
+                    + assignment.getLoanerEquipment().getCode();
+            String message = loanerReturnMessage(assignment, daysLeft);
+            inAppNotificationService.notifyLoaner(recipients.keySet(),
+                    title, message, assignment.getId(), triggerKey);
+            for (User recipient : recipients.values()) {
+                for (NotificationChannel channel
+                        : settings.getChannel().channels()) {
+                    if (logRepository
+                            .existsByLoanerAssignmentIdAndTriggerKeyAndRecipientUserIdAndChannel(
+                                    assignment.getId(), triggerKey,
+                                    recipient.getId(), channel)) {
+                        counters.duplicatesSkipped++;
+                        continue;
+                    }
+                    NotificationLog entry = dispatch(settings, null, null,
+                            null, null, assignment,
+                            assignment.getExpectedReturnDate(), triggerKey,
+                            recipient, channel,
+                            "هشدار برگشت دستگاه جایگزین — نگهدار سلامت",
+                            message);
+                    counters.add(entry.getStatus());
+                }
+            }
+        }
+    }
+
+    /**
+     * کلید ماشه هشدار برگشت جایگزین: یک روز قبل و روز برگشت
+     * «LOANER-D<روز>» و معوق «LOANER-OVERDUE-<امروز>» با تکرار
+     * تنظیمات یادآوری؛ برخلاف انقضای قرارداد سقف ندارد چون دستگاه
+     * جایگزین باید برگردد.
+     */
+    static String loanerTriggerKey(ReminderSettings settings, long daysLeft,
+                                   LocalDate today) {
+        if (daysLeft == 1 || daysLeft == 0) {
+            return "LOANER-D" + daysLeft;
+        }
+        if (daysLeft > 0) {
+            return null;
+        }
+        int repeat = settings.getOverdueRepeatDays();
+        if (repeat <= 0) {
+            return null;
+        }
+        long overdueDays = -daysLeft;
+        return (overdueDays - 1) % repeat == 0
+                ? "LOANER-OVERDUE-" + today : null;
+    }
+
+    public static String loanerReturnMessage(LoanerAssignment assignment,
+                                             long daysLeft) {
+        Equipment loaner = assignment.getLoanerEquipment();
+        Equipment broken = assignment.getBrokenEquipment();
+        String department = assignment.getDepartmentLocation() == null
+                ? "—" : assignment.getDepartmentLocation().getName();
+        return loaner.getName() + " (" + loaner.getCode()
+                + ") جایگزین " + broken.getName() + " (" + broken.getCode()
+                + ") در " + department + " است و برگشت مورد انتظار آن "
+                + JalaliDate.format(assignment.getExpectedReturnDate())
+                + (daysLeft > 0
+                        ? " است (فردا)؛ لطفاً برای برگشت آماده کنید."
+                        : daysLeft == 0
+                                ? " امروز است؛ لطفاً دستگاه جایگزین را به واحد مهندسی پزشکی برگردانید."
+                                : " بوده و برگشت آن " + (-daysLeft)
+                                        + " روز معوق شده است؛ لطفاً دستگاه جایگزین را به واحد مهندسی پزشکی برگردانید.")
+                + (assignment.getReceiverName() == null
+                        || assignment.getReceiverName().isBlank()
+                        ? ""
+                        : " تحویل‌گیرنده بخش: "
+                                + assignment.getReceiverName() + ".");
     }
 
     private void addSupervisors(Map<Long, User> recipients) {
@@ -617,10 +758,23 @@ public class ReminderServiceImpl implements ReminderService {
                                      String triggerKey, User recipient,
                                      NotificationChannel channel, String subject,
                                      String message) {
+        return dispatch(settings, plan, recall, contract, equipment, null,
+                dueDate, triggerKey, recipient, channel, subject, message);
+    }
+
+    private NotificationLog dispatch(ReminderSettings settings, PmPlan plan,
+                                     Recall recall, ServiceContract contract,
+                                     Equipment equipment,
+                                     LoanerAssignment loanerAssignment,
+                                     LocalDate dueDate,
+                                     String triggerKey, User recipient,
+                                     NotificationChannel channel, String subject,
+                                     String message) {
         NotificationLog entry = baseLog(plan, triggerKey, recipient, channel, message);
         entry.setRecall(recall);
         entry.setServiceContract(contract);
         entry.setEquipment(equipment);
+        entry.setLoanerAssignment(loanerAssignment);
         entry.setDueDate(dueDate);
         String destination = channel == NotificationChannel.SMS
                 ? recipient.getMobile() : recipient.getEmail();

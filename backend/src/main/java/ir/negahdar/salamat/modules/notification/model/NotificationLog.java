@@ -4,6 +4,7 @@ import ir.negahdar.salamat.modules.identity.model.User;
 import ir.negahdar.salamat.modules.contract.model.Recall;
 import ir.negahdar.salamat.modules.contract.model.ServiceContract;
 import ir.negahdar.salamat.modules.equipment.model.Equipment;
+import ir.negahdar.salamat.modules.loaner.model.LoanerAssignment;
 import ir.negahdar.salamat.modules.planned.model.PmPlan;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -61,6 +62,11 @@ public class NotificationLog {
     @JoinColumn(name = "equipment_id")
     private Equipment equipment;
 
+    /** تحویل جایگزین مرتبط هشدار برگشت‌نشده و معوق (گام ۱۱). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "loaner_assignment_id")
+    private LoanerAssignment loanerAssignment;
+
     @Column(name = "due_date")
     private LocalDate dueDate;
 
@@ -105,6 +111,8 @@ public class NotificationLog {
     public void setServiceContract(ServiceContract serviceContract) { this.serviceContract = serviceContract; }
     public Equipment getEquipment() { return equipment; }
     public void setEquipment(Equipment equipment) { this.equipment = equipment; }
+    public LoanerAssignment getLoanerAssignment() { return loanerAssignment; }
+    public void setLoanerAssignment(LoanerAssignment loanerAssignment) { this.loanerAssignment = loanerAssignment; }
     public LocalDate getDueDate() { return dueDate; }
     public void setDueDate(LocalDate dueDate) { this.dueDate = dueDate; }
     public String getTriggerKey() { return triggerKey; }

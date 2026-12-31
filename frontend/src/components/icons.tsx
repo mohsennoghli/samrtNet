@@ -30,6 +30,7 @@ export type IconName =
   | 'bell'
   | 'qr'
   | 'shield'
+  | 'swap'
   | 'alert';
 
 const PATHS: Record<IconName, ReactNode> = {
@@ -226,6 +227,14 @@ const PATHS: Record<IconName, ReactNode> = {
     <>
       <path d="M12 3l7 3v5c0 5-3 8.5-7 10-4-1.5-7-5-7-10V6z" />
       <path d="M9.5 12l2 2 3.5-4" />
+    </>
+  ),
+  swap: (
+    <>
+      <path d="M4 7h13" />
+      <path d="M13.5 3.5 17 7l-3.5 3.5" />
+      <path d="M20 17H7" />
+      <path d="M10.5 13.5 7 17l3.5 3.5" />
     </>
   ),
   alert: (

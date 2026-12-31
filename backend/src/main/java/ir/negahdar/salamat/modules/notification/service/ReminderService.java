@@ -4,6 +4,7 @@ import ir.negahdar.salamat.modules.contract.model.Recall;
 import ir.negahdar.salamat.modules.contract.model.ServiceContract;
 import ir.negahdar.salamat.modules.equipment.model.Equipment;
 import ir.negahdar.salamat.modules.identity.model.User;
+import ir.negahdar.salamat.modules.loaner.model.LoanerAssignment;
 import ir.negahdar.salamat.modules.notification.web.ReminderDtos;
 import java.util.Collection;
 import java.time.LocalDate;
@@ -47,6 +48,11 @@ public interface ReminderService {
     /** هشدار انقضای گارانتی دستگاه (گام ۱۰) از همان مسیر یادآوری. */
     List<ReminderDtos.LogResponse> sendWarrantyNotice(
             Equipment equipment, Collection<User> recipients,
+            String subject, String message, String triggerKey);
+
+    /** هشدار برگشت دستگاه جایگزین (گام ۱۱) از همان مسیر یادآوری. */
+    List<ReminderDtos.LogResponse> sendLoanerNotice(
+            LoanerAssignment assignment, Collection<User> recipients,
             String subject, String message, String triggerKey);
 
     /** اجرای زمان‌بند: فقط وقتی ساعت فعلی با ساعت ارسال تنظیمات یکی است. */

@@ -19,4 +19,8 @@ public interface UserNotificationRepository extends JpaRepository<UserNotificati
     /** جلوگیری از اعلان تکراری همان هشدار انقضای گارانتی (گام ۱۰). */
     boolean existsByUserIdAndEquipmentIdAndTriggerKey(
             Long userId, Long equipmentId, String triggerKey);
+
+    /** جلوگیری از اعلان تکراری همان هشدار برگشت جایگزین (گام ۱۱). */
+    boolean existsByUserIdAndLoanerAssignmentIdAndTriggerKey(
+            Long userId, Long loanerAssignmentId, String triggerKey);
 }

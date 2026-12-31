@@ -58,7 +58,7 @@ class RiskAemTest {
         String body = mockMvc.perform(get("/api/risk/assessments")
                         .header("Authorization", "Bearer " + supervisor))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(14))
+                .andExpect(jsonPath("$.length()").value(17))
                 // مرتب‌سازی پیش‌فرض AEM نزولی: ونتیلاتور ICU با ۸۵ اول است.
                 .andExpect(jsonPath("$[0].equipmentId").value(1))
                 .andExpect(jsonPath("$[0].assessment.deviceRiskClass").value("CLASS_III"))
@@ -88,10 +88,11 @@ class RiskAemTest {
     @Test
     void filterByDeviceClassAndSortByAem() throws Exception {
         String technician = login("mohammad.karimi");
+        // کلاس III: دو ونتیلاتور، بیهوشی و ونتیلاتور پرتابل جایگزین گام ۱۱
         mockMvc.perform(get("/api/risk/assessments?deviceClass=CLASS_III")
                         .header("Authorization", "Bearer " + technician))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.length()").value(3))
+                .andExpect(jsonPath("$.length()").value(4))
                 .andExpect(jsonPath("$[*].equipmentId", hasItem(12)));
         mockMvc.perform(get("/api/risk/assessments?deviceClass=CLASS_I")
                         .header("Authorization", "Bearer " + technician))
@@ -103,7 +104,7 @@ class RiskAemTest {
                         .header("Authorization", "Bearer " + technician))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].assessment.aemScore").value(20))
-                .andExpect(jsonPath("$[13].assessment.aemScore").value(85));
+                .andExpect(jsonPath("$[16].assessment.aemScore").value(85));
         // کلاس نامعتبر خطای فارسی می‌دهد.
         mockMvc.perform(get("/api/risk/assessments?deviceClass=CLASS_IV")
                         .header("Authorization", "Bearer " + technician))
@@ -223,20 +224,20 @@ class RiskAemTest {
         mockMvc.perform(get("/api/risk/report")
                         .header("Authorization", "Bearer " + supervisor))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.equipmentTotal").value(14))
-                .andExpect(jsonPath("$.assessedTotal").value(14))
+                .andExpect(jsonPath("$.equipmentTotal").value(17))
+                .andExpect(jsonPath("$.assessedTotal").value(17))
                 .andExpect(jsonPath("$.unassessedTotal").value(0))
                 .andExpect(jsonPath("$.deviceClassCounts.CLASS_I").value(1))
                 .andExpect(jsonPath("$.deviceClassCounts.CLASS_IIA").value(4))
-                .andExpect(jsonPath("$.deviceClassCounts.CLASS_IIB").value(6))
-                .andExpect(jsonPath("$.deviceClassCounts.CLASS_III").value(3))
-                .andExpect(jsonPath("$.riskClassCounts.HIGH").value(6))
-                .andExpect(jsonPath("$.riskClassCounts.MEDIUM").value(6))
+                .andExpect(jsonPath("$.deviceClassCounts.CLASS_IIB").value(8))
+                .andExpect(jsonPath("$.deviceClassCounts.CLASS_III").value(4))
+                .andExpect(jsonPath("$.riskClassCounts.HIGH").value(7))
+                .andExpect(jsonPath("$.riskClassCounts.MEDIUM").value(8))
                 .andExpect(jsonPath("$.riskClassCounts.LOW").value(2))
-                .andExpect(jsonPath("$.aemDecisionCounts.FULL_PM").value(11))
+                .andExpect(jsonPath("$.aemDecisionCounts.FULL_PM").value(14))
                 .andExpect(jsonPath("$.aemDecisionCounts.ALTERNATIVE").value(3))
-                // پرخطرها: AEM هفتاد به بالا (۶ دستگاه؛ کلاس IIIها هم داخل همین‌اند)
-                .andExpect(jsonPath("$.highRiskDevices.length()").value(6))
+                // پرخطرها: AEM هفتاد به بالا (۷ دستگاه با ونتیلاتور پرتابل جایگزین گام ۱۱؛ کلاس IIIها هم داخل همین‌اند)
+                .andExpect(jsonPath("$.highRiskDevices.length()").value(7))
                 .andExpect(jsonPath("$.highRiskDevices[*].equipmentId", hasItem(11)))
                 // PM معوق پرخطرها: سی‌تی‌اسکن و گاز طبی مرکزی
                 .andExpect(jsonPath("$.overduePmHighRiskDevices.length()").value(2))
@@ -247,8 +248,8 @@ class RiskAemTest {
         mockMvc.perform(get("/api/reports/accreditation")
                         .header("Authorization", "Bearer " + supervisor))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.deviceRiskClassCounts.CLASS_III").value(3))
-                .andExpect(jsonPath("$.riskClassCounts.HIGH").value(6));
+                .andExpect(jsonPath("$.deviceRiskClassCounts.CLASS_III").value(4))
+                .andExpect(jsonPath("$.riskClassCounts.HIGH").value(7));
     }
 
     @Test
@@ -269,8 +270,8 @@ class RiskAemTest {
             assertEquals("دستگاه‌های پرخطر", workbook.getSheetAt(2).getSheetName());
             assertEquals("PM معوق پرخطرها", workbook.getSheetAt(3).getSheetName());
             assertTrue(workbook.getSheetAt(1).isRightToLeft());
-            // شیت همه دستگاه‌ها: سرستون + ۱۴ دستگاه، اول ونتیلاتور ICU
-            assertEquals(14, workbook.getSheetAt(1).getLastRowNum());
+            // شیت همه دستگاه‌ها: سرستون + ۱۷ دستگاه، اول ونتیلاتور ICU
+            assertEquals(17, workbook.getSheetAt(1).getLastRowNum());
             assertEquals("ونتیلاتور ICU",
                     workbook.getSheetAt(1).getRow(1).getCell(1).getStringCellValue());
             assertEquals(85.0,

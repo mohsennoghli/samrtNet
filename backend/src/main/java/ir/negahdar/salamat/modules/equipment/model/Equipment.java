@@ -83,6 +83,15 @@ public class Equipment {
     @Column(name = "warranty_terms", columnDefinition = "TEXT")
     private String warrantyTerms;
 
+    /** دستگاه استخر جایگزین (Loaner) است (گام ۱۱). */
+    @Column(name = "is_loaner", nullable = false)
+    private boolean loaner;
+
+    /** محل استقرار اصلی دستگاه جایگزین (واحد مهندسی پزشکی)؛ برگشت به همان‌جا می‌رود. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "loaner_home_location_id")
+    private Location loanerHomeLocation;
+
     @OneToMany(mappedBy = "equipment", fetch = FetchType.LAZY)
     private List<EquipmentDocument> documents = new ArrayList<>();
 
@@ -130,6 +139,10 @@ public class Equipment {
     public void setWarrantyProvider(String warrantyProvider) { this.warrantyProvider = warrantyProvider; }
     public String getWarrantyTerms() { return warrantyTerms; }
     public void setWarrantyTerms(String warrantyTerms) { this.warrantyTerms = warrantyTerms; }
+    public boolean isLoaner() { return loaner; }
+    public void setLoaner(boolean loaner) { this.loaner = loaner; }
+    public Location getLoanerHomeLocation() { return loanerHomeLocation; }
+    public void setLoanerHomeLocation(Location loanerHomeLocation) { this.loanerHomeLocation = loanerHomeLocation; }
     public List<EquipmentDocument> getDocuments() { return documents; }
     public List<EquipmentStatusHistory> getStatusHistory() { return statusHistory; }
     public List<WorkOrder> getWorkOrders() { return workOrders; }

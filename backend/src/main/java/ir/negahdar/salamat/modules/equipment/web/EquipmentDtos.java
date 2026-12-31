@@ -89,7 +89,16 @@ public final class EquipmentDtos {
             LocalDate warrantyStart, String warrantyProvider,
             String coverageType, String coverageState,
             String coverageStateLabel, LocalDate coverageEnd,
-            Long coverageDaysLeft, String coverageVendor
+            Long coverageDaysLeft, String coverageVendor,
+            // دستگاه جایگزین و جابه‌جایی (گام ۱۱) برای نشان روی کارت:
+            // loanerState برای خود دستگاه جایگزین (موجود/در استفاده/
+            // خارج از سرویس) و برای دستگاه اصلیِ دارای جایگزین،
+            // کد و بخش جایگزینش و معوق بودن برگشت آن.
+            boolean loaner, String loanerState, String loanerStateLabel,
+            String loanerForEquipmentCode, String loanerDepartmentName,
+            LocalDate loanerExpectedReturnDate, boolean loanerOverdue,
+            String hasLoanerCode, String hasLoanerName,
+            boolean hasLoanerOverdue
     ) {
     }
 

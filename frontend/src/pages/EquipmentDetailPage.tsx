@@ -17,12 +17,14 @@ import PmChecklistHistory from '../components/PmChecklistHistory.tsx';
 import RiskPanel from '../components/RiskPanel.tsx';
 import RecallPanel from '../components/RecallPanel.tsx';
 import ContractPanel from '../components/ContractPanel.tsx';
+import LoanerPanel from '../components/LoanerPanel.tsx';
 
 interface EquipmentDetailPageProps {
   equipmentId: number;
   onBack: () => void;
   onOpenRecalls?: () => void;
   onOpenContracts?: () => void;
+  onOpenLoaners?: () => void;
 }
 
 const STATUS_LABELS: Record<EquipmentStatus, string> = {
@@ -63,7 +65,7 @@ function Spec({
   );
 }
 
-export default function EquipmentDetailPage({ equipmentId, onBack, onOpenRecalls, onOpenContracts }: EquipmentDetailPageProps) {
+export default function EquipmentDetailPage({ equipmentId, onBack, onOpenRecalls, onOpenContracts, onOpenLoaners }: EquipmentDetailPageProps) {
   const [equipment, setEquipment] = useState<Equipment | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -227,6 +229,12 @@ export default function EquipmentDetailPage({ equipmentId, onBack, onOpenRecalls
             equipmentId={equipment.id}
             onOpenContracts={onOpenContracts}
           />
+        </section>
+
+        {/* دستگاه جایگزین و جابه‌جایی بین بخش‌ها با سابقه کامل (گام ۱۱) */}
+        <section className="detail-section">
+          <h2>دستگاه جایگزین و جابه‌جایی</h2>
+          <LoanerPanel equipmentId={equipment.id} onOpenLoaners={onOpenLoaners} />
         </section>
 
         {/* عکس و سند دستگاه: آپلود، پیش‌نمایش، دانلود و حذف */}

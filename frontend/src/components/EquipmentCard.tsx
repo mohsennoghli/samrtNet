@@ -3,6 +3,7 @@ import { EquipmentQr } from './EquipmentQr.tsx';
 import { RiskBadge } from './RiskPanel.tsx';
 import { RecallBadge } from './RecallPanel.tsx';
 import { CoverageBadge } from './ContractPanel.tsx';
+import { LoanerBadge } from './LoanerPanel.tsx';
 
 // برچسب فارسی وضعیت تجهیز
 const STATUS_LABELS: Record<EquipmentStatus, string> = {
@@ -56,6 +57,16 @@ export default function EquipmentCard({
           coverageStateLabel={equipment.coverageStateLabel}
           coverageEnd={equipment.coverageEnd}
           coverageDaysLeft={equipment.coverageDaysLeft}
+        />
+        <LoanerBadge
+          loaner={equipment.loaner}
+          loanerState={equipment.loanerState}
+          loanerStateLabel={equipment.loanerStateLabel}
+          loanerForEquipmentCode={equipment.loanerForEquipmentCode}
+          loanerDepartmentName={equipment.loanerDepartmentName}
+          loanerOverdue={equipment.loanerOverdue}
+          hasLoanerCode={equipment.hasLoanerCode}
+          hasLoanerOverdue={equipment.hasLoanerOverdue}
         />
         {onToggleSelect && (
           <label className="card-select">

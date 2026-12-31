@@ -22,6 +22,8 @@ import ir.negahdar.salamat.modules.equipment.repository.LocationRepository;
 import ir.negahdar.salamat.modules.equipment.repository.ManufacturerRepository;
 import ir.negahdar.salamat.modules.equipment.web.EquipmentDtos;
 import ir.negahdar.salamat.modules.identity.model.User;
+import ir.negahdar.salamat.modules.loaner.model.LoanerAssignment;
+import ir.negahdar.salamat.modules.loaner.repository.LoanerAssignmentRepository;
 import ir.negahdar.salamat.modules.identity.service.UserService;
 import ir.negahdar.salamat.modules.planned.model.RiskAssessment;
 import ir.negahdar.salamat.modules.planned.repository.RiskAssessmentRepository;
@@ -56,6 +58,7 @@ public class EquipmentServiceImpl implements EquipmentService {
     private final RiskAssessmentRepository riskAssessmentRepository;
     private final RecallEquipmentRepository recallEquipmentRepository;
     private final ServiceContractEquipmentRepository contractEquipmentRepository;
+    private final LoanerAssignmentRepository loanerAssignmentRepository;
 
     private final EntityManager entityManager;
 
@@ -70,6 +73,7 @@ public class EquipmentServiceImpl implements EquipmentService {
                             RiskAssessmentRepository riskAssessmentRepository,
                             RecallEquipmentRepository recallEquipmentRepository,
                             ServiceContractEquipmentRepository contractEquipmentRepository,
+                            LoanerAssignmentRepository loanerAssignmentRepository,
                             EntityManager entityManager) {
         this.entityManager = entityManager;
         this.equipmentRepository = equipmentRepository;
@@ -83,6 +87,7 @@ public class EquipmentServiceImpl implements EquipmentService {
         this.riskAssessmentRepository = riskAssessmentRepository;
         this.recallEquipmentRepository = recallEquipmentRepository;
         this.contractEquipmentRepository = contractEquipmentRepository;
+        this.loanerAssignmentRepository = loanerAssignmentRepository;
     }
 
     /**
@@ -339,13 +344,15 @@ public class EquipmentServiceImpl implements EquipmentService {
         Map<Long, RecallSummary> recalls = openRecallSummaries();
         Map<Long, List<ServiceContractEquipment>> contractItems =
                 contractItemsByEquipment();
+        Map<Long, LoanerSummary> loaners = openLoanerSummaries();
         return equipment.stream()
                 .map(e -> toResponse(e, latest.get(e.getId()),
                         recalls.get(e.getId()),
                         ContractServiceImpl.coverageOf(e,
                                 contractItems.getOrDefault(e.getId(),
                                         List.of()),
-                                LocalDate.now())))
+                                LocalDate.now()),
+                        loaners.get(e.getId())))
                 .toList();
     }
 
@@ -393,12 +400,80 @@ public class EquipmentServiceImpl implements EquipmentService {
                         e.getId() == null ? List.of()
                                 : contractEquipmentRepository
                                         .findByEquipmentId(e.getId()),
-                        LocalDate.now()));
+                        LocalDate.now()),
+                e.getId() == null ? null : openLoanerSummaries().get(e.getId()));
+    }
+
+    /**
+     * خلاصه جایگزین یک دستگاه برای نشان کارت (گام ۱۱): تحویل بازِ
+     * خودش به‌عنوان جایگزین و تحویل بازِ جایگزینی که برایش آمده است.
+     */
+    private record LoanerSummary(LoanerAssignment asLoaner,
+                                 LoanerAssignment asBroken) {
+    }
+
+    private Map<Long, LoanerSummary> openLoanerSummaries() {
+        Map<Long, LoanerAssignment> asLoaner = new java.util.LinkedHashMap<>();
+        Map<Long, LoanerAssignment> asBroken = new java.util.LinkedHashMap<>();
+        for (LoanerAssignment assignment
+                : loanerAssignmentRepository
+                        .findAllByOrderByAssignedAtDescIdDesc()) {
+            if (!assignment.isOpen()) {
+                continue;
+            }
+            asLoaner.putIfAbsent(assignment.getLoanerEquipment().getId(),
+                    assignment);
+            asBroken.putIfAbsent(assignment.getBrokenEquipment().getId(),
+                    assignment);
+        }
+        Map<Long, LoanerSummary> result = new java.util.LinkedHashMap<>();
+        java.util.Set<Long> ids = new java.util.LinkedHashSet<>();
+        ids.addAll(asLoaner.keySet());
+        ids.addAll(asBroken.keySet());
+        for (Long id : ids) {
+            result.put(id, new LoanerSummary(asLoaner.get(id),
+                    asBroken.get(id)));
+        }
+        return result;
+    }
+
+    /** وضعیت استخر جایگزین: موجود، در استفاده یا خارج از سرویس. */
+    public static String loanerStateOf(Equipment e, LoanerAssignment openAssignment) {
+        if (!e.isLoaner()) {
+            return null;
+        }
+        if (openAssignment != null) {
+            return "IN_USE";
+        }
+        return switch (e.getStatus()) {
+            case IN_REPAIR, STOPPED, SCRAPPED -> "OUT_OF_SERVICE";
+            case ACTIVE, RESERVED -> "AVAILABLE";
+        };
+    }
+
+    public static String loanerStateLabel(String state) {
+        if (state == null) {
+            return null;
+        }
+        return switch (state) {
+            case "AVAILABLE" -> "جایگزین موجود";
+            case "IN_USE" -> "جایگزین در استفاده";
+            case "OUT_OF_SERVICE" -> "جایگزین خارج از سرویس";
+            default -> state;
+        };
+    }
+
+    public static boolean loanerOverdue(LoanerAssignment assignment) {
+        return assignment != null && assignment.isOpen()
+                && assignment.getExpectedReturnDate() != null
+                && assignment.getExpectedReturnDate()
+                        .isBefore(LocalDate.now());
     }
 
     private EquipmentDtos.Response toResponse(Equipment e, RiskAssessment assessment,
                                               RecallSummary recall,
-                                              ContractServiceImpl.Coverage coverage) {
+                                              ContractServiceImpl.Coverage coverage,
+                                              LoanerSummary loaner) {
         Integer suggested = null;
         if (assessment != null) {
             suggested = assessment.getSuggestedPmIntervalDays() != null
@@ -430,7 +505,25 @@ public class EquipmentServiceImpl implements EquipmentService {
                         : recall.highestSeverity().name(),
                 e.getWarrantyStart(), e.getWarrantyProvider(),
                 coverage.type(), coverage.state(), coverage.stateLabel(),
-                coverage.end(), coverage.daysLeft(), coverage.vendor()
+                coverage.end(), coverage.daysLeft(), coverage.vendor(),
+                e.isLoaner(),
+                loanerStateOf(e, loaner == null ? null : loaner.asLoaner()),
+                loanerStateLabel(loanerStateOf(e,
+                        loaner == null ? null : loaner.asLoaner())),
+                loaner == null || loaner.asLoaner() == null ? null
+                        : loaner.asLoaner().getBrokenEquipment().getCode(),
+                loaner == null || loaner.asLoaner() == null
+                        || loaner.asLoaner().getDepartmentLocation() == null
+                        ? null
+                        : loaner.asLoaner().getDepartmentLocation().getName(),
+                loaner == null || loaner.asLoaner() == null ? null
+                        : loaner.asLoaner().getExpectedReturnDate(),
+                loanerOverdue(loaner == null ? null : loaner.asLoaner()),
+                loaner == null || loaner.asBroken() == null ? null
+                        : loaner.asBroken().getLoanerEquipment().getCode(),
+                loaner == null || loaner.asBroken() == null ? null
+                        : loaner.asBroken().getLoanerEquipment().getName(),
+                loanerOverdue(loaner == null ? null : loaner.asBroken())
         );
     }
 
