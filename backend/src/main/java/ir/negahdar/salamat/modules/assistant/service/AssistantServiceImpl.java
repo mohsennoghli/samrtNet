@@ -7,8 +7,6 @@ import ir.negahdar.salamat.modules.unplanned.web.RepairRequestDtos;
 import ir.negahdar.salamat.modules.unplanned.web.WorkOrderDtos;
 import java.util.List;
 import java.util.Map;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import org.springframework.ai.chat.client.ChatClient;
 import org.springframework.ai.openai.OpenAiChatModel;
@@ -29,7 +27,10 @@ import org.springframework.stereotype.Service;
  * </ol>
  * <p>اجرا همیشه در جاوا و با سرویس‌های موجود انجام می‌شود؛ موجودیت‌ها
  * (تجهیز، دستور کار) با داده واقعی اعتبارسنجی می‌شوند، در ابهام اجرا
- * نمی‌شود و حذف از چت انجام نمی‌شود.</p>
+ * نمی‌شود و حذف از چت انجام نمی‌شود. اقدام‌های مهم گام ۱۸ (ساخت
+ * دستگاه/کاربر، تخصیص، تبدیل/رد درخواست، ویرایش رکورد) در
+ * {@link AssistantImportantActions} با پیش‌نمایش و تأیید صریح کاربر
+ * اجرا می‌شوند و مدل زبانی به آن‌ها ابزار مستقیم ندارد.</p>
  */
 @Service
 public class AssistantServiceImpl implements AssistantService {
@@ -46,11 +47,12 @@ public class AssistantServiceImpl implements AssistantService {
             - createRepairRequestForEquipment: ثبت درخواست تعمیر بدون تبدیل خودکار
             - listRepairRequests: فهرست درخواست‌های تعمیر
             - listOpenWorkOrders: دستور کارهای باز
-            - updateWorkOrderStatus: تغییر وضعیت دستور کار با شماره آن (شروع، انجام‌شده، بستن و…)
             - listOverduePm: سرویس‌های سررسیدگذشته
             - listUpcomingPm: سرویس‌های سررسید در ۳۰ روز آینده
             - getAccreditationSummary: خلاصه گزارش اعتباربخشی
             اگر کاربر دستگاهی را با نام گفت، اول با searchEquipment پیداش کن؛ اگر چند دستگاه شبیه بود، اجرا نکن و بپرس کدام‌یکی.
+            ساخت دستگاه/کاربر، تخصیص دستور کار، تبدیل/رد درخواست، ویرایش رکورد و تغییر وضعیت دستور کار ابزار مستقیم ندارند؛ برای آن‌ها فرمان دقیق فارسی را به کاربر پیشنهاد بده تا خودش بفرستد و پیش‌نمایش و تأیید بگیرد، مثلاً «دستور کار WO-0007 رو به محمد کریمی تخصیص بده». خودت ادعا نکن انجامشان داده‌ای.
+            رمز عبور را هرگز نپرس و در چت نگیر.
             حذف تجهیز یا هر کار مخرب را از چت انجام نده.
             اگر چیزی را نفهمیدی، بگو کدام کارها را بلدی.
             """;
@@ -61,27 +63,11 @@ public class AssistantServiceImpl implements AssistantService {
             "CONVERTED", "تبدیل‌شده به دستور کار",
             "REJECTED", "ردشده");
 
-    private static final Pattern WO_PATTERN =
-            Pattern.compile("(?i)\\bWO\\s*-?\\s*(\\d{1,6})\\b");
-    private static final Pattern WO_NUMBER_PATTERN =
-            Pattern.compile("(?:دستور کار|حکم کار)\\s*(?:شماره\\s*)?(\\d{1,6})");
-    private static final Pattern EQUIPMENT_CODE_PATTERN =
-            Pattern.compile("(?i)\\b(?!WO-)([A-Z]{2,4}-\\d{3,6})\\b");
-    private static final Pattern LABOR_HOURS_PATTERN =
-            Pattern.compile("(\\d+(?:[./]\\d+)?)\\s*ساعت");
-
-    private static final String[] CREATE_VERBS = {
-            "بزن", "بساز", "ثبت", "ایجاد", "صادر", "باز کن"};
-
-    private static final String[] QUERY_STOP_PHRASES = {
-            "درخواست تعمیر", "دستور کار", "حکم کار", "اطلاعات", "پیدا کن",
-            "جستجو کن", "جستجو", "نشان بده", "نشون بده", "نمایش بده",
-            "ثبت کن", "ایجاد کن", "صادر کن", "باز کن", "بساز", "بزن",
-            "بگو", "بده", "لطفاً", "لطفا", "برای", "واسه", "برا",
-            "براش", "برایش", "واسش", "رو", "را", "یک", "یه"};
-
     private final AssistantTools tools;
     private final AssistantPythonClient pythonClient;
+    private final AssistantRuleParser ruleParser;
+    private final AssistantImportantActions importantActions;
+    private final AssistantPendingService pendingService;
     private final String apiKey;
     private final String modelName;
 
@@ -90,10 +76,16 @@ public class AssistantServiceImpl implements AssistantService {
     public AssistantServiceImpl(
             AssistantTools tools,
             AssistantPythonClient pythonClient,
+            AssistantRuleParser ruleParser,
+            AssistantImportantActions importantActions,
+            AssistantPendingService pendingService,
             @Value("${assistant.llm.api-key:}") String apiKey,
             @Value("${assistant.llm.model:gpt-4o-mini}") String modelName) {
         this.tools = tools;
         this.pythonClient = pythonClient;
+        this.ruleParser = ruleParser;
+        this.importantActions = importantActions;
+        this.pendingService = pendingService;
         this.apiKey = apiKey;
         this.modelName = modelName;
     }
@@ -106,13 +98,20 @@ public class AssistantServiceImpl implements AssistantService {
         }
         // ۱) تفسیر فرمان در ai-service پایتون؛ اجرا در جاوا.
         ParsedCommand parsed = pythonClient.parse(raw);
+        if (parsed == null || !parsed.isKnown()) {
+            // ۲) مفسر قانون‌محور جاوا (fallback وقتی پایتون خاموش است).
+            ParsedCommand local = ruleParser.parse(raw);
+            if (local.isKnown()) {
+                parsed = local;
+            }
+        }
         if (parsed != null && parsed.isKnown()) {
             return execute(userId, raw, parsed);
         }
-        // ۲) مفسر قانون‌محور جاوا (fallback وقتی پایتون خاموش است).
-        ParsedCommand local = parseRuleBased(raw);
-        if (local.isKnown()) {
-            return execute(userId, raw, local);
+        // ادامه فرمان چندمرحله‌ای: پاسخ کوتاه یا فیلدهای تکمیلی.
+        if (pendingService.current(userId) != null) {
+            ParsedCommand local = ruleParser.parse(raw);
+            return importantActions.continueDraft(userId, local, raw);
         }
         // ۳) مدل زبانی، اگر کلید تنظیم شده باشد.
         if (isLlmConfigured()) {
@@ -123,6 +122,33 @@ public class AssistantServiceImpl implements AssistantService {
             }
         }
         return reply("متوجه منظورت نشدم؛ فعلاً این کارها رو بلدم:\n" + tools.helpText(), List.of());
+    }
+
+    @Override
+    public java.util.List<AssistantDtos.HistoryItem> history(Long userId) {
+        boolean all = false;
+        try {
+            var actor = userServiceForHistory(userId);
+            all = actor;
+        } catch (RuntimeException ignored) {
+            // کاربر نامشخص فقط سابقه خودش را می‌بیند (خالی).
+        }
+        return pendingService.historyFor(userId, all).stream()
+                .map(h -> new AssistantDtos.HistoryItem(
+                        h.getId(), h.getEntityType(), h.getEntityId(),
+                        h.getEntityLabel(), h.getFieldName(), h.getOldValue(),
+                        h.getNewValue(), h.getSummary(),
+                        actorName(h.getUserId()), h.getCreatedAt()))
+                .toList();
+    }
+
+    private boolean userServiceForHistory(Long userId) {
+        // مدیر سیستم و سرپرست نت سابقه همه را می‌بینند.
+        return importantActions.canSeeAllHistory(userId);
+    }
+
+    private String actorName(Long userId) {
+        return importantActions.userDisplayName(userId);
     }
 
     private boolean isLlmConfigured() {
@@ -178,13 +204,28 @@ public class AssistantServiceImpl implements AssistantService {
             case "UNSUPPORTED_DELETE" -> reply(
                     "حذف را از چت انجام نمی‌دهم تا چیزی اشتباهی پاک نشود؛ "
                             + "برای حذف، از صفحه همان رکورد در برنامه اقدام کن.", List.of());
+            case "UNSUPPORTED_PASSWORD" -> reply(
+                    "رمز عبور را در چت نفرست و از چت هم عوض نمی‌شود؛ برای تغییر رمز "
+                            + "از صفحه «تغییر رمز» برنامه استفاده کن. کاربر تازه با چت "
+                            + "ساخته می‌شود ولی رمز اولیه‌اش در چت نشان داده نمی‌شود و "
+                            + "مدیر از صفحه کاربران رمز موقت می‌گذارد.", List.of());
+            case "CONFIRM_PENDING" -> importantActions.confirm(userId);
+            case "CANCEL_PENDING" -> importantActions.cancel(userId);
+            case "CREATE_EQUIPMENT", "CREATE_USER", "ASSIGN_WORK_ORDER",
+                    "CONVERT_REPAIR_REQUEST", "REJECT_REPAIR_REQUEST",
+                    "EDIT_EQUIPMENT", "EDIT_WORK_ORDER", "EDIT_REPAIR_REQUEST" ->
+                    importantActions.start(userId, cmd);
+            case "DRAFT_FIELDS" -> pendingService.current(userId) != null
+                    ? importantActions.continueDraft(userId, cmd, raw)
+                    : reply("این فیلدها برای کدام فرمان است؟ اول فرمان را کامل بگو؛ "
+                            + "مثلاً «دستگاه جدید بساز» یا «کاربر جدید بساز».", List.of());
             case "CREATE_WORK_ORDER" -> createWorkOrder(userId, raw, cmd);
             case "CREATE_REPAIR_REQUEST" -> createRepairRequest(userId, raw, cmd);
             case "LIST_REPAIR_REQUESTS" -> listRepairRequests();
             case "LIST_OPEN_WORK_ORDERS" -> listOpenWorkOrders();
-            case "UPDATE_WORK_ORDER_STATUS" -> updateWorkOrderStatus(cmd);
+            case "UPDATE_WORK_ORDER_STATUS" -> importantActions.start(userId, cmd);
             case "LIST_EQUIPMENT" -> listEquipment();
-            case "EQUIPMENT_INFO" -> equipmentInfo(cmd.equipmentQuery());
+            case "EQUIPMENT_INFO" -> equipmentInfo(userId, cmd);
             case "LIST_OVERDUE_PM" -> listPm(tools.listOverduePm(), true);
             case "LIST_UPCOMING_PM" -> listPm(tools.listUpcomingPm(), false);
             case "ACCREDITATION_REPORT" -> reply(tools.getAccreditationSummary(), List.of(
@@ -205,6 +246,7 @@ public class AssistantServiceImpl implements AssistantService {
         try {
             WorkOrderDtos.Response wo = tools.createWorkOrderForEquipment(
                     eq.id(), descriptionOf(raw, cmd));
+            pendingService.remember(userId, eq.id(), wo.id(), null);
             return reply("حکم کار " + wo.woNo() + " برای «" + eq.name() + "» صادر شد.",
                     List.of(new AssistantDtos.ChatAction(
                             "work-order", "مشاهده دستور کار", wo.id(), eq.id())));
@@ -224,6 +266,7 @@ public class AssistantServiceImpl implements AssistantService {
         try {
             RepairRequestDtos.Response request = tools.createRepairRequestForEquipment(
                     eq.id(), descriptionOf(raw, cmd));
+            pendingService.remember(userId, eq.id(), null, request.id());
             return reply("درخواست تعمیر " + request.requestNo() + " برای «" + eq.name()
                             + "» ثبت شد؛ هنوز به دستور کار تبدیل نشده است.",
                     List.of(new AssistantDtos.ChatAction(
@@ -268,29 +311,6 @@ public class AssistantServiceImpl implements AssistantService {
                 new AssistantDtos.ChatAction("work-order", "مشاهده دستور کارها", null, null)));
     }
 
-    private AssistantDtos.ChatResponse updateWorkOrderStatus(ParsedCommand cmd) {
-        WorkOrderDtos.Response order = tools.findWorkOrderByNo(cmd.workOrderNo());
-        if (order == null) {
-            return reply("دستور کاری با شماره «" + cmd.workOrderNo()
-                    + "» پیدا نکردم؛ شماره را چک کن یا بگو «دستور کارهای باز چیه؟».", List.of());
-        }
-        try {
-            WorkOrderDtos.Response updated =
-                    tools.changeWorkOrderStatus(order, cmd.targetStatus(), cmd.laborHours());
-            String note = "DONE".equals(cmd.targetStatus()) && cmd.laborHours() == null
-                    ? " ساعت کارکرد ثبت نشده؛ اگر خواستی با ساعت بگو، مثلاً «WO-0002 رو با ۲ ساعت انجام‌شده کن»."
-                    : "";
-            return reply("وضعیت دستور کار " + updated.woNo() + " به «"
-                            + tools.workOrderStatusFa(updated.status()) + "» تغییر کرد." + note,
-                    List.of(new AssistantDtos.ChatAction(
-                            "work-order", "مشاهده دستور کار", updated.id(), updated.equipmentId())));
-        } catch (IllegalStateException | IllegalArgumentException e) {
-            return reply(tools.invalidTransitionMessage(order, cmd.targetStatus()), List.of(
-                    new AssistantDtos.ChatAction(
-                            "work-order", "مشاهده دستور کار", order.id(), order.equipmentId())));
-        }
-    }
-
     private AssistantDtos.ChatResponse listEquipment() {
         List<EquipmentDtos.Response> equipment = tools.listEquipment();
         if (equipment.isEmpty()) {
@@ -321,13 +341,27 @@ public class AssistantServiceImpl implements AssistantService {
                 : " سرویس در ۳۰ روز آینده سررسید می‌شود:\n") + lines + more, List.of());
     }
 
-    private AssistantDtos.ChatResponse equipmentInfo(String query) {
+    private AssistantDtos.ChatResponse equipmentInfo(Long userId, ParsedCommand cmd) {
+        String query = cmd.equipmentQuery();
+        if ((query == null || query.isBlank()) && cmd.isReference()) {
+            var context = pendingService.context(userId);
+            if (context != null && context.getLastEquipmentId() != null) {
+                EquipmentDtos.Response e = tools.equipmentById(context.getLastEquipmentId());
+                if (e != null) {
+                    return reply(tools.getEquipmentInfo(e.id()),
+                            List.of(new AssistantDtos.ChatAction(
+                                    "equipment", "مشاهده پرونده کامل تجهیز", null, e.id())));
+                }
+            }
+            return reply("«همون» یعنی کدام دستگاه؟ اسم یا کدش را بگو.", List.of());
+        }
         EquipmentResolution resolution = resolveEquipment(query,
                 "اطلاعات کدوم دستگاه رو می‌خوای؟ اسم یا کدش رو بگو؛ مثلاً «اطلاعات مانیتور رو بگو».");
         if (resolution.error() != null) {
             return resolution.error();
         }
         EquipmentDtos.Response e = resolution.equipment();
+        pendingService.remember(userId, e.id(), null, null);
         return reply(tools.getEquipmentInfo(e.id()), List.of(new AssistantDtos.ChatAction(
                 "equipment", "مشاهده پرونده کامل تجهیز", null, e.id())));
     }
@@ -368,185 +402,6 @@ public class AssistantServiceImpl implements AssistantService {
                     List.of()));
         }
         return new EquipmentResolution(found.get(0), null);
-    }
-
-    // ---------- مفسر قانون‌محور جاوا (fallback پایتون) ----------
-
-    /** همان قرارداد مفسر پایتون؛ وقتی ai-service خاموش است استفاده می‌شود. */
-    private ParsedCommand parseRuleBased(String raw) {
-        String text = normalize(raw);
-        String workOrderNo = extractWorkOrderNo(text);
-        Double laborHours = extractLaborHours(text);
-        String description = extractDescription(raw, text);
-
-        if (containsAny(text, "حذف کن", "پاک کن", "حذفش کن", "پاکش کن")) {
-            return command("UNSUPPORTED_DELETE", null, workOrderNo, null, description, laborHours, text);
-        }
-        if (containsAny(text, "راهنما", "کمک", "چه کار", "چیکار", "چی کار", "چه کاری")) {
-            return command("HELP", null, workOrderNo, null, description, laborHours, text);
-        }
-        if ((text.contains("سلام") || text.contains("درود")) && text.length() < 12) {
-            return command("GREETING", null, workOrderNo, null, description, laborHours, text);
-        }
-        String targetStatus = extractTargetStatus(text);
-        if (workOrderNo != null && targetStatus != null) {
-            return command("UPDATE_WORK_ORDER_STATUS", null, workOrderNo, targetStatus,
-                    description, laborHours, text);
-        }
-        if (text.contains("درخواست") && text.contains("تعمیر")) {
-            if (containsAny(text, CREATE_VERBS)) {
-                return command("CREATE_REPAIR_REQUEST", extractEquipmentQuery(text),
-                        workOrderNo, null, description, laborHours, text);
-            }
-            return command("LIST_REPAIR_REQUESTS", null, workOrderNo, null,
-                    description, laborHours, text);
-        }
-        if (text.contains("دستور کار") || text.contains("حکم کار")) {
-            if (containsAny(text, CREATE_VERBS)) {
-                return command("CREATE_WORK_ORDER", extractEquipmentQuery(text),
-                        workOrderNo, null, description, laborHours, text);
-            }
-            return command("LIST_OPEN_WORK_ORDERS", null, workOrderNo, null,
-                    description, laborHours, text);
-        }
-        if (text.contains("گزارش") || text.contains("اعتباربخشی")) {
-            return command("ACCREDITATION_REPORT", null, workOrderNo, null,
-                    description, laborHours, text);
-        }
-        if (text.contains("سرویس") || text.contains("سررسید")) {
-            boolean upcoming = containsAny(text, "نزدیک", "آینده", "۳۰ روز", "30 روز", "پیش رو")
-                    && !containsAny(text, "گذشته", "عقب افتاده");
-            return command(upcoming ? "LIST_UPCOMING_PM" : "LIST_OVERDUE_PM",
-                    null, workOrderNo, null, description, laborHours, text);
-        }
-        if (text.contains("تجهیز")
-                && containsAny(text, "لیست", "فهرست", "همه", "چند", "چیه", "چی هست")) {
-            return command("LIST_EQUIPMENT", null, workOrderNo, null,
-                    description, laborHours, text);
-        }
-        if (containsAny(text, "اطلاعات", "پیدا کن", "جستجو", "کجاست", "وضعیت")) {
-            return command("EQUIPMENT_INFO", extractEquipmentQuery(text),
-                    workOrderNo, null, description, laborHours, text);
-        }
-        return ParsedCommand.unknown(text);
-    }
-
-    private ParsedCommand command(String intent, String equipmentQuery, String workOrderNo,
-                                  String targetStatus, String description, Double laborHours,
-                                  String text) {
-        return new ParsedCommand(intent, equipmentQuery, workOrderNo, targetStatus,
-                description, laborHours, text);
-    }
-
-    private String extractWorkOrderNo(String text) {
-        Matcher matcher = WO_PATTERN.matcher(text);
-        if (matcher.find()) {
-            return String.format("WO-%04d", Integer.parseInt(matcher.group(1)));
-        }
-        matcher = WO_NUMBER_PATTERN.matcher(text);
-        if (matcher.find()) {
-            return String.format("WO-%04d", Integer.parseInt(matcher.group(1)));
-        }
-        return null;
-    }
-
-    private Double extractLaborHours(String text) {
-        Matcher matcher = LABOR_HOURS_PATTERN.matcher(text);
-        return matcher.find()
-                ? Double.parseDouble(matcher.group(1).replace("/", "."))
-                : null;
-    }
-
-    private String extractTargetStatus(String text) {
-        if (containsAny(text, "در انتظار قطعه", "انتظار قطعه")) {
-            return "WAITING_PART";
-        }
-        if (containsAny(text, "در انتظار تصمیم", "انتظار تصمیم")) {
-            return "WAITING_DECISION";
-        }
-        if (containsAny(text, "شروع کن", "شروعش کن", "آغاز کن", "در حال انجام")) {
-            return "IN_PROGRESS";
-        }
-        if (containsAny(text, "انجام شده", "انجام‌شده", "تکمیل کن", "تکمیلش کن",
-                "تمامش کن", "انجامش بده")) {
-            return "DONE";
-        }
-        if (containsAny(text, "ببند", "بسته کن", "ببندش")) {
-            return "CLOSED";
-        }
-        if (containsAny(text, "ارجاع بده", "ارجاع کن", "تخصیص بده", "تخصیص کن")) {
-            return "ASSIGNED";
-        }
-        return null;
-    }
-
-    private String extractDescription(String raw, String text) {
-        for (String marker : new String[]{"شرح:", "شرح ", "خرابی:", "به دلیل", "چون"}) {
-            int idx = text.indexOf(marker);
-            if (idx >= 0) {
-                String description = text.substring(idx + marker.length())
-                        .replaceAll("^[\\s:،,]+", "").trim();
-                if (!description.isBlank()) {
-                    return description;
-                }
-            }
-        }
-        int comma = raw.indexOf('،');
-        if (comma >= 0) {
-            String tail = normalize(raw.substring(comma + 1));
-            if (!tail.isBlank()) {
-                return tail;
-            }
-        }
-        return null;
-    }
-
-    private String extractEquipmentQuery(String text) {
-        Matcher code = EQUIPMENT_CODE_PATTERN.matcher(text);
-        if (code.find()) {
-            return code.group(1).toUpperCase();
-        }
-        String part = text.split("[،,:؛]", 2)[0];
-        for (String marker : new String[]{"شرح", "خرابی", "به دلیل", "چون"}) {
-            int idx = part.indexOf(marker);
-            if (idx > 0) {
-                part = part.substring(0, idx);
-            }
-        }
-        // مستقل از ترتیب کلمات: کلمات دستوری هر جای جمله حذف می‌شوند و
-        // باقی‌مانده نام تجهیز است؛ جابه‌جایی کلمات فرمان را خراب نمی‌کند.
-        String query = " " + part + " ";
-        for (String phrase : QUERY_STOP_PHRASES) {
-            query = query.replace(" " + phrase + " ", " ");
-        }
-        query = query.trim().replaceAll("\\s+", " ").replaceAll("[.؟?]+$", "").trim();
-        return query.isBlank() ? null : query;
-    }
-
-    private boolean containsAny(String text, String... words) {
-        for (String w : words) {
-            if (text.contains(w)) {
-                return true;
-            }
-        }
-        return false;
-    }
-
-    /** یکسان‌سازی ی/ک عربی و فارسی، ارقام فارسی و نیم‌فاصله. */
-    private String normalize(String text) {
-        StringBuilder digits = new StringBuilder(text.length());
-        for (char c : text.toCharArray()) {
-            if (c >= '۰' && c <= '۹') {
-                digits.append((char) ('0' + c - '۰'));
-            } else if (c >= '٠' && c <= '٩') {
-                digits.append((char) ('0' + c - '٠'));
-            } else {
-                digits.append(c);
-            }
-        }
-        return digits.toString()
-                .replace('ي', 'ی').replace('ك', 'ک').replace('‌', ' ')
-                .replaceAll("\\s+", " ").trim();
     }
 
     private AssistantDtos.ChatResponse reply(String text, List<AssistantDtos.ChatAction> actions) {

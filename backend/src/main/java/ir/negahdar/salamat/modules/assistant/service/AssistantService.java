@@ -12,4 +12,7 @@ import ir.negahdar.salamat.modules.assistant.web.AssistantDtos;
  */
 public interface AssistantService {
     AssistantDtos.ChatResponse chat(Long userId, String message);
+
+    /** سابقه تغییر اقدام‌های مهم دستیار؛ مدیر/سرپرست همه را می‌بیند. */
+    java.util.List<AssistantDtos.HistoryItem> history(Long userId);
 }

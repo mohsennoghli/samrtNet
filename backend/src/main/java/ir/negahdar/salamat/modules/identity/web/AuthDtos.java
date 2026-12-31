@@ -18,7 +18,8 @@ public final class AuthDtos {
     /** پاسخ ورود؛ بدون هیچ فیلد رمزی؛ token در انتها اضافه شده است */
     public record LoginResponse(
             Long id, String fullName, String username,
-            Long roleId, String roleName, String token
+            Long roleId, String roleName, String token,
+            boolean mustChangePassword, String department
     ) {
     }
 

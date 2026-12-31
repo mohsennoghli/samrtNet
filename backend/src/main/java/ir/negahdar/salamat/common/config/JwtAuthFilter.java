@@ -27,6 +27,8 @@ import org.springframework.web.filter.OncePerRequestFilter;
 public class JwtAuthFilter extends OncePerRequestFilter {
 
     private static final String UNAUTHORIZED_BODY = "{\"message\": \"توکن نامعتبر است یا منقضی شده است\"}";
+    private static final String MUST_CHANGE_BODY =
+            "{\"message\": \"رمز موقت است؛ اول رمز عبور را تغییر دهید\", \"mustChangePassword\": true}";
 
     private final JwtService jwtService;
     private final UserRepository userRepository;
@@ -64,6 +66,16 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             User user = userRepository.findById(claims.userId()).orElse(null);
             if (user == null || !user.isActive() || user.getTokenVersion() != claims.tokenVersion()) {
                 unauthorized(response);
+                return;
+            }
+            // اجبار تغییر رمز در اولین ورود (گام ۱۸): با رمز موقت فقط
+            // تغییر رمز و خروج ممکن است، نه استفاده از برنامه.
+            if (user.isMustChangePassword()
+                    && !"/api/auth/change-password".equals(uri)
+                    && !"/api/auth/logout".equals(uri)) {
+                response.setStatus(HttpServletResponse.SC_FORBIDDEN);
+                response.setContentType("application/json;charset=UTF-8");
+                response.getWriter().write(MUST_CHANGE_BODY);
                 return;
             }
             AppUserDetails principal = new AppUserDetails(

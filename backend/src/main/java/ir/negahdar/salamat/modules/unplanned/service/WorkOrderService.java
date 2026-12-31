@@ -35,6 +35,17 @@ public interface WorkOrderService {
      */
     public WorkOrderDtos.SyncResponse sync(Long userId, boolean canManage,
                                            WorkOrderDtos.SyncRequest request);
+    /**
+     * تخصیص/ارجاع دستور کار به تکنسین (گام ۱۸): دستور کار جدید
+     * «ارجاع‌شده» می‌شود، دستور کار در حال انجام مسئولش عوض می‌شود و
+     * به تکنسین اعلان داخل برنامه می‌رود. انجام‌شده/بسته تخصیص نمی‌گیرد.
+     */
+    public WorkOrderDtos.Response assign(Long id, Long assigneeId, Long actorId);
+    /** ویرایش امن دستور کار (گام ۱۸): اولویت، سرپرست، علت تأخیر، شرح نتیجه. */
+    public WorkOrderDtos.Response changePriority(Long id, String priority);
+    public WorkOrderDtos.Response changeSupervisor(Long id, Long supervisorId);
+    public WorkOrderDtos.Response changeDelayReason(Long id, String delayReason);
+    public WorkOrderDtos.Response changeCompletionNotes(Long id, String completionNotes);
     public WorkOrder findOrThrow(Long id);
     public WorkOrderDtos.Response toResponse(WorkOrder w);
     boolean existsByEquipmentId(Long equipmentId);

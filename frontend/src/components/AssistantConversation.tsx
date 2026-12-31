@@ -32,22 +32,29 @@ export interface AssistantNavigation {
   onOpenEquipment: (id: number) => void;
   onOpenEquipmentList: () => void;
   onOpenReports: () => void;
+  onOpenUsers?: () => void;
 }
 
 const SUGGESTIONS = [
   'برای ونتیلاتور ICU حکم کار بزن',
-  'برای مانیتور درخواست تعمیر ثبت کن',
+  'دستگاه جدید بساز: نام مانیتور تست، دسته مانیتورینگ، محل ICU، سازنده Philips، مدل MX500، سریال SN-123',
+  'کاربر جدید بساز: نام رضا احمدی، نام کاربری reza.ahmadi، نقش تکنسین، بخش ICU، تلفن 09123456789',
+  'دستور کار WO-0007 رو به محمد کریمی تخصیص بده',
+  'درخواست REQ-0001 رو با اولویت بالا به دستور کار تبدیل کن',
+  'درخواست REQ-0005 رو رد کن، دلیل: تکراری است',
+  'محل مانیتور علائم حیاتی رو به CCU تغییر بده',
+  'اولویت دستور کار WO-0007 رو بالا کن',
   'دستور کارهای باز چیه؟',
   'درخواست‌های تعمیر رو نشون بده',
   'کدوم سرویس‌ها سررسیدشون گذشته؟',
-  'سرویس‌های نزدیک رو نشون بده',
   'لیست تجهیزات رو بگو',
   'گزارش اعتباربخشی رو نشون بده',
+  'راهنما',
 ];
 
 const WELCOME: ChatMessage = {
   role: 'assistant',
-  text: 'سلام! من دستیار چتی نگهدارم. رابط قبلی برنامه سر جایش است؛ اینجا با تایپ یا با دکمه میکروفون و گفتن یک جمله فارسی کارت را انجام می‌دهم. مثلاً بگو «برای ونتیلاتور ICU حکم کار بزن». متن صدا اول در کادر نوشته می‌شود تا اگر اشتباه شنیده شد، اصلاحش کنی و بعد ارسال بزنی.',
+  text: 'سلام! من دستیار چتی نگهدارم. رابط قبلی برنامه سر جایش است؛ اینجا با تایپ یا میکروفون و یک جمله فارسی کارت را انجام می‌دهم: حکم کار، ساخت دستگاه و کاربر، تخصیص، تبدیل یا رد درخواست و ویرایش رکورد. اقدام مهم اول پیش‌نمایش می‌شود و تا «تایید کن» نگویی اجرا نمی‌شود؛ در ابهام می‌پرسم و حدس نمی‌زنم. حذف و رمز عبور از چت انجام نمی‌شود. متن صدا اول در کادر نوشته می‌شود تا اصلاحش کنی و بعد ارسال بزنی.',
 };
 
 export default function AssistantConversation({
@@ -159,6 +166,14 @@ export default function AssistantConversation({
   }
 
   function runAction(action: AssistantChatAction) {
+    if (action.type === 'confirm') {
+      void send('تایید کن');
+      return;
+    }
+    if (action.type === 'cancel') {
+      void send('لغو کن');
+      return;
+    }
     onAction?.();
     if (action.type === 'work-order' && action.workOrderId) {
       navigation.onOpenWorkOrder(action.workOrderId);
@@ -172,6 +187,8 @@ export default function AssistantConversation({
       navigation.onOpenEquipmentList();
     } else if (action.type === 'report') {
       navigation.onOpenReports();
+    } else if (action.type === 'users') {
+      navigation.onOpenUsers?.();
     }
   }
 

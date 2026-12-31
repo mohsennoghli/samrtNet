@@ -59,6 +59,17 @@ public class InAppNotificationService {
                 contractId, null, null, null, triggerKey, null, null);
     }
 
+    /**
+     * اعلان مربوط به دستگاه (گام ۱۸، دستیار چتی)؛ کلیک پرونده دستگاه
+     * را باز می‌کند. triggerKey یکتا از تکرار جلوگیری می‌کند.
+     */
+    public int notifyEquipment(Collection<Long> userIds, Long excludeUserId,
+                               String title, String message, Long equipmentId,
+                               String triggerKey) {
+        return notify(userIds, excludeUserId, title, message, null, null,
+                null, equipmentId, null, null, triggerKey, null, null);
+    }
+
     /** اعلان هشدار انقضای گارانتی (گام ۱۰)؛ کلیک پرونده دستگاه را باز می‌کند. */
     public int notifyWarranty(Collection<Long> userIds, String title,
                               String message, Long equipmentId,

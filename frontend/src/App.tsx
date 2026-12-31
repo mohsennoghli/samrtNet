@@ -232,6 +232,23 @@ export default function App() {
     return <LoginPage onLogin={handleLogin} />;
   }
 
+  // رمز موقت (کاربر تازه یا بازنشانی مدیر): اول رمز باید عوض شود؛
+  // بک‌اند هم تا آن موقع بقیه مسیرها را می‌بندد. بعد از تغییر، نشست
+  // باطل است و کاربر با رمز تازه وارد می‌شود.
+  if (user.mustChangePassword) {
+    return (
+      <div className="app-shell">
+        <main className="app-main">
+          <ChangePasswordPage
+            forced
+            onDone={handleLogout}
+            onCancel={handleLogout}
+          />
+        </main>
+      </div>
+    );
+  }
+
   const isActive = (name: Route['name']) =>
     route.name === name || (name === 'list' && route.name === 'detail');
 
@@ -244,6 +261,7 @@ export default function App() {
     onOpenEquipment: openEquipment,
     onOpenEquipmentList: () => setRoute({ name: 'list' }),
     onOpenReports: () => setRoute({ name: 'reports' }),
+    onOpenUsers: () => setRoute({ name: 'users' }),
   };
 
   return (

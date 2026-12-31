@@ -103,6 +103,12 @@ public class RepairRequestServiceImpl implements RepairRequestService {
      */
     @Override
     public WorkOrderDtos.Response convertToWorkOrder(Long id) {
+        return convertToWorkOrder(id, null, null, null);
+    }
+
+    @Override
+    public WorkOrderDtos.Response convertToWorkOrder(Long id, String priority,
+                                                     Long assignedToId, Long supervisorId) {
         RepairRequest request = findOrThrow(id);
         if (request.getStatus() != RequestStatus.NEW && request.getStatus() != RequestStatus.TRIAGE) {
             throw new IllegalStateException("فقط درخواست NEW یا TRIAGE قابل تبدیل است؛ وضعیت فعلی: " + request.getStatus());
@@ -116,15 +122,23 @@ public class RepairRequestServiceImpl implements RepairRequestService {
         workOrder.setEquipment(request.getEquipment());
         workOrder.setRequest(request);
         workOrder.setType(WorkOrderType.REPAIR);
-        workOrder.setSupervisor(request.getSupervisor());
+        workOrder.setSupervisor(supervisorId == null ? request.getSupervisor()
+                : userService.findOrThrow(supervisorId));
         workOrder.setFailureMode(request.getMode());
         workOrder.setFailureCause(request.getCause());
-        workOrder.setPriority(switch (request.getSeverity()) {
-            case FULL_STOP -> WorkOrderPriority.URGENT;
-            case DEGRADED -> WorkOrderPriority.HIGH;
-            case TOLERABLE -> WorkOrderPriority.MEDIUM;
-        });
-        workOrder.setStatus(WorkOrderStatus.NEW);
+        workOrder.setPriority(priority == null || priority.isBlank()
+                ? switch (request.getSeverity()) {
+                    case FULL_STOP -> WorkOrderPriority.URGENT;
+                    case DEGRADED -> WorkOrderPriority.HIGH;
+                    case TOLERABLE -> WorkOrderPriority.MEDIUM;
+                }
+                : WorkOrderPriority.valueOf(priority.trim().toUpperCase()));
+        if (assignedToId != null) {
+            workOrder.setAssignedTo(userService.findOrThrow(assignedToId));
+            workOrder.setStatus(WorkOrderStatus.ASSIGNED);
+        } else {
+            workOrder.setStatus(WorkOrderStatus.NEW);
+        }
         workOrder = workOrderRepository.save(workOrder);
 
         request.setStatus(RequestStatus.CONVERTED);
@@ -140,7 +154,8 @@ public class RepairRequestServiceImpl implements RepairRequestService {
                 request.getId(), request.getRequester().getId(),
                 request.getRequester().getFullName(),
                 workOrder.getType().name(),
-                null, null,
+                workOrder.getAssignedTo() == null ? null : workOrder.getAssignedTo().getId(),
+                workOrder.getAssignedTo() == null ? null : workOrder.getAssignedTo().getFullName(),
                 workOrder.getSupervisor() == null ? null : workOrder.getSupervisor().getId(),
                 workOrder.getSupervisor() == null ? null : workOrder.getSupervisor().getFullName(),
                 workOrder.getFailureMode() == null ? null : workOrder.getFailureMode().getId(),
@@ -154,12 +169,62 @@ public class RepairRequestServiceImpl implements RepairRequestService {
     /** رد درخواست با دلیل؛ دلیل در rejection_reason ذخیره می‌شود. */
     @Override
     public RepairRequestDtos.Response reject(Long id, String reason) {
+        if (reason == null || reason.isBlank()) {
+            throw new IllegalArgumentException("دلیل رد درخواست الزامی است");
+        }
         RepairRequest request = findOrThrow(id);
         if (request.getStatus() != RequestStatus.NEW && request.getStatus() != RequestStatus.TRIAGE) {
             throw new IllegalStateException("فقط درخواست NEW یا TRIAGE قابل رد است؛ وضعیت فعلی: " + request.getStatus());
         }
         request.setStatus(RequestStatus.REJECTED);
-        request.setRejectionReason(reason);
+        request.setRejectionReason(reason.trim());
+        return toResponse(requestRepository.save(request));
+    }
+
+    private RepairRequest requireOpen(Long id, String action) {
+        RepairRequest request = findOrThrow(id);
+        if (request.getStatus() != RequestStatus.NEW
+                && request.getStatus() != RequestStatus.TRIAGE) {
+            throw new IllegalStateException("درخواست " + request.getRequestNo()
+                    + " «" + request.getStatus() + "» است و " + action
+                    + " آن ممکن نیست؛ فقط درخواست جدید یا در حال بررسی ویرایش می‌شود");
+        }
+        return request;
+    }
+
+    @Override
+    public RepairRequestDtos.Response changeSeverity(Long id, String severity) {
+        RepairRequest request = requireOpen(id, "تغییر شدت");
+        request.setSeverity(RequestSeverity.valueOf(severity.trim().toUpperCase()));
+        return toResponse(requestRepository.save(request));
+    }
+
+    @Override
+    public RepairRequestDtos.Response changeDescription(Long id, String description) {
+        RepairRequest request = requireOpen(id, "تغییر شرح");
+        request.setDescription(description == null ? null : description.trim());
+        return toResponse(requestRepository.save(request));
+    }
+
+    @Override
+    public RepairRequestDtos.Response changeSupervisor(Long id, Long supervisorId) {
+        RepairRequest request = requireOpen(id, "ارجاع");
+        request.setSupervisor(supervisorId == null ? null
+                : userService.findOrThrow(supervisorId));
+        return toResponse(requestRepository.save(request));
+    }
+
+    @Override
+    public RepairRequestDtos.Response markTriage(Long id) {
+        RepairRequest request = findOrThrow(id);
+        if (request.getStatus() == RequestStatus.TRIAGE) {
+            return toResponse(request);
+        }
+        if (request.getStatus() != RequestStatus.NEW) {
+            throw new IllegalStateException("فقط درخواست جدید به «در حال بررسی» می‌رود؛ وضعیت فعلی: "
+                    + request.getStatus());
+        }
+        request.setStatus(RequestStatus.TRIAGE);
         return toResponse(requestRepository.save(request));
     }
 

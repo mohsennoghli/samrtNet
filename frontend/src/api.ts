@@ -13,6 +13,7 @@ import type {
   AiParetoRow,
   AiPrediction,
   AssistantChatResponse,
+  AssistantHistoryItem,
   AttachmentDocType,
   AttachmentItem,
   AttachmentListing,
@@ -226,6 +227,11 @@ export function sendAssistantMessage(message: string): Promise<AssistantChatResp
     method: 'POST',
     body: JSON.stringify({ message }),
   });
+}
+
+// سابقه تغییر اقدام‌های مهم دستیار چتی (ساخت/تخصیص/تبدیل/ویرایش).
+export function getAssistantHistory(): Promise<AssistantHistoryItem[]> {
+  return request<AssistantHistoryItem[]>('/api/assistant/history');
 }
 
 // پرونده کامل تجهیز: بک‌اند آن را به‌صورت تودرتو برمی‌گرداند

@@ -17,6 +17,7 @@ public final class UserDtos {
             @Size(min = 3, max = 64, message = "نام کاربری حداقل ۳ کاراکتر باشد") String username,
             @NotBlank(message = "شماره موبایل الزامی است") String mobile,
             @Email(message = "ایمیل معتبر نیست") String email,
+            @Size(max = 200, message = "بخش حداکثر ۲۰۰ کاراکتر باشد") String department,
             @NotNull(message = "نقش الزامی است") Long roleId,
             @NotBlank(message = "رمز عبور الزامی است")
             @Size(min = 6, message = "رمز عبور حداقل ۶ کاراکتر باشد") String password
@@ -32,6 +33,7 @@ public final class UserDtos {
             @Size(min = 3, max = 64, message = "نام کاربری حداقل ۳ کاراکتر باشد") String username,
             @NotBlank(message = "شماره موبایل الزامی است") String mobile,
             @Email(message = "ایمیل معتبر نیست") String email,
+            @Size(max = 200, message = "بخش حداکثر ۲۰۰ کاراکتر باشد") String department,
             @NotNull(message = "نقش الزامی است") Long roleId
     ) {
     }
@@ -45,7 +47,9 @@ public final class UserDtos {
     /** پاسخ کاربر؛ بدون هیچ فیلد رمزی */
     public record Response(
             Long id, String fullName, String username, String mobile, String email,
-            Long roleId, String roleName, boolean active
+            String department,
+            Long roleId, String roleName, boolean active,
+            boolean mustChangePassword
     ) {
     }
 

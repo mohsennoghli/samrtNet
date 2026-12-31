@@ -32,6 +32,18 @@ public class User {
     @Column(length = 200)
     private String email;
 
+    /** بخش سازمانی کاربر (مثل ICU یا مهندسی پزشکی)؛ اختیاری (گام ۱۸). */
+    @Column(length = 200)
+    private String department;
+
+    /**
+     * اجبار تغییر رمز در اولین ورود (گام ۱۸): کاربر تازه و کاربری که
+     * رمز موقتش توسط مدیر بازنشانی شده، تا رمز خودش را نگذارد به هیچ
+     * بخش برنامه دسترسی ندارد (فیلتر JWT جلوی بقیه مسیرها را می‌گیرد).
+     */
+    @Column(name = "must_change_password", nullable = false)
+    private boolean mustChangePassword = false;
+
     // نقش با EAGER خوانده می‌شود: فیلتر JWT کاربر را بدون تراکنش می‌خواند و
     // بلافاصله مجوزهای نقش را لازم دارد؛ با LAZY نشست بسته شده و
     // LazyInitializationException می‌داد و همه درخواست‌های بعد از ورود 500 می‌شدند.
@@ -69,6 +81,10 @@ public class User {
     public void setMobile(String mobile) { this.mobile = mobile; }
     public String getEmail() { return email; }
     public void setEmail(String email) { this.email = email; }
+    public String getDepartment() { return department; }
+    public void setDepartment(String department) { this.department = department; }
+    public boolean isMustChangePassword() { return mustChangePassword; }
+    public void setMustChangePassword(boolean mustChangePassword) { this.mustChangePassword = mustChangePassword; }
     public Role getRole() { return role; }
     public void setRole(Role role) { this.role = role; }
     public boolean isActive() { return active; }

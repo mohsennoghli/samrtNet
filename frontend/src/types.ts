@@ -403,6 +403,9 @@ export interface AuthUser {
   username: string;
   roleId?: number;
   roleName?: string;
+  // رمز موقت است و در اولین ورود باید عوض شود (گام ۱۸).
+  mustChangePassword?: boolean;
+  department?: string | null;
 }
 
 export interface RoleItem {
@@ -416,9 +419,11 @@ export interface UserItem {
   username: string;
   mobile: string;
   email?: string | null;
+  department?: string | null;
   roleId?: number;
   roleName?: string;
   active: boolean;
+  mustChangePassword?: boolean;
 }
 
 // گزارش اعتباربخشی — پاسخ GET /api/reports/accreditation
@@ -520,6 +525,7 @@ export interface CreateUserData {
   username: string;
   mobile: string;
   email?: string;
+  department?: string;
   roleId: number;
   password: string;
 }
@@ -530,6 +536,7 @@ export interface UpdateUserData {
   username: string;
   mobile: string;
   email?: string;
+  department?: string;
   roleId: number;
 }
 
@@ -540,7 +547,10 @@ export interface AssistantChatAction {
     | 'repair-request'
     | 'equipment'
     | 'equipment-list'
-    | 'report';
+    | 'report'
+    | 'users'
+    | 'confirm'
+    | 'cancel';
   label: string;
   workOrderId: number | null;
   equipmentId: number | null;
@@ -550,6 +560,20 @@ export interface AssistantChatAction {
 export interface AssistantChatResponse {
   reply: string;
   actions: AssistantChatAction[];
+}
+
+// سابقه تغییر اقدام مهم دستیار چتی (گام ۱۸)؛ بدون هیچ رمزی.
+export interface AssistantHistoryItem {
+  id: number;
+  entityType: string;
+  entityId: number | null;
+  entityLabel: string;
+  fieldName: string | null;
+  oldValue: string | null;
+  newValue: string | null;
+  summary: string;
+  actorName: string;
+  createdAt: string;
 }
 
 // فرمان صوتی آفلاین: تبدیل صدا به متن با مدل محلی در ai-service پایتون.

@@ -5,9 +5,11 @@ import { changePassword } from '../api.ts';
 interface ChangePasswordPageProps {
   onDone: () => void;
   onCancel: () => void;
+  // اجبار تغییر رمز موقت در اولین ورود؛ دکمه انصراف ندارد.
+  forced?: boolean;
 }
 
-export default function ChangePasswordPage({ onDone, onCancel }: ChangePasswordPageProps) {
+export default function ChangePasswordPage({ onDone, onCancel, forced }: ChangePasswordPageProps) {
   const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -44,7 +46,11 @@ export default function ChangePasswordPage({ onDone, onCancel }: ChangePasswordP
   return (
     <div>
       <h1 className="page-title">تغییر رمز عبور</h1>
-      <p className="page-subtitle">رمز عبور حساب کاربری خود را تغییر دهید.</p>
+      <p className="page-subtitle">
+        {forced
+          ? 'رمز شما موقت است؛ برای ادامه کار با برنامه، اول رمز تازه‌ای برای خودتان بگذارید. بعد از تغییر، با رمز تازه دوباره وارد شوید.'
+          : 'رمز عبور حساب کاربری خود را تغییر دهید.'}
+      </p>
 
       {success && (
         <p className="form-success">رمز عبور با موفقیت تغییر کرد؛ در حال بازگشت به صفحه خانه…</p>

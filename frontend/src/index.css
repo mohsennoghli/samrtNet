@@ -5118,3 +5118,15 @@ textarea {
 .accreditation-alert td {
   background: #fdf3f2;
 }
+
+/* گام ۱۸: سابقه تغییر اقدام‌های مهم دستیار چتی */
+.assistant-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.assistant-history-head h2 {
+  margin: 0;
+}

@@ -10,6 +10,7 @@ import ir.negahdar.salamat.modules.notification.service.InAppNotificationService
 import ir.negahdar.salamat.modules.unplanned.model.AcceptanceDecision;
 import ir.negahdar.salamat.modules.unplanned.model.WorkOrder;
 import ir.negahdar.salamat.modules.unplanned.model.WorkOrderAcceptance;
+import ir.negahdar.salamat.modules.unplanned.model.WorkOrderPriority;
 import ir.negahdar.salamat.modules.unplanned.model.WorkOrderStatus;
 import ir.negahdar.salamat.modules.unplanned.model.WorkOrderSyncOperation;
 import ir.negahdar.salamat.modules.unplanned.repository.WorkOrderAcceptanceRepository;
@@ -474,6 +475,75 @@ public class WorkOrderServiceImpl implements WorkOrderService {
         return new WorkOrderDtos.SyncResult(op.clientOpId(), op.workOrderId(), outcome, message,
                 workOrder == null ? null : workOrder.getStatus().name(),
                 workOrder == null ? null : toResponse(workOrder));
+    }
+
+    @Override
+    public WorkOrderDtos.Response assign(Long id, Long assigneeId, Long actorId) {
+        WorkOrder workOrder = findOrThrow(id);
+        if (workOrder.getStatus() == WorkOrderStatus.DONE
+                || workOrder.getStatus() == WorkOrderStatus.CLOSED) {
+            throw new IllegalStateException("دستور کار " + workOrder.getWoNo()
+                    + " «" + STATUS_LABELS.get(workOrder.getStatus())
+                    + "» است و تخصیص آن ممکن نیست");
+        }
+        User assignee = userRepository.findById(assigneeId)
+                .orElseThrow(() -> new NotFoundException("کاربر یافت نشد: " + assigneeId));
+        if (!assignee.isActive()) {
+            throw new IllegalStateException("کاربر «" + assignee.getFullName()
+                    + "» غیرفعال است و دستور کار به او تخصیص داده نمی‌شود");
+        }
+        workOrder.setAssignedTo(assignee);
+        if (workOrder.getStatus() == WorkOrderStatus.NEW) {
+            workOrder.setStatus(WorkOrderStatus.ASSIGNED);
+        }
+        WorkOrder saved = workOrderRepository.save(workOrder);
+        // اعلان داخل برنامه به تکنسین؛ اگر خودش تخصیص داده، اعلان لازم نیست.
+        notificationService.notifyUsers(List.of(assignee.getId()), actorId,
+                "دستور کار به شما ارجاع شد",
+                "دستور کار " + saved.getWoNo() + " (" + saved.getEquipment().getName()
+                        + ") با اولویت " + saved.getPriority().name()
+                        + " به شما تخصیص داده شد.",
+                saved.getId());
+        return toResponse(saved);
+    }
+
+    private WorkOrder requireEditable(Long id, String action) {
+        WorkOrder workOrder = findOrThrow(id);
+        if (workOrder.getStatus() == WorkOrderStatus.CLOSED) {
+            throw new IllegalStateException("دستور کار " + workOrder.getWoNo()
+                    + " بسته‌شده است و " + action + " آن ممکن نیست");
+        }
+        return workOrder;
+    }
+
+    @Override
+    public WorkOrderDtos.Response changePriority(Long id, String priority) {
+        WorkOrder workOrder = requireEditable(id, "تغییر اولویت");
+        workOrder.setPriority(WorkOrderPriority.valueOf(priority.trim().toUpperCase()));
+        return toResponse(workOrderRepository.save(workOrder));
+    }
+
+    @Override
+    public WorkOrderDtos.Response changeSupervisor(Long id, Long supervisorId) {
+        WorkOrder workOrder = requireEditable(id, "تغییر سرپرست");
+        workOrder.setSupervisor(supervisorId == null ? null
+                : userRepository.findById(supervisorId)
+                        .orElseThrow(() -> new NotFoundException("کاربر یافت نشد: " + supervisorId)));
+        return toResponse(workOrderRepository.save(workOrder));
+    }
+
+    @Override
+    public WorkOrderDtos.Response changeDelayReason(Long id, String delayReason) {
+        WorkOrder workOrder = requireEditable(id, "تغییر علت تأخیر");
+        workOrder.setDelayReason(delayReason == null ? null : delayReason.trim());
+        return toResponse(workOrderRepository.save(workOrder));
+    }
+
+    @Override
+    public WorkOrderDtos.Response changeCompletionNotes(Long id, String completionNotes) {
+        WorkOrder workOrder = requireEditable(id, "تغییر شرح نتیجه");
+        workOrder.setCompletionNotes(completionNotes == null ? null : completionNotes.trim());
+        return toResponse(workOrderRepository.save(workOrder));
     }
 
     @Override

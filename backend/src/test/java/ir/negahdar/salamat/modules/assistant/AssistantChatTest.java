@@ -76,14 +76,22 @@ class AssistantChatTest {
 
     @Test
     void updateWorkOrderStatusAndRejectInvalidTransition() {
-        // WO-0006 در داده نمونه «ارجاع‌شده» است؛ شروع آن مجاز است.
-        AssistantDtos.ChatResponse started =
+        // WO-0006 در داده نمونه «ارجاع‌شده» است؛ شروع آن مجاز است ولی
+        // گام ۱۸ اول پیش‌نمایش می‌دهد و تا تأیید اجرا نمی‌شود.
+        AssistantDtos.ChatResponse preview =
                 assistantService.chat(ADMIN_ID, "دستور کار WO-0006 رو شروع کن");
+        assertTrue(preview.reply().contains("پیش‌نمایش"), preview.reply());
+        assertEquals("ASSIGNED", workOrderService.getById(6L).status());
+        AssistantDtos.ChatResponse started =
+                assistantService.chat(ADMIN_ID, "تایید کن");
         assertTrue(started.reply().contains("در حال انجام"), started.reply());
         assertEquals("IN_PROGRESS", workOrderService.getById(6L).status());
 
-        AssistantDtos.ChatResponse done = assistantService.chat(
+        AssistantDtos.ChatResponse donePreview = assistantService.chat(
                 ADMIN_ID, "WO-0006 رو با ۲ ساعت انجام‌شده کن");
+        assertTrue(donePreview.reply().contains("پیش‌نمایش"), donePreview.reply());
+        AssistantDtos.ChatResponse done =
+                assistantService.chat(ADMIN_ID, "تایید کن");
         assertTrue(done.reply().contains("انجام‌شده"), done.reply());
         assertEquals("DONE", workOrderService.getById(6L).status());
         assertEquals(0, workOrderService.getById(6L).laborHours()

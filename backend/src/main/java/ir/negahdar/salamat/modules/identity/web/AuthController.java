@@ -72,7 +72,8 @@ public class AuthController {
         return new AuthDtos.LoginResponse(
                 user.getId(), user.getFullName(), user.getUsername(),
                 user.getRole() == null ? null : user.getRole().getId(),
-                user.getRole() == null ? null : user.getRole().getName(), token);
+                user.getRole() == null ? null : user.getRole().getName(), token,
+                user.isMustChangePassword(), user.getDepartment());
     }
 
     /** خروج: توکن جاری باطل می‌شود و دیگر قابل استفاده نیست. */

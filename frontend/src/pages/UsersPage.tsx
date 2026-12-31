@@ -41,6 +41,7 @@ export default function UsersPage() {
   const [username, setUsername] = useState('');
   const [mobile, setMobile] = useState('');
   const [email, setEmail] = useState('');
+  const [department, setDepartment] = useState('');
   const [roleId, setRoleId] = useState('');
   const [password, setPassword] = useState('');
 
@@ -50,6 +51,7 @@ export default function UsersPage() {
   const [editUsername, setEditUsername] = useState('');
   const [editMobile, setEditMobile] = useState('');
   const [editEmail, setEditEmail] = useState('');
+  const [editDepartment, setEditDepartment] = useState('');
   const [editRoleId, setEditRoleId] = useState('');
   // مودال بازنشانی رمز
   const [resetUser, setResetUser] = useState<UserItem | null>(null);
@@ -92,15 +94,19 @@ export default function UsersPage() {
         username: username.trim(),
         mobile: mobile.trim(),
         email: email.trim() || undefined,
+        department: department.trim() || undefined,
         roleId: Number(roleId),
         password,
       });
       setUsers((prev) => [...prev, created]);
-      setSavedNote(`کاربر «${created.fullName}» با موفقیت تعریف شد.`);
+      setSavedNote(
+        `کاربر «${created.fullName}» با موفقیت تعریف شد؛ رمز اولیه موقت است و در اولین ورود باید عوض شود.`,
+      );
       setFullName('');
       setUsername('');
       setMobile('');
       setEmail('');
+      setDepartment('');
       setPassword('');
     } catch (err) {
       setFormError(err instanceof Error ? err.message : 'خطایی در ثبت کاربر رخ داد.');
@@ -124,6 +130,7 @@ export default function UsersPage() {
     setEditUsername(user.username);
     setEditMobile(user.mobile);
     setEditEmail(user.email ?? '');
+    setEditDepartment(user.department ?? '');
     setEditRoleId(user.roleId ? String(user.roleId) : '');
     setModalError(null);
   }
@@ -139,6 +146,7 @@ export default function UsersPage() {
         username: editUsername.trim(),
         mobile: editMobile.trim(),
         email: editEmail.trim() || undefined,
+        department: editDepartment.trim() || undefined,
         roleId: Number(editRoleId),
       });
       setUsers((prev) => prev.map((u) => (u.id === updated.id ? updated : u)));
@@ -169,7 +177,9 @@ export default function UsersPage() {
     setModalSaving(true);
     try {
       await resetUserPassword(resetUser.id, resetPassword);
-      setSavedNote(`رمز عبور «${resetUser.fullName}» بازنشانی شد؛ باید با رمز جدید وارد شود.`);
+      setSavedNote(
+        `رمز عبور «${resetUser.fullName}» بازنشانی شد؛ رمز موقت را امن به او برسانید، در اولین ورود مجبور به تغییر آن است.`,
+      );
       setResetUser(null);
     } catch (err) {
       setModalError(err instanceof Error ? err.message : 'خطایی در بازنشانی رمز عبور رخ داد.');
@@ -246,6 +256,15 @@ export default function UsersPage() {
             />
           </label>
           <label className="field">
+            <span>بخش (اختیاری)</span>
+            <input
+              type="text"
+              value={department}
+              onChange={(e) => setDepartment(e.target.value)}
+              placeholder="مثلاً ICU یا مهندسی پزشکی"
+            />
+          </label>
+          <label className="field">
             <span>نقش</span>
             <ComboBox
               value={roleId}
@@ -256,7 +275,7 @@ export default function UsersPage() {
             />
           </label>
           <label className="field">
-            <span>رمز عبور (حداقل ۶ کاراکتر)</span>
+            <span>رمز موقت اولیه (حداقل ۶ کاراکتر؛ در اولین ورود عوض می‌شود)</span>
             <input
               type="password"
               dir="ltr"
@@ -301,6 +320,7 @@ export default function UsersPage() {
                     <th>کاربر</th>
                     <th>موبایل</th>
                     <th>ایمیل</th>
+                    <th>بخش</th>
                     <th>نقش</th>
                     <th>وضعیت</th>
                     <th>عملیات</th>
@@ -328,11 +348,17 @@ export default function UsersPage() {
                       </td>
                       <td dir="ltr">{user.mobile}</td>
                       <td dir="ltr">{user.email ?? '—'}</td>
+                      <td>{user.department ?? '—'}</td>
                       <td>{user.roleName ?? '—'}</td>
                       <td>
                         <span className={`status-badge ${user.active ? 'status-ACTIVE' : 'status-SCRAPPED'}`}>
                           {user.active ? 'فعال' : 'غیرفعال'}
                         </span>
+                        {user.mustChangePassword && (
+                          <span className="status-badge status-IN_REPAIR">
+                            رمز موقت — تغییر در ورود اول
+                          </span>
+                        )}
                       </td>
                       <td>
                         <div className="row-actions">
@@ -430,6 +456,15 @@ export default function UsersPage() {
               />
             </label>
             <label className="field">
+              <span>بخش (اختیاری)</span>
+              <input
+                type="text"
+                value={editDepartment}
+                onChange={(e) => setEditDepartment(e.target.value)}
+                placeholder="مثلاً ICU یا مهندسی پزشکی"
+              />
+            </label>
+            <label className="field">
               <span>نقش</span>
               <ComboBox
                 value={editRoleId}
@@ -451,8 +486,8 @@ export default function UsersPage() {
         <Modal title={`تغییر رمز عبور — ${resetUser.fullName}`} onClose={() => setResetUser(null)}>
           <form onSubmit={handleResetSubmit} className="form">
             <p className="modal-note">
-              رمز قدیمی کاربر لازم نیست. پس از بازنشانی، نشست‌های «{resetUser.fullName}» باطل
-              می‌شود و باید با رمز جدید وارد شود.
+              رمز قدیمی کاربر لازم نیست. این رمز موقت است: امن به «{resetUser.fullName}»
+              برسانید؛ نشست‌های قبلی او باطل می‌شود و در اولین ورود مجبور به تغییر رمز است.
             </p>
             <label className="field">
               <span>رمز عبور جدید (حداقل ۶ کاراکتر)</span>

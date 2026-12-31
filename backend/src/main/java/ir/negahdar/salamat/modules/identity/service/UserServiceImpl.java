@@ -72,8 +72,11 @@ public class UserServiceImpl implements UserService {
         user.setUsername(dto.username());
         user.setMobile(dto.mobile());
         user.setEmail(blankToNull(dto.email()));
+        user.setDepartment(blankToNull(dto.department()));
         user.setRole(role);
         user.setActive(true);
+        // رمز اولیه را مدیر گذاشته است؛ کاربر در اولین ورود مجبور به تغییر آن است.
+        user.setMustChangePassword(true);
         user.setPasswordHash(passwordEncoder.encode(dto.password()));
         return toResponse(userRepository.save(user));
     }
@@ -89,6 +92,7 @@ public class UserServiceImpl implements UserService {
             throw new IllegalArgumentException("رمز عبور جدید حداقل ۶ کاراکتر باشد");
         }
         user.setPasswordHash(passwordEncoder.encode(newPassword));
+        user.setMustChangePassword(false);
         // نسخه توکن زیاد می‌شود؛ همه توکن‌های قبلی (حتی همین نشست) باطل می‌شوند.
         user.setTokenVersion(user.getTokenVersion() + 1);
         return toResponse(userRepository.save(user));
@@ -112,6 +116,7 @@ public class UserServiceImpl implements UserService {
         user.setUsername(dto.username());
         user.setMobile(dto.mobile());
         user.setEmail(blankToNull(dto.email()));
+        user.setDepartment(blankToNull(dto.department()));
         user.setRole(role);
         return toResponse(userRepository.save(user));
     }
@@ -124,6 +129,8 @@ public class UserServiceImpl implements UserService {
             throw new IllegalArgumentException("رمز عبور جدید حداقل ۶ کاراکتر باشد");
         }
         user.setPasswordHash(passwordEncoder.encode(newPassword));
+        // رمز بازنشانی‌شده موقت است؛ در اولین ورود باید عوض شود.
+        user.setMustChangePassword(true);
         // نشست‌های کاربر با رمز جدید باطل می‌شوند؛ باید دوباره وارد شود.
         user.setTokenVersion(user.getTokenVersion() + 1);
         return toResponse(userRepository.save(user));
@@ -170,9 +177,10 @@ public class UserServiceImpl implements UserService {
     public UserDtos.Response toResponse(User user) {
         return new UserDtos.Response(
                 user.getId(), user.getFullName(), user.getUsername(), user.getMobile(), user.getEmail(),
+                user.getDepartment(),
                 user.getRole() == null ? null : user.getRole().getId(),
                 user.getRole() == null ? null : user.getRole().getName(),
-                user.isActive()
+                user.isActive(), user.isMustChangePassword()
         );
     }
 
