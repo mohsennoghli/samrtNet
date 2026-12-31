@@ -27,4 +27,8 @@ public interface UserNotificationRepository extends JpaRepository<UserNotificati
     /** جلوگیری از اعلان تکراری همان هشدار پیدا نشد/UTL (گام ۱۲). */
     boolean existsByUserIdAndMissingCaseIdAndTriggerKey(
             Long userId, Long missingCaseId, String triggerKey);
+
+    /** جلوگیری از اعلان تکراری همان هشدار حداقل موجودی قطعه (گام ۱۴). */
+    boolean existsByUserIdAndPartIdAndTriggerKey(
+            Long userId, Long partId, String triggerKey);
 }

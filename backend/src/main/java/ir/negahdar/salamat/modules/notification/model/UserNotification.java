@@ -64,6 +64,10 @@ public class UserNotification {
     @Column(name = "group_action_id")
     private Long groupActionId;
 
+    /** قطعه مرتبط هشدار حداقل موجودی (گام ۱۴)؛ کلیک صفحه انبار قطعات را باز می‌کند. */
+    @Column(name = "part_id")
+    private Long partId;
+
     /** کلید ماشه هشدار انقضا برای جلوگیری از اعلان تکراری (گام ۱۰). */
     @Column(name = "trigger_key", length = 80)
     private String triggerKey;
@@ -96,6 +100,8 @@ public class UserNotification {
     public void setMissingCaseId(Long missingCaseId) { this.missingCaseId = missingCaseId; }
     public Long getGroupActionId() { return groupActionId; }
     public void setGroupActionId(Long groupActionId) { this.groupActionId = groupActionId; }
+    public Long getPartId() { return partId; }
+    public void setPartId(Long partId) { this.partId = partId; }
     public String getTriggerKey() { return triggerKey; }
     public void setTriggerKey(String triggerKey) { this.triggerKey = triggerKey; }
     public boolean isRead() { return read; }

@@ -16,6 +16,7 @@ import type { AuthUser, RepairRequest, WorkOrder } from '../types.ts';
 import AttachmentPanel from '../components/AttachmentPanel.tsx';
 import AcceptancePanel from '../components/AcceptancePanel.tsx';
 import PmChecklistPanel from '../components/PmChecklistPanel.tsx';
+import WorkOrderPartsPanel from '../components/WorkOrderPartsPanel.tsx';
 import {
   WORK_ORDER_PRIORITY_LABELS,
   WORK_ORDER_TYPE_LABELS,
@@ -295,6 +296,19 @@ export default function WorkOrderDetailPage({
           <PmChecklistPanel order={order} onOpenWorkOrder={onOpenWorkOrder} />
         </section>
       )}
+
+      {/* قطعات مصرفی دستور کار از انبار و هزینه آن‌ها (گام ۱۴) */}
+      <section className="detail-section">
+        <h2>قطعات مصرفی دستور کار</h2>
+        <WorkOrderPartsPanel
+          workOrderId={order.id}
+          canOperate={
+            currentUser.roleName === 'مدیر سیستم' ||
+            currentUser.roleName === 'سرپرست نت' ||
+            currentUser.roleName === 'تکنسین'
+          }
+        />
+      </section>
 
       {/* عکس و سند دستور کار: عکس قبل/بعد تعمیر، گزارش سرویس و صورت‌جلسه */}
       <section className="detail-section">

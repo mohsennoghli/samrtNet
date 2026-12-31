@@ -16,6 +16,9 @@ import ir.negahdar.salamat.modules.equipment.model.Equipment;
 import ir.negahdar.salamat.modules.equipment.model.EquipmentStatus;
 import ir.negahdar.salamat.modules.equipment.repository.EquipmentRepository;
 import ir.negahdar.salamat.modules.identity.model.User;
+import ir.negahdar.salamat.modules.inventory.model.Part;
+import ir.negahdar.salamat.modules.inventory.repository.PartPurchaseOrderRepository;
+import ir.negahdar.salamat.modules.inventory.repository.PartRepository;
 import ir.negahdar.salamat.modules.loaner.model.LoanerAssignment;
 import ir.negahdar.salamat.modules.loaner.repository.LoanerAssignmentRepository;
 import ir.negahdar.salamat.modules.missing.model.MissingCase;
@@ -79,6 +82,8 @@ public class ReminderServiceImpl implements ReminderService {
     private final EquipmentRepository equipmentRepository;
     private final LoanerAssignmentRepository loanerAssignmentRepository;
     private final MissingCaseRepository missingCaseRepository;
+    private final PartRepository partRepository;
+    private final PartPurchaseOrderRepository partOrderRepository;
     private final InAppNotificationService inAppNotificationService;
     private final Map<NotificationChannel, ChannelSender> senders;
 
@@ -95,6 +100,8 @@ public class ReminderServiceImpl implements ReminderService {
                                EquipmentRepository equipmentRepository,
                                LoanerAssignmentRepository loanerAssignmentRepository,
                                MissingCaseRepository missingCaseRepository,
+                               PartRepository partRepository,
+                               PartPurchaseOrderRepository partOrderRepository,
                                InAppNotificationService inAppNotificationService,
                                List<ChannelSender> channelSenders) {
         this.settingsRepository = settingsRepository;
@@ -110,6 +117,8 @@ public class ReminderServiceImpl implements ReminderService {
         this.equipmentRepository = equipmentRepository;
         this.loanerAssignmentRepository = loanerAssignmentRepository;
         this.missingCaseRepository = missingCaseRepository;
+        this.partRepository = partRepository;
+        this.partOrderRepository = partOrderRepository;
         this.inAppNotificationService = inAppNotificationService;
         this.senders = new EnumMap<>(NotificationChannel.class);
         for (ChannelSender sender : channelSenders) {
@@ -221,6 +230,7 @@ public class ReminderServiceImpl implements ReminderService {
         runWarrantyExpiryReminders(settings, today, counters);
         runLoanerReturnReminders(settings, today, counters);
         runMissingReminders(settings, today, counters);
+        runLowStockReminders(settings, today, counters);
         log.info("Reminder run {}: {} plan(s) due, {} log(s), {} sent, {} dry-run, "
                         + "{} not-configured, {} failed, {} skipped, {} duplicate(s)",
                 today, counters.plansChecked, counters.created, counters.sent, counters.dryRun,
@@ -371,6 +381,130 @@ public class ReminderServiceImpl implements ReminderService {
             }
         }
         return logs;
+    }
+
+    @Override
+    public List<ReminderDtos.LogResponse> sendPartNotice(
+            Part part, Collection<User> recipients,
+            String subject, String message, String triggerKey) {
+        ReminderSettings settings = loadSettings();
+        List<ReminderDtos.LogResponse> logs = new ArrayList<>();
+        for (User recipient : activeRecipients(recipients).values()) {
+            for (NotificationChannel channel : settings.getChannel().channels()) {
+                if (logRepository
+                        .existsByPartIdAndTriggerKeyAndRecipientUserIdAndChannel(
+                                part.getId(), triggerKey,
+                                recipient.getId(), channel)) {
+                    continue;
+                }
+                NotificationLog entry = dispatch(settings, null, null, null,
+                        null, null, null, null, triggerKey,
+                        recipient, channel, subject, message, null, part);
+                logs.add(toLogResponse(entry));
+            }
+        }
+        return logs;
+    }
+
+    /**
+     * هشدار روزانه قطعات زیر حداقل موجودی و تمام‌شده (گام ۱۴) در همان
+     * اجرای روزانه یادآوری: به مسئول انبار قطعه و سرپرست نت، با اعلان
+     * داخل برنامه و ایمیل/پیامک از مسیر یادآوری. برای اینکه ارسال
+     * تکراری بی‌معنا نشود، اگر از آخرین هشدار همین قطعه (دستی، هنگام
+     * عبور از حداقل، یا روزانه) کمتر از تکرار تنظیمات یادآوری گذشته
+     * باشد، هشدار تازه ساخته نمی‌شود.
+     */
+    private void runLowStockReminders(ReminderSettings settings,
+                                      LocalDate today, Counters counters) {
+        int repeat = settings.getOverdueRepeatDays();
+        for (Part part : partRepository.findLowStock()) {
+            Map<Long, User> recipients = new LinkedHashMap<>();
+            User responsible = part.getWarehouseResponsible();
+            if (responsible != null && responsible.isActive()) {
+                recipients.put(responsible.getId(), responsible);
+            }
+            addSupervisors(recipients);
+            if (recipients.isEmpty()) {
+                continue;
+            }
+            var last = logRepository
+                    .findTopByPartIdOrderByCreatedAtDescIdDesc(part.getId());
+            if (last.isPresent() && last.get().getCreatedAt() != null) {
+                long sinceLast = ChronoUnit.DAYS.between(
+                        last.get().getCreatedAt().toLocalDate(), today);
+                if (repeat <= 0 || sinceLast < repeat) {
+                    counters.duplicatesSkipped += recipients.size()
+                            * settings.getChannel().channels().size();
+                    continue;
+                }
+            }
+            String triggerKey = "LOW-" + today;
+            String title = lowStockTitle(part);
+            String message = lowStockMessage(part, openOrderQty(part));
+            inAppNotificationService.notifyPart(recipients.keySet(),
+                    title, message, part.getId(), triggerKey);
+            for (User recipient : recipients.values()) {
+                for (NotificationChannel channel
+                        : settings.getChannel().channels()) {
+                    if (logRepository
+                            .existsByPartIdAndTriggerKeyAndRecipientUserIdAndChannel(
+                                    part.getId(), triggerKey,
+                                    recipient.getId(), channel)) {
+                        counters.duplicatesSkipped++;
+                        continue;
+                    }
+                    NotificationLog entry = dispatch(settings, null, null,
+                            null, null, null, null, null, triggerKey,
+                            recipient, channel,
+                            "هشدار حداقل موجودی انبار قطعات — نگهدار سلامت",
+                            message, null, part);
+                    counters.add(entry.getStatus());
+                }
+            }
+        }
+    }
+
+    private int openOrderQty(Part part) {
+        return partOrderRepository.findByPartIdOrderByCreatedAtDescIdDesc(
+                        part.getId()).stream()
+                .filter(order -> order.getStatus().isOpen())
+                .mapToInt(order -> order.remainingQty()).sum();
+    }
+
+    public static String lowStockTitle(Part part) {
+        return part.getCurrentStock() <= 0
+                ? "اتمام موجودی قطعه: " + part.getName()
+                        + " (" + part.getCode() + ")"
+                : "هشدار حداقل موجودی قطعه: " + part.getName()
+                        + " (" + part.getCode() + ")";
+    }
+
+    public static String lowStockMessage(Part part, int openOrderQty) {
+        StringBuilder message = new StringBuilder();
+        message.append("موجودی «").append(part.getName()).append("» (")
+                .append(part.getCode()).append(") ")
+                .append(part.getCurrentStock()).append(" ")
+                .append(part.getUnit()).append(" است و از حداقل موجودی ")
+                .append(part.getMinStock()).append(" ")
+                .append(part.getUnit()).append(" کمتر شده است");
+        if (part.getCurrentStock() <= 0) {
+            message.append("؛ قطعه تمام شده است");
+        }
+        message.append(".");
+        if (part.getStorageLocation() != null
+                && !part.getStorageLocation().isBlank()) {
+            message.append(" محل انبار: ")
+                    .append(part.getStorageLocation()).append(".");
+        }
+        if (openOrderQty > 0) {
+            message.append(" برای این قطعه سفارش باز به تعداد ")
+                    .append(openOrderQty).append(" ").append(part.getUnit())
+                    .append(" در راه است.");
+        } else {
+            message.append(" سفارش بازی برای این قطعه ثبت نشده است؛")
+                    .append(" لطفاً سفارش خرید ثبت کنید.");
+        }
+        return message.toString();
     }
 
     private Map<Long, User> activeRecipients(Collection<User> recipients) {
@@ -1006,6 +1140,22 @@ public class ReminderServiceImpl implements ReminderService {
                                      NotificationChannel channel, String subject,
                                      String message,
                                      SameModelGroupAction groupAction) {
+        return dispatch(settings, plan, recall, contract, equipment,
+                loanerAssignment, missingCase, dueDate, triggerKey,
+                recipient, channel, subject, message, groupAction, null);
+    }
+
+    private NotificationLog dispatch(ReminderSettings settings, PmPlan plan,
+                                     Recall recall, ServiceContract contract,
+                                     Equipment equipment,
+                                     LoanerAssignment loanerAssignment,
+                                     MissingCase missingCase,
+                                     LocalDate dueDate,
+                                     String triggerKey, User recipient,
+                                     NotificationChannel channel, String subject,
+                                     String message,
+                                     SameModelGroupAction groupAction,
+                                     Part part) {
         NotificationLog entry = baseLog(plan, triggerKey, recipient, channel, message);
         entry.setRecall(recall);
         entry.setServiceContract(contract);
@@ -1013,6 +1163,7 @@ public class ReminderServiceImpl implements ReminderService {
         entry.setLoanerAssignment(loanerAssignment);
         entry.setMissingCase(missingCase);
         entry.setGroupAction(groupAction);
+        entry.setPart(part);
         entry.setDueDate(dueDate);
         String destination = channel == NotificationChannel.SMS
                 ? recipient.getMobile() : recipient.getEmail();

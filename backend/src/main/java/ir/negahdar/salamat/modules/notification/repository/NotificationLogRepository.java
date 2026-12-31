@@ -62,4 +62,16 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
 
     List<NotificationLog> findTop50ByGroupActionIdOrderByCreatedAtDescIdDesc(
             Long groupActionId);
+
+    /** جلوگیری از ارسال تکراری همان هشدار حداقل موجودی قطعه (گام ۱۴). */
+    boolean existsByPartIdAndTriggerKeyAndRecipientUserIdAndChannel(
+            Long partId, String triggerKey, Long recipientUserId,
+            NotificationChannel channel);
+
+    List<NotificationLog> findTop50ByPartIdOrderByCreatedAtDescIdDesc(
+            Long partId);
+
+    /** آخرین هشدار قطعه؛ برای تکرار روزانه بدون ارسال تکراری بی‌معنا. */
+    java.util.Optional<NotificationLog>
+            findTopByPartIdOrderByCreatedAtDescIdDesc(Long partId);
 }

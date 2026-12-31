@@ -6,6 +6,7 @@ import ir.negahdar.salamat.modules.contract.model.ServiceContract;
 import ir.negahdar.salamat.modules.equipment.model.Equipment;
 import ir.negahdar.salamat.modules.loaner.model.LoanerAssignment;
 import ir.negahdar.salamat.modules.missing.model.MissingCase;
+import ir.negahdar.salamat.modules.inventory.model.Part;
 import ir.negahdar.salamat.modules.planned.model.PmPlan;
 import ir.negahdar.salamat.modules.samemodel.model.SameModelGroupAction;
 import jakarta.persistence.Column;
@@ -79,6 +80,11 @@ public class NotificationLog {
     @JoinColumn(name = "group_action_id")
     private SameModelGroupAction groupAction;
 
+    /** قطعه مرتبط هشدار حداقل موجودی انبار (گام ۱۴). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "part_id")
+    private Part part;
+
     @Column(name = "due_date")
     private LocalDate dueDate;
 
@@ -129,6 +135,8 @@ public class NotificationLog {
     public void setMissingCase(MissingCase missingCase) { this.missingCase = missingCase; }
     public SameModelGroupAction getGroupAction() { return groupAction; }
     public void setGroupAction(SameModelGroupAction groupAction) { this.groupAction = groupAction; }
+    public Part getPart() { return part; }
+    public void setPart(Part part) { this.part = part; }
     public LocalDate getDueDate() { return dueDate; }
     public void setDueDate(LocalDate dueDate) { this.dueDate = dueDate; }
     public String getTriggerKey() { return triggerKey; }

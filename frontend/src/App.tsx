@@ -11,6 +11,7 @@ import ContractPage from './pages/ContractPage.tsx';
 import LoanerPage from './pages/LoanerPage.tsx';
 import MissingPage from './pages/MissingPage.tsx';
 import SameModelPage from './pages/SameModelPage.tsx';
+import InventoryPage from './pages/InventoryPage.tsx';
 import type { SameModelGroupKey } from './types.ts';
 import RepairRequestPage from './pages/RepairRequestPage.tsx';
 import WorkOrderDetailPage from './pages/WorkOrderDetailPage.tsx';
@@ -51,6 +52,7 @@ type Route =
   | { name: 'loaners'; assignmentId?: number }
   | { name: 'missing'; caseId?: number }
   | { name: 'samemodel'; group?: SameModelGroupKey }
+  | { name: 'inventory'; partId?: number }
   | { name: 'repair' }
   | { name: 'workorders' }
   | { name: 'myworkorders' }
@@ -83,6 +85,7 @@ const MENU: MenuEntry[] = [
   { kind: 'leaf', route: 'assistant', label: 'دستیار چتی', icon: 'chat' },
   { kind: 'leaf', route: 'list', label: 'تجهیزات', icon: 'monitor' },
   { kind: 'leaf', route: 'scan', label: 'اسکن QR دستگاه', icon: 'qr' },
+  { kind: 'leaf', route: 'inventory', label: 'انبار قطعات', icon: 'box' },
   {
     kind: 'group',
     key: 'planned',
@@ -273,6 +276,9 @@ export default function App() {
                 setRoute({ name: 'missing', caseId: id })
               }
               onOpenSameModel={() => setRoute({ name: 'samemodel' })}
+              onOpenInventory={(id) =>
+                setRoute({ name: 'inventory', partId: id })
+              }
               onOpenEquipment={openEquipment}
             />
             <span className="header-user-name">
@@ -400,6 +406,12 @@ export default function App() {
               onOpenSameModel={(group) =>
                 setRoute({ name: 'samemodel', group })
               }
+              onOpenInventory={(partId) =>
+                setRoute({ name: 'inventory', partId })
+              }
+              onOpenWorkOrder={(id) =>
+                setRoute({ name: 'workorder', workOrderId: id })
+              }
               onOpenEquipment={openEquipment}
             />
           )}
@@ -478,6 +490,18 @@ export default function App() {
               }
               focusGroup={route.group ?? null}
               onOpenEquipment={openEquipment}
+            />
+          )}
+          {route.name === 'inventory' && (
+            <InventoryPage
+              canManage={
+                user.roleName === 'مدیر سیستم' || user.roleName === 'سرپرست نت'
+              }
+              focusPartId={route.partId ?? null}
+              onOpenEquipment={openEquipment}
+              onOpenWorkOrder={(id) =>
+                setRoute({ name: 'workorder', workOrderId: id })
+              }
             />
           )}
           {route.name === 'calendar' && (

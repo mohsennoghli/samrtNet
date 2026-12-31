@@ -31,7 +31,8 @@ export type IconName =
   | 'qr'
   | 'shield'
   | 'swap'
-  | 'alert';
+  | 'alert'
+  | 'box';
 
 const PATHS: Record<IconName, ReactNode> = {
   home: (
@@ -242,6 +243,13 @@ const PATHS: Record<IconName, ReactNode> = {
       <path d="M12 3 2.5 20h19z" />
       <path d="M12 9v5" />
       <path d="M12 17.5h.01" />
+    </>
+  ),
+  box: (
+    <>
+      <path d="M21 8 12 3 3 8v8l9 5 9-5V8Z" />
+      <path d="M3 8l9 5 9-5" />
+      <path d="M12 13v8" />
     </>
   ),
 };

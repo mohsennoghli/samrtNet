@@ -38,14 +38,14 @@ public class InAppNotificationService {
     public void notifyUsers(Collection<Long> userIds, Long excludeUserId,
                             String title, String message, Long workOrderId) {
         notify(userIds, excludeUserId, title, message, workOrderId, null,
-                null, null, null, null, null, null);
+                null, null, null, null, null, null, null);
     }
 
     /** اعلان فراخوان (گام ۹)؛ کلیک روی آن صفحه فراخوان‌ها را باز می‌کند. */
     public int notifyRecall(Collection<Long> userIds, String title,
                             String message, Long recallId) {
         return notify(userIds, null, title, message, null, recallId,
-                null, null, null, null, null, null);
+                null, null, null, null, null, null, null);
     }
 
     /**
@@ -56,7 +56,7 @@ public class InAppNotificationService {
                               String message, Long contractId,
                               String triggerKey) {
         return notify(userIds, null, title, message, null, null,
-                contractId, null, null, null, triggerKey, null);
+                contractId, null, null, null, triggerKey, null, null);
     }
 
     /** اعلان هشدار انقضای گارانتی (گام ۱۰)؛ کلیک پرونده دستگاه را باز می‌کند. */
@@ -64,7 +64,7 @@ public class InAppNotificationService {
                               String message, Long equipmentId,
                               String triggerKey) {
         return notify(userIds, null, title, message, null, null,
-                null, equipmentId, null, null, triggerKey, null);
+                null, equipmentId, null, null, triggerKey, null, null);
     }
 
     /**
@@ -76,7 +76,7 @@ public class InAppNotificationService {
                             String message, Long loanerAssignmentId,
                             String triggerKey) {
         return notify(userIds, null, title, message, null, null,
-                null, null, loanerAssignmentId, null, triggerKey, null);
+                null, null, loanerAssignmentId, null, triggerKey, null, null);
     }
 
     /**
@@ -88,7 +88,7 @@ public class InAppNotificationService {
                              String message, Long missingCaseId,
                              String triggerKey) {
         return notify(userIds, null, title, message, null, null,
-                null, null, null, missingCaseId, triggerKey, null);
+                null, null, null, missingCaseId, triggerKey, null, null);
     }
 
     /**
@@ -99,7 +99,18 @@ public class InAppNotificationService {
     public int notifySameModel(Collection<Long> userIds, String title,
                                String message, Long groupActionId) {
         return notify(userIds, null, title, message, null, null,
-                null, null, null, null, null, groupActionId);
+                null, null, null, null, null, groupActionId, null);
+    }
+
+    /**
+     * اعلان هشدار حداقل موجودی قطعه (گام ۱۴)؛ کلیک روی آن صفحه انبار
+     * قطعات را باز می‌کند و همان کلید ماشه به همان کاربر دوبار اعلان
+     * نمی‌سازد.
+     */
+    public int notifyPart(Collection<Long> userIds, String title,
+                          String message, Long partId, String triggerKey) {
+        return notify(userIds, null, title, message, null, null,
+                null, null, null, null, triggerKey, null, partId);
     }
 
     private int notify(Collection<Long> userIds, Long excludeUserId,
@@ -107,7 +118,7 @@ public class InAppNotificationService {
                        Long recallId, Long serviceContractId,
                        Long equipmentId, Long loanerAssignmentId,
                        Long missingCaseId, String triggerKey,
-                       Long groupActionId) {
+                       Long groupActionId, Long partId) {
         LinkedHashSet<Long> targets = new LinkedHashSet<>();
         for (Long userId : userIds) {
             if (userId != null && !userId.equals(excludeUserId)) {
@@ -144,6 +155,12 @@ public class InAppNotificationService {
                                     userId, missingCaseId, triggerKey)) {
                 continue;
             }
+            if (triggerKey != null && partId != null
+                    && notificationRepository
+                            .existsByUserIdAndPartIdAndTriggerKey(
+                                    userId, partId, triggerKey)) {
+                continue;
+            }
             UserNotification notification = new UserNotification();
             notification.setUser(user);
             notification.setTitle(title);
@@ -155,6 +172,7 @@ public class InAppNotificationService {
             notification.setLoanerAssignmentId(loanerAssignmentId);
             notification.setMissingCaseId(missingCaseId);
             notification.setGroupActionId(groupActionId);
+            notification.setPartId(partId);
             notification.setTriggerKey(triggerKey);
             notification.setRead(false);
             notification.setCreatedAt(LocalDateTime.now());
@@ -185,7 +203,7 @@ public class InAppNotificationService {
         return new UserNotificationDtos.Response(
                 n.getId(), n.getTitle(), n.getMessage(), n.getWorkOrderId(),
                 n.getRecallId(), n.getServiceContractId(), n.getEquipmentId(),
-                n.getLoanerAssignmentId(), n.getMissingCaseId(), n.getGroupActionId(),
+                n.getLoanerAssignmentId(), n.getMissingCaseId(), n.getGroupActionId(), n.getPartId(),
                 n.isRead(), n.getCreatedAt());
     }
 }

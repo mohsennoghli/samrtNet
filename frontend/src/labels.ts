@@ -446,3 +446,18 @@ export const SAME_MODEL_PM_STATE_LABELS: Record<string, string> = {
   NO_PLAN: 'بدون برنامه PM',
   SCRAPPED: 'اسقاط‌شده',
 };
+
+// انبار قطعات کامل (گام ۱۴)
+export const PART_STOCK_STATE_LABELS: Record<string, string> = {
+  OK: 'کافی',
+  LOW: 'زیر حداقل',
+  OUT: 'تمام‌شده',
+};
+
+export const PART_ORDER_STATUS_LABELS: Record<string, string> = {
+  REGISTERED: 'ثبت‌شده',
+  ORDERED: 'سفارش‌شده',
+  PARTIAL: 'تحویل جزئی',
+  FULFILLED: 'تحویل کامل',
+  CANCELLED: 'لغو شده',
+};

@@ -836,8 +836,8 @@ public class SameModelServiceImpl implements SameModelService {
             if (part.getUnitPrice() == null) {
                 continue;
             }
-            BigDecimal cost = part.getUnitPrice()
-                    .multiply(BigDecimal.valueOf(part.getQty()));
+            // هزینه خالص: برگشت قطعه مصرف‌نشده هزینه ندارد (گام ۱۴).
+            BigDecimal cost = part.netCost();
             costs.merge(part.getWorkOrder().getId(), cost, BigDecimal::add);
         }
         return costs;

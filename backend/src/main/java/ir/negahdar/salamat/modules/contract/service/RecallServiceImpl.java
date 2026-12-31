@@ -26,6 +26,7 @@ import ir.negahdar.salamat.modules.identity.repository.UserRepository;
 import ir.negahdar.salamat.modules.identity.service.AppUserDetails;
 import ir.negahdar.salamat.modules.identity.service.SecurityAuthorities;
 import ir.negahdar.salamat.modules.inventory.model.Part;
+import ir.negahdar.salamat.modules.inventory.repository.PartEquipmentRepository;
 import ir.negahdar.salamat.modules.inventory.repository.PartRepository;
 import ir.negahdar.salamat.modules.notification.model.NotificationLog;
 import ir.negahdar.salamat.modules.notification.repository.NotificationLogRepository;
@@ -92,6 +93,7 @@ public class RecallServiceImpl implements RecallService {
     private final ManufacturerRepository manufacturerRepository;
     private final PartRepository partRepository;
     private final WorkOrderPartRepository workOrderPartRepository;
+    private final PartEquipmentRepository partEquipmentRepository;
     private final UserRepository userRepository;
     private final NotificationLogRepository notificationLogRepository;
     private final InAppNotificationService inAppNotificationService;
@@ -105,6 +107,7 @@ public class RecallServiceImpl implements RecallService {
                              ManufacturerRepository manufacturerRepository,
                              PartRepository partRepository,
                              WorkOrderPartRepository workOrderPartRepository,
+                             PartEquipmentRepository partEquipmentRepository,
                              UserRepository userRepository,
                              NotificationLogRepository notificationLogRepository,
                              InAppNotificationService inAppNotificationService,
@@ -117,6 +120,7 @@ public class RecallServiceImpl implements RecallService {
         this.manufacturerRepository = manufacturerRepository;
         this.partRepository = partRepository;
         this.workOrderPartRepository = workOrderPartRepository;
+        this.partEquipmentRepository = partEquipmentRepository;
         this.userRepository = userRepository;
         this.notificationLogRepository = notificationLogRepository;
         this.inAppNotificationService = inAppNotificationService;
@@ -281,10 +285,18 @@ public class RecallServiceImpl implements RecallService {
                     "دست‌کم یک معیار مشمول مشخص کنید: سازنده، مدل، سریال، "
                             + "بازه سریال، قطعه یا دستگاه دستی");
         }
-        Set<Long> partEquipmentIds = criteria.partId() == null ? null
-                : new LinkedHashSet<>(
-                        workOrderPartRepository.findEquipmentIdsByPartId(
-                                criteria.partId()));
+        // قطعه مشمول: هم دستگاه‌هایی که قطعه روی دستور کارشان مصرف
+        // شده و هم دستگاه‌های مرتبط قطعه در انبار (گام ۱۴).
+        Set<Long> partEquipmentIds = null;
+        Set<Long> consumedEquipmentIds = Set.of();
+        if (criteria.partId() != null) {
+            consumedEquipmentIds = new LinkedHashSet<>(
+                    workOrderPartRepository.findEquipmentIdsByPartId(
+                            criteria.partId()));
+            partEquipmentIds = new LinkedHashSet<>(consumedEquipmentIds);
+            partEquipmentIds.addAll(partEquipmentRepository
+                    .findEquipmentIdsByPartId(criteria.partId()));
+        }
         boolean hasAutoCriterion = criteria.manufacturerId() != null
                 || notBlank(criteria.model()) || !serialList.isEmpty()
                 || hasSerialRange || criteria.partId() != null;
@@ -334,7 +346,10 @@ public class RecallServiceImpl implements RecallService {
                     if (!partEquipmentIds.contains(equipment.getId())) {
                         continue;
                     }
-                    reasons.add("قطعه مشمول روی دستور کار این دستگاه مصرف شده است");
+                    reasons.add(consumedEquipmentIds.contains(
+                            equipment.getId())
+                            ? "قطعه مشمول روی دستور کار این دستگاه مصرف شده است"
+                            : "این دستگاه از دستگاه‌های مرتبط قطعه مشمول در انبار است");
                 }
                 result.put(equipment.getId(),
                         new Match(equipment, String.join("؛ ", reasons)));

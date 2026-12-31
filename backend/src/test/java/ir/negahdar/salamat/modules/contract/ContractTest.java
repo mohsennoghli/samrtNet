@@ -442,8 +442,10 @@ class ContractTest {
         // ۱۴ لاگ PM/فراخوان + ۸ لاگ قرارداد + ۷ لاگ گارانتی
         // + ۵ لاگ هشدار برگشت جایگزین معوق گام ۱۱
         // + ۷ لاگ هشدار پیدا نشد و UTL گام ۱۲
+        // + ۸ لاگ هشدار حداقل موجودی انبار گام ۱۴ (المنت زیر حداقل و
+        // باتری تمام‌شده؛ مسئول انبار و سرپرست، هر دو کانال)
         // (۵ لاگ نمونه هشدار امروز از قبل هست و تکراری حساب می‌شود).
-        assertEquals(47, first.remindersCreated());
+        assertEquals(55, first.remindersCreated());
         assertEquals(5, first.duplicatesSkipped());
 
         var triggers = notificationLogRepository.findAll().stream()

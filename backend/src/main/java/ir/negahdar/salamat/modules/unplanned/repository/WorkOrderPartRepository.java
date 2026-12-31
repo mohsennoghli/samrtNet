@@ -12,4 +12,16 @@ public interface WorkOrderPartRepository extends JpaRepository<WorkOrderPart, Lo
     @Query("SELECT DISTINCT wop.workOrder.equipment.id FROM WorkOrderPart wop "
             + "WHERE wop.part.id = :partId")
     List<Long> findEquipmentIdsByPartId(@Param("partId") Long partId);
+
+    /** قطعات مصرفی یک دستور کار، به ترتیب ثبت (گام ۱۴). */
+    List<WorkOrderPart> findByWorkOrderIdOrderByIdAsc(Long workOrderId);
+
+    /** مصرف‌های یک قطعه روی دستور کارها، تازه‌ترین اول (گام ۱۴). */
+    List<WorkOrderPart> findTop50ByPartIdOrderByIdDesc(Long partId);
+
+    /** همه مصرف‌های قطعه روی دستور کارهای یک دستگاه (پرونده دستگاه). */
+    @Query("SELECT wop FROM WorkOrderPart wop "
+            + "WHERE wop.workOrder.equipment.id = :equipmentId "
+            + "ORDER BY wop.id DESC")
+    List<WorkOrderPart> findByEquipmentId(@Param("equipmentId") Long equipmentId);
 }

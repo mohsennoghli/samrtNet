@@ -4680,3 +4680,103 @@ textarea {
 .samemodel-page .table-wrap table {
   min-width: 920px;
 }
+
+/* انبار قطعات کامل (گام ۱۴) */
+.inventory-page h3 {
+  margin-top: 1.5rem;
+}
+.inventory-page .table-wrap table,
+.inventory-panel .table-wrap table {
+  min-width: 860px;
+}
+.inventory-selected {
+  background: #ecfdf5;
+}
+.inventory-state-OK {
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #6ee7b7;
+}
+.inventory-state-LOW {
+  background: #fff7ed;
+  color: #9a3412;
+  border: 1px solid #fdba74;
+}
+.inventory-state-OUT {
+  background: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+.inventory-order-REGISTERED {
+  background: #f3f4f6;
+  color: #374151;
+  border: 1px solid #d1d5db;
+}
+.inventory-order-ORDERED {
+  background: #eff6ff;
+  color: #1e40af;
+  border: 1px solid #93c5fd;
+}
+.inventory-order-PARTIAL {
+  background: #fff7ed;
+  color: #9a3412;
+  border: 1px solid #fdba74;
+}
+.inventory-order-FULFILLED {
+  background: #ecfdf5;
+  color: #065f46;
+  border: 1px solid #6ee7b7;
+}
+.inventory-order-CANCELLED {
+  background: #fef2f2;
+  color: #991b1b;
+  border: 1px solid #fca5a5;
+}
+.inventory-equipment-checks {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.4rem 1rem;
+  max-height: 220px;
+  overflow-y: auto;
+  border: 2px solid var(--border);
+  border-radius: 10px;
+  padding: 0.75rem 1rem;
+}
+.inventory-check {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  font-weight: 400;
+}
+.inventory-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin: 1rem 0;
+}
+.inventory-movement-forms {
+  align-items: start;
+  margin-bottom: 1rem;
+}
+.inventory-order-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.inventory-receive {
+  margin-top: 1rem;
+}
+.inventory-return {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.inventory-return input {
+  width: 72px;
+  padding: 0.35rem 0.5rem;
+  border: 2px solid var(--border);
+  border-radius: 8px;
+}
+.inventory-low {
+  border-top: 4px solid var(--danger);
+}
