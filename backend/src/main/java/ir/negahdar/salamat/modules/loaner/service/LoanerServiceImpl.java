@@ -275,9 +275,13 @@ public class LoanerServiceImpl implements LoanerService {
             throw new ConflictException("دستگاه " + equipment.getCode()
                     + " از قبل در استخر جایگزین ثبت شده است.");
         }
-        if (equipment.getStatus() == EquipmentStatus.SCRAPPED) {
-            throw new ConflictException("دستگاه اسقاط‌شده نمی‌تواند "
-                    + "دستگاه جایگزین باشد.");
+        if (equipment.getStatus() == EquipmentStatus.SCRAPPED
+                || equipment.getStatus() == EquipmentStatus.MISSING
+                || equipment.getStatus()
+                        == EquipmentStatus.UNABLE_TO_LOCATE) {
+            throw new ConflictException("دستگاه «"
+                    + equipment.getStatus().label()
+                    + "» نمی‌تواند دستگاه جایگزین باشد.");
         }
         Location from = equipment.getLocation();
         equipment.setLoaner(true);
@@ -349,13 +353,23 @@ public class LoanerServiceImpl implements LoanerService {
         }
         if (loaner.getStatus() == EquipmentStatus.IN_REPAIR
                 || loaner.getStatus() == EquipmentStatus.STOPPED
-                || loaner.getStatus() == EquipmentStatus.SCRAPPED) {
+                || loaner.getStatus() == EquipmentStatus.SCRAPPED
+                || loaner.getStatus() == EquipmentStatus.MISSING
+                || loaner.getStatus()
+                        == EquipmentStatus.UNABLE_TO_LOCATE) {
             throw new ConflictException("دستگاه جایگزین " + loaner.getCode()
                     + " خارج از سرویس است و قابل تحویل به بخش نیست.");
         }
         if (broken.getStatus() == EquipmentStatus.SCRAPPED) {
             throw new ConflictException("دستگاه اصلی " + broken.getCode()
                     + " اسقاط شده است و جایگزین نمی‌گیرد.");
+        }
+        if (broken.getStatus() == EquipmentStatus.MISSING
+                || broken.getStatus()
+                        == EquipmentStatus.UNABLE_TO_LOCATE) {
+            throw new ConflictException("دستگاه اصلی " + broken.getCode()
+                    + " پیدا نشده است؛ جایگزین برای دستگاه پیدا‌نشده "
+                    + "تحویل نمی‌شود.");
         }
         LoanerAssignment openBroken = assignmentRepository
                 .findFirstByBrokenEquipmentIdAndReturnedAtIsNullOrderByAssignedAtDescIdDesc(
@@ -637,6 +651,15 @@ public class LoanerServiceImpl implements LoanerService {
             throw new ConflictException("دستگاه جایگزین "
                     + equipment.getCode() + " الان در بخش در استفاده است؛ "
                     + "جابه‌جایی آن با برگشت جایگزین ثبت می‌شود.");
+        }
+        if (equipment.getStatus() == EquipmentStatus.MISSING
+                || equipment.getStatus()
+                        == EquipmentStatus.UNABLE_TO_LOCATE
+                || equipment.getStatus() == EquipmentStatus.SCRAPPED) {
+            throw new ConflictException("دستگاه " + equipment.getCode()
+                    + " در وضعیت «" + equipment.getStatus().label()
+                    + "» است و جابه‌جا نمی‌شود؛ پیدا شدن یا اسقاطش را "
+                    + "در صفحه «دستگاه پیدا نشد و UTL» ثبت کنید.");
         }
         User responsible = dto.responsibleUserId() == null ? currentUser()
                 : userRepository.findById(dto.responsibleUserId())

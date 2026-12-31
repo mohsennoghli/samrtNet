@@ -18,6 +18,7 @@ import RiskPanel from '../components/RiskPanel.tsx';
 import RecallPanel from '../components/RecallPanel.tsx';
 import ContractPanel from '../components/ContractPanel.tsx';
 import LoanerPanel from '../components/LoanerPanel.tsx';
+import MissingPanel from '../components/MissingPanel.tsx';
 
 interface EquipmentDetailPageProps {
   equipmentId: number;
@@ -25,6 +26,7 @@ interface EquipmentDetailPageProps {
   onOpenRecalls?: () => void;
   onOpenContracts?: () => void;
   onOpenLoaners?: () => void;
+  onOpenMissing?: () => void;
 }
 
 const STATUS_LABELS: Record<EquipmentStatus, string> = {
@@ -32,6 +34,8 @@ const STATUS_LABELS: Record<EquipmentStatus, string> = {
   IN_REPAIR: 'در حال تعمیر',
   STOPPED: 'متوقف',
   RESERVED: 'رزرو شده',
+  MISSING: 'پیدا نشد',
+  UNABLE_TO_LOCATE: 'UTL — پیدا نشد',
   SCRAPPED: 'اسقاط شده',
 };
 
@@ -65,7 +69,7 @@ function Spec({
   );
 }
 
-export default function EquipmentDetailPage({ equipmentId, onBack, onOpenRecalls, onOpenContracts, onOpenLoaners }: EquipmentDetailPageProps) {
+export default function EquipmentDetailPage({ equipmentId, onBack, onOpenRecalls, onOpenContracts, onOpenLoaners, onOpenMissing }: EquipmentDetailPageProps) {
   const [equipment, setEquipment] = useState<Equipment | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -235,6 +239,12 @@ export default function EquipmentDetailPage({ equipmentId, onBack, onOpenRecalls
         <section className="detail-section">
           <h2>دستگاه جایگزین و جابه‌جایی</h2>
           <LoanerPanel equipmentId={equipment.id} onOpenLoaners={onOpenLoaners} />
+        </section>
+
+        {/* پیدا نشد، UTL و اسقاط با سابقه کامل (گام ۱۲) */}
+        <section className="detail-section">
+          <h2>پیدا نشد، UTL و اسقاط</h2>
+          <MissingPanel equipmentId={equipment.id} onOpenMissing={onOpenMissing} />
         </section>
 
         {/* عکس و سند دستگاه: آپلود، پیش‌نمایش، دانلود و حذف */}

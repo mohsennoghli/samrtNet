@@ -18,6 +18,9 @@ import ir.negahdar.salamat.modules.equipment.repository.EquipmentRepository;
 import ir.negahdar.salamat.modules.identity.model.User;
 import ir.negahdar.salamat.modules.loaner.model.LoanerAssignment;
 import ir.negahdar.salamat.modules.loaner.repository.LoanerAssignmentRepository;
+import ir.negahdar.salamat.modules.missing.model.MissingCase;
+import ir.negahdar.salamat.modules.missing.model.MissingCaseState;
+import ir.negahdar.salamat.modules.missing.repository.MissingCaseRepository;
 import ir.negahdar.salamat.modules.identity.repository.UserRepository;
 import ir.negahdar.salamat.modules.notification.model.NotificationChannel;
 import ir.negahdar.salamat.modules.notification.model.NotificationLog;
@@ -74,6 +77,7 @@ public class ReminderServiceImpl implements ReminderService {
     private final ServiceContractEquipmentRepository contractEquipmentRepository;
     private final EquipmentRepository equipmentRepository;
     private final LoanerAssignmentRepository loanerAssignmentRepository;
+    private final MissingCaseRepository missingCaseRepository;
     private final InAppNotificationService inAppNotificationService;
     private final Map<NotificationChannel, ChannelSender> senders;
 
@@ -89,6 +93,7 @@ public class ReminderServiceImpl implements ReminderService {
                                ServiceContractEquipmentRepository contractEquipmentRepository,
                                EquipmentRepository equipmentRepository,
                                LoanerAssignmentRepository loanerAssignmentRepository,
+                               MissingCaseRepository missingCaseRepository,
                                InAppNotificationService inAppNotificationService,
                                List<ChannelSender> channelSenders) {
         this.settingsRepository = settingsRepository;
@@ -103,6 +108,7 @@ public class ReminderServiceImpl implements ReminderService {
         this.contractEquipmentRepository = contractEquipmentRepository;
         this.equipmentRepository = equipmentRepository;
         this.loanerAssignmentRepository = loanerAssignmentRepository;
+        this.missingCaseRepository = missingCaseRepository;
         this.inAppNotificationService = inAppNotificationService;
         this.senders = new EnumMap<>(NotificationChannel.class);
         for (ChannelSender sender : channelSenders) {
@@ -213,6 +219,7 @@ public class ReminderServiceImpl implements ReminderService {
         runContractExpiryReminders(settings, today, counters);
         runWarrantyExpiryReminders(settings, today, counters);
         runLoanerReturnReminders(settings, today, counters);
+        runMissingReminders(settings, today, counters);
         log.info("Reminder run {}: {} plan(s) due, {} log(s), {} sent, {} dry-run, "
                         + "{} not-configured, {} failed, {} skipped, {} duplicate(s)",
                 today, counters.plansChecked, counters.created, counters.sent, counters.dryRun,
@@ -312,6 +319,30 @@ public class ReminderServiceImpl implements ReminderService {
                 NotificationLog entry = dispatch(settings, null, null, null,
                         null, assignment, assignment.getExpectedReturnDate(),
                         triggerKey, recipient, channel, subject, message);
+                logs.add(toLogResponse(entry));
+            }
+        }
+        return logs;
+    }
+
+    @Override
+    public List<ReminderDtos.LogResponse> sendMissingNotice(
+            MissingCase missingCase, Collection<User> recipients,
+            String subject, String message, String triggerKey) {
+        ReminderSettings settings = loadSettings();
+        List<ReminderDtos.LogResponse> logs = new ArrayList<>();
+        for (User recipient : activeRecipients(recipients).values()) {
+            for (NotificationChannel channel : settings.getChannel().channels()) {
+                if (logRepository
+                        .existsByMissingCaseIdAndTriggerKeyAndRecipientUserIdAndChannel(
+                                missingCase.getId(), triggerKey,
+                                recipient.getId(), channel)) {
+                    continue;
+                }
+                NotificationLog entry = dispatch(settings, null, null, null,
+                        null, null, missingCase,
+                        missingCase.getSearchDeadline(), triggerKey,
+                        recipient, channel, subject, message);
                 logs.add(toLogResponse(entry));
             }
         }
@@ -552,6 +583,144 @@ public class ReminderServiceImpl implements ReminderService {
                                 + assignment.getReceiverName() + ".");
     }
 
+    /**
+     * هشدار دستگاه پیدا‌نشده و UTL (گام ۱۲) در همان اجرای روزانه
+     * یادآوری: یک روز قبل از مهلت جستجو، روز مهلت و بعد از آن
+     * (معوق) با تکرار تنظیمات یادآوری تا وقتی دستگاه پیدا شود یا
+     * UTL شود؛ برای UTL هم با همان تکرار تا پیدا شدن یا اسقاط.
+     * گیرنده مسئول جستجو، مسئول دستگاه و سرپرست نت‌اند و هم اعلان
+     * داخل برنامه می‌گیرند و هم ایمیل/پیامک از مسیر یادآوری.
+     */
+    private void runMissingReminders(ReminderSettings settings,
+                                     LocalDate today,
+                                     Counters counters) {
+        List<MissingCase> searching = missingCaseRepository
+                .findByStateAndSearchDeadlineLessThanEqualOrderBySearchDeadlineAsc(
+                        MissingCaseState.SEARCHING, today.plusDays(1));
+        for (MissingCase missingCase : searching) {
+            long daysLeft = ChronoUnit.DAYS.between(today,
+                    missingCase.getSearchDeadline());
+            String triggerKey = missingTriggerKey(settings, daysLeft, today);
+            if (triggerKey == null) {
+                continue;
+            }
+            sendMissingReminder(settings, missingCase, triggerKey,
+                    "هشدار مهلت جستجوی دستگاه پیدا‌نشده: "
+                            + missingCase.getEquipment().getCode(),
+                    missingSearchMessage(missingCase, daysLeft), counters);
+        }
+        for (MissingCase missingCase : missingCaseRepository
+                .findByStateOrderByUtlAtAsc(MissingCaseState.UTL)) {
+            if (missingCase.getUtlAt() == null) {
+                continue;
+            }
+            long utlDays = ChronoUnit.DAYS.between(
+                    missingCase.getUtlAt().toLocalDate(), today);
+            int repeat = settings.getOverdueRepeatDays();
+            if (repeat <= 0 || utlDays <= 0 || utlDays % repeat != 0) {
+                continue;
+            }
+            sendMissingReminder(settings, missingCase,
+                    "UTL-" + today,
+                    "هشدار UTL — دستگاه پیدا نشد: "
+                            + missingCase.getEquipment().getCode(),
+                    utlMessage(missingCase), counters);
+        }
+    }
+
+    private void sendMissingReminder(ReminderSettings settings,
+                                     MissingCase missingCase,
+                                     String triggerKey, String title,
+                                     String message, Counters counters) {
+        Map<Long, User> recipients = new LinkedHashMap<>();
+        if (missingCase.getSearchResponsible() != null
+                && missingCase.getSearchResponsible().isActive()) {
+            recipients.put(missingCase.getSearchResponsible().getId(),
+                    missingCase.getSearchResponsible());
+        }
+        User responsible = missingCase.getEquipment().getResponsibleUser();
+        if (responsible != null && responsible.isActive()) {
+            recipients.putIfAbsent(responsible.getId(), responsible);
+        }
+        addSupervisors(recipients);
+        inAppNotificationService.notifyMissing(recipients.keySet(),
+                title, message, missingCase.getId(), triggerKey);
+        for (User recipient : recipients.values()) {
+            for (NotificationChannel channel
+                    : settings.getChannel().channels()) {
+                if (logRepository
+                        .existsByMissingCaseIdAndTriggerKeyAndRecipientUserIdAndChannel(
+                                missingCase.getId(), triggerKey,
+                                recipient.getId(), channel)) {
+                    counters.duplicatesSkipped++;
+                    continue;
+                }
+                NotificationLog entry = dispatch(settings, null, null,
+                        null, null, null, missingCase,
+                        missingCase.getSearchDeadline(), triggerKey,
+                        recipient, channel,
+                        "هشدار دستگاه پیدا‌نشده و UTL — نگهدار سلامت",
+                        message);
+                counters.add(entry.getStatus());
+            }
+        }
+    }
+
+    /**
+     * کلید ماشه هشدار جستجو: یک روز قبل و روز مهلت «MISSING-D<روز>»
+     * و معوق «MISSING-OVERDUE-<امروز>» با تکرار تنظیمات یادآوری.
+     */
+    static String missingTriggerKey(ReminderSettings settings,
+                                    long daysLeft, LocalDate today) {
+        if (daysLeft == 1 || daysLeft == 0) {
+            return "MISSING-D" + daysLeft;
+        }
+        if (daysLeft > 0) {
+            return null;
+        }
+        int repeat = settings.getOverdueRepeatDays();
+        if (repeat <= 0) {
+            return null;
+        }
+        long overdueDays = -daysLeft;
+        return (overdueDays - 1) % repeat == 0
+                ? "MISSING-OVERDUE-" + today : null;
+    }
+
+    public static String missingSearchMessage(MissingCase missingCase,
+                                              long daysLeft) {
+        Equipment equipment = missingCase.getEquipment();
+        String lastKnown = missingCase.getLastKnownLocation() == null
+                ? "—" : missingCase.getLastKnownLocation().getName();
+        return equipment.getName() + " (" + equipment.getCode()
+                + ") پیدا نشده است؛ آخرین محل مشاهده " + lastKnown
+                + " و مهلت جستجو "
+                + JalaliDate.format(missingCase.getSearchDeadline())
+                + (daysLeft > 0
+                        ? " است (فردا)؛ لطفاً جستجو را تمام و نتیجه را ثبت کنید."
+                        : daysLeft == 0
+                                ? " امروز است؛ اگر پیدا نشد، پرونده برای تأیید UTL نزد سرپرست نت می‌رود."
+                                : " بوده و جستجو " + (-daysLeft)
+                                        + " روز معوق شده است؛ لطفاً تلاش‌های جستجو را ثبت کنید یا پرونده را برای تأیید UTL نزد سرپرست نت ببرید.")
+                + (missingCase.getSearchResponsible() == null ? ""
+                        : " مسئول جستجو: "
+                                + missingCase.getSearchResponsible()
+                                        .getFullName() + ".");
+    }
+
+    public static String utlMessage(MissingCase missingCase) {
+        Equipment equipment = missingCase.getEquipment();
+        long days = missingCase.getReportedAt() == null ? 0
+                : ChronoUnit.DAYS.between(
+                        missingCase.getReportedAt().toLocalDate(),
+                        LocalDate.now());
+        return equipment.getName() + " (" + equipment.getCode()
+                + ") در وضعیت UTL (Unable To Locate) است؛ "
+                + days + " روز از گزارش پیدا نشدن گذشته و دستگاه هنوز "
+                + "پیدا نشده است. اگر پیدا شد همان‌جا ثبتش کنید و اگر "
+                + "نه، برای حذف از دارایی درخواست اسقاط بدهید.";
+    }
+
     private void addSupervisors(Map<Long, User> recipients) {
         for (User supervisor : userRepository
                 .findByRoleNameAndActiveTrue(SUPERVISOR_ROLE_NAME)) {
@@ -766,15 +935,44 @@ public class ReminderServiceImpl implements ReminderService {
                                      Recall recall, ServiceContract contract,
                                      Equipment equipment,
                                      LoanerAssignment loanerAssignment,
+                                     MissingCase missingCase,
                                      LocalDate dueDate,
                                      String triggerKey, User recipient,
                                      NotificationChannel channel, String subject,
                                      String message) {
+        NotificationLog entry = dispatch(settings, plan, recall, contract,
+                equipment, loanerAssignment, dueDate, triggerKey, recipient,
+                channel, subject, message, missingCase);
+        return entry;
+    }
+
+    private NotificationLog dispatch(ReminderSettings settings, PmPlan plan,
+                                     Recall recall, ServiceContract contract,
+                                     Equipment equipment,
+                                     LoanerAssignment loanerAssignment,
+                                     LocalDate dueDate,
+                                     String triggerKey, User recipient,
+                                     NotificationChannel channel, String subject,
+                                     String message) {
+        return dispatch(settings, plan, recall, contract, equipment,
+                loanerAssignment, dueDate, triggerKey, recipient, channel,
+                subject, message, null);
+    }
+
+    private NotificationLog dispatch(ReminderSettings settings, PmPlan plan,
+                                     Recall recall, ServiceContract contract,
+                                     Equipment equipment,
+                                     LoanerAssignment loanerAssignment,
+                                     LocalDate dueDate,
+                                     String triggerKey, User recipient,
+                                     NotificationChannel channel, String subject,
+                                     String message, MissingCase missingCase) {
         NotificationLog entry = baseLog(plan, triggerKey, recipient, channel, message);
         entry.setRecall(recall);
         entry.setServiceContract(contract);
         entry.setEquipment(equipment);
         entry.setLoanerAssignment(loanerAssignment);
+        entry.setMissingCase(missingCase);
         entry.setDueDate(dueDate);
         String destination = channel == NotificationChannel.SMS
                 ? recipient.getMobile() : recipient.getEmail();

@@ -46,4 +46,12 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
 
     List<NotificationLog> findTop50ByLoanerAssignmentIdOrderByCreatedAtDescIdDesc(
             Long loanerAssignmentId);
+
+    /** جلوگیری از ارسال تکراری همان هشدار پیدا نشد/UTL (گام ۱۲). */
+    boolean existsByMissingCaseIdAndTriggerKeyAndRecipientUserIdAndChannel(
+            Long missingCaseId, String triggerKey, Long recipientUserId,
+            NotificationChannel channel);
+
+    List<NotificationLog> findTop50ByMissingCaseIdOrderByCreatedAtDescIdDesc(
+            Long missingCaseId);
 }

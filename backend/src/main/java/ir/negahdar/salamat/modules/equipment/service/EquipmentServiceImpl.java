@@ -24,6 +24,11 @@ import ir.negahdar.salamat.modules.equipment.web.EquipmentDtos;
 import ir.negahdar.salamat.modules.identity.model.User;
 import ir.negahdar.salamat.modules.loaner.model.LoanerAssignment;
 import ir.negahdar.salamat.modules.loaner.repository.LoanerAssignmentRepository;
+import ir.negahdar.salamat.modules.missing.model.DisposalState;
+import ir.negahdar.salamat.modules.missing.model.MissingCase;
+import ir.negahdar.salamat.modules.missing.model.MissingCaseState;
+import ir.negahdar.salamat.modules.missing.repository.DisposalRecordRepository;
+import ir.negahdar.salamat.modules.missing.repository.MissingCaseRepository;
 import ir.negahdar.salamat.modules.identity.service.UserService;
 import ir.negahdar.salamat.modules.planned.model.RiskAssessment;
 import ir.negahdar.salamat.modules.planned.repository.RiskAssessmentRepository;
@@ -59,6 +64,8 @@ public class EquipmentServiceImpl implements EquipmentService {
     private final RecallEquipmentRepository recallEquipmentRepository;
     private final ServiceContractEquipmentRepository contractEquipmentRepository;
     private final LoanerAssignmentRepository loanerAssignmentRepository;
+    private final MissingCaseRepository missingCaseRepository;
+    private final DisposalRecordRepository disposalRecordRepository;
 
     private final EntityManager entityManager;
 
@@ -74,6 +81,8 @@ public class EquipmentServiceImpl implements EquipmentService {
                             RecallEquipmentRepository recallEquipmentRepository,
                             ServiceContractEquipmentRepository contractEquipmentRepository,
                             LoanerAssignmentRepository loanerAssignmentRepository,
+                            MissingCaseRepository missingCaseRepository,
+                            DisposalRecordRepository disposalRecordRepository,
                             EntityManager entityManager) {
         this.entityManager = entityManager;
         this.equipmentRepository = equipmentRepository;
@@ -88,6 +97,8 @@ public class EquipmentServiceImpl implements EquipmentService {
         this.recallEquipmentRepository = recallEquipmentRepository;
         this.contractEquipmentRepository = contractEquipmentRepository;
         this.loanerAssignmentRepository = loanerAssignmentRepository;
+        this.missingCaseRepository = missingCaseRepository;
+        this.disposalRecordRepository = disposalRecordRepository;
     }
 
     /**
@@ -127,6 +138,7 @@ public class EquipmentServiceImpl implements EquipmentService {
         equipment.setPurchaseDate(dto.purchaseDate());
         equipment.setWarrantyEnd(dto.warrantyEnd());
         equipment.setStatus(dto.status() == null ? EquipmentStatus.ACTIVE : dto.status());
+        requireManualStatus(equipment.getStatus(), null);
 
         Equipment saved = equipmentRepository.save(equipment);
         recordStatusHistory(saved, "ثبت دستگاه در سامانه");
@@ -208,6 +220,9 @@ public class EquipmentServiceImpl implements EquipmentService {
         }
 
         EquipmentStatus previousStatus = equipment.getStatus();
+        if (dto.status() != null) {
+            requireManualStatus(dto.status(), previousStatus);
+        }
         equipment.setCode(code);
         equipment.setName(dto.name().trim());
         equipment.setCategory(category);
@@ -345,6 +360,7 @@ public class EquipmentServiceImpl implements EquipmentService {
         Map<Long, List<ServiceContractEquipment>> contractItems =
                 contractItemsByEquipment();
         Map<Long, LoanerSummary> loaners = openLoanerSummaries();
+        Map<Long, MissingSummary> missing = missingSummaries();
         return equipment.stream()
                 .map(e -> toResponse(e, latest.get(e.getId()),
                         recalls.get(e.getId()),
@@ -352,7 +368,7 @@ public class EquipmentServiceImpl implements EquipmentService {
                                 contractItems.getOrDefault(e.getId(),
                                         List.of()),
                                 LocalDate.now()),
-                        loaners.get(e.getId())))
+                        loaners.get(e.getId()), missing.get(e.getId())))
                 .toList();
     }
 
@@ -401,7 +417,70 @@ public class EquipmentServiceImpl implements EquipmentService {
                                 : contractEquipmentRepository
                                         .findByEquipmentId(e.getId()),
                         LocalDate.now()),
-                e.getId() == null ? null : openLoanerSummaries().get(e.getId()));
+                e.getId() == null ? null : openLoanerSummaries().get(e.getId()),
+                e.getId() == null ? null : missingSummaries().get(e.getId()));
+    }
+
+    /**
+     * خلاصه پیدا نشد/UTL و اسقاط یک دستگاه برای نشان کارت (گام ۱۲):
+     * پرونده باز جستجو یا UTL و درخواست اسقاط در انتظار تأیید.
+     */
+    private record MissingSummary(MissingCase openCase,
+                                  boolean pendingDisposal) {
+    }
+
+    private Map<Long, MissingSummary> missingSummaries() {
+        Map<Long, MissingCase> open = new java.util.LinkedHashMap<>();
+        for (MissingCase missingCase : missingCaseRepository
+                .findAllByOrderByReportedAtDescIdDesc()) {
+            if (missingCase.getState().isOpen()) {
+                open.putIfAbsent(missingCase.getEquipment().getId(),
+                        missingCase);
+            }
+        }
+        java.util.Set<Long> pending = new java.util.LinkedHashSet<>();
+        for (var disposal : disposalRecordRepository
+                .findAllByOrderByRequestedAtDescIdDesc()) {
+            if (disposal.getState() == DisposalState.PENDING) {
+                pending.add(disposal.getEquipment().getId());
+            }
+        }
+        Map<Long, MissingSummary> result = new java.util.LinkedHashMap<>();
+        java.util.Set<Long> ids = new java.util.LinkedHashSet<>();
+        ids.addAll(open.keySet());
+        ids.addAll(pending);
+        for (Long id : ids) {
+            result.put(id, new MissingSummary(open.get(id),
+                    pending.contains(id)));
+        }
+        return result;
+    }
+
+    /**
+     * وضعیت‌های پیدا نشد، UTL و اسقاط‌شده از فرم دستی گذاشته یا
+     * برداشته نمی‌شوند؛ گردش کار گام ۱۲ سابقه‌شان را نگه می‌دارد.
+     */
+    private void requireManualStatus(EquipmentStatus target,
+                                     EquipmentStatus previous) {
+        if (target == previous) {
+            return;
+        }
+        if (target == EquipmentStatus.MISSING
+                || target == EquipmentStatus.UNABLE_TO_LOCATE
+                || target == EquipmentStatus.SCRAPPED) {
+            throw new ConflictException("وضعیت «" + target.label()
+                    + "» از فرم دستگاه گذاشته نمی‌شود؛ از صفحه "
+                    + "«دستگاه پیدا نشد و UTL» با گردش کار و سابقه "
+                    + "ثبتش کنید.");
+        }
+        if (previous == EquipmentStatus.MISSING
+                || previous == EquipmentStatus.UNABLE_TO_LOCATE
+                || previous == EquipmentStatus.SCRAPPED) {
+            throw new ConflictException("دستگاه در وضعیت «"
+                    + previous.label() + "» است و وضعیتش از فرم "
+                    + "عوض نمی‌شود؛ پیدا شدن یا اسقاط را در صفحه "
+                    + "«دستگاه پیدا نشد و UTL» ثبت کنید.");
+        }
     }
 
     /**
@@ -446,7 +525,8 @@ public class EquipmentServiceImpl implements EquipmentService {
             return "IN_USE";
         }
         return switch (e.getStatus()) {
-            case IN_REPAIR, STOPPED, SCRAPPED -> "OUT_OF_SERVICE";
+            case IN_REPAIR, STOPPED, SCRAPPED, MISSING,
+                    UNABLE_TO_LOCATE -> "OUT_OF_SERVICE";
             case ACTIVE, RESERVED -> "AVAILABLE";
         };
     }
@@ -473,7 +553,8 @@ public class EquipmentServiceImpl implements EquipmentService {
     private EquipmentDtos.Response toResponse(Equipment e, RiskAssessment assessment,
                                               RecallSummary recall,
                                               ContractServiceImpl.Coverage coverage,
-                                              LoanerSummary loaner) {
+                                              LoanerSummary loaner,
+                                              MissingSummary missing) {
         Integer suggested = null;
         if (assessment != null) {
             suggested = assessment.getSuggestedPmIntervalDays() != null
@@ -523,7 +604,26 @@ public class EquipmentServiceImpl implements EquipmentService {
                         : loaner.asBroken().getLoanerEquipment().getCode(),
                 loaner == null || loaner.asBroken() == null ? null
                         : loaner.asBroken().getLoanerEquipment().getName(),
-                loanerOverdue(loaner == null ? null : loaner.asBroken())
+                loanerOverdue(loaner == null ? null : loaner.asBroken()),
+                missing == null || missing.openCase() == null ? null
+                        : missing.openCase().getId(),
+                missing == null || missing.openCase() == null ? null
+                        : missing.openCase().getState().name(),
+                missing == null || missing.openCase() == null ? null
+                        : missing.openCase().getState().label(),
+                missing == null || missing.openCase() == null ? null
+                        : missing.openCase().getSearchDeadline(),
+                missing != null && missing.openCase() != null
+                        && missing.openCase().getState()
+                                == MissingCaseState.SEARCHING
+                        && missing.openCase().getSearchDeadline()
+                                .isBefore(LocalDate.now()),
+                missing == null || missing.openCase() == null ? null
+                        : Math.max(0, java.time.temporal.ChronoUnit.DAYS
+                                .between(missing.openCase().getReportedAt()
+                                                .toLocalDate(),
+                                        LocalDate.now())),
+                missing != null && missing.pendingDisposal()
         );
     }
 

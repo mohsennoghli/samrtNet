@@ -35,6 +35,8 @@ const FILTERS: { key: StatusFilter; label: string }[] = [
   { key: 'IN_REPAIR', label: 'در حال تعمیر' },
   { key: 'STOPPED', label: 'متوقف' },
   { key: 'RESERVED', label: 'رزرو شده' },
+  { key: 'MISSING', label: 'پیدا نشد' },
+  { key: 'UNABLE_TO_LOCATE', label: 'UTL — پیدا نشد' },
   { key: 'SCRAPPED', label: 'اسقاط شده' },
 ];
 

@@ -38,14 +38,14 @@ public class InAppNotificationService {
     public void notifyUsers(Collection<Long> userIds, Long excludeUserId,
                             String title, String message, Long workOrderId) {
         notify(userIds, excludeUserId, title, message, workOrderId, null,
-                null, null, null, null);
+                null, null, null, null, null);
     }
 
     /** اعلان فراخوان (گام ۹)؛ کلیک روی آن صفحه فراخوان‌ها را باز می‌کند. */
     public int notifyRecall(Collection<Long> userIds, String title,
                             String message, Long recallId) {
         return notify(userIds, null, title, message, null, recallId,
-                null, null, null, null);
+                null, null, null, null, null);
     }
 
     /**
@@ -56,7 +56,7 @@ public class InAppNotificationService {
                               String message, Long contractId,
                               String triggerKey) {
         return notify(userIds, null, title, message, null, null,
-                contractId, null, null, triggerKey);
+                contractId, null, null, null, triggerKey);
     }
 
     /** اعلان هشدار انقضای گارانتی (گام ۱۰)؛ کلیک پرونده دستگاه را باز می‌کند. */
@@ -64,7 +64,7 @@ public class InAppNotificationService {
                               String message, Long equipmentId,
                               String triggerKey) {
         return notify(userIds, null, title, message, null, null,
-                null, equipmentId, null, triggerKey);
+                null, equipmentId, null, null, triggerKey);
     }
 
     /**
@@ -76,14 +76,26 @@ public class InAppNotificationService {
                             String message, Long loanerAssignmentId,
                             String triggerKey) {
         return notify(userIds, null, title, message, null, null,
-                null, null, loanerAssignmentId, triggerKey);
+                null, null, loanerAssignmentId, null, triggerKey);
+    }
+
+    /**
+     * اعلان هشدار دستگاه پیدا‌نشده و UTL (گام ۱۲)؛ کلیک صفحه پیدا
+     * نشد و UTL را باز می‌کند و همان کلید ماشه به همان کاربر دوبار
+     * اعلان نمی‌سازد.
+     */
+    public int notifyMissing(Collection<Long> userIds, String title,
+                             String message, Long missingCaseId,
+                             String triggerKey) {
+        return notify(userIds, null, title, message, null, null,
+                null, null, null, missingCaseId, triggerKey);
     }
 
     private int notify(Collection<Long> userIds, Long excludeUserId,
                        String title, String message, Long workOrderId,
                        Long recallId, Long serviceContractId,
                        Long equipmentId, Long loanerAssignmentId,
-                       String triggerKey) {
+                       Long missingCaseId, String triggerKey) {
         LinkedHashSet<Long> targets = new LinkedHashSet<>();
         for (Long userId : userIds) {
             if (userId != null && !userId.equals(excludeUserId)) {
@@ -114,6 +126,12 @@ public class InAppNotificationService {
                                     userId, loanerAssignmentId, triggerKey)) {
                 continue;
             }
+            if (triggerKey != null && missingCaseId != null
+                    && notificationRepository
+                            .existsByUserIdAndMissingCaseIdAndTriggerKey(
+                                    userId, missingCaseId, triggerKey)) {
+                continue;
+            }
             UserNotification notification = new UserNotification();
             notification.setUser(user);
             notification.setTitle(title);
@@ -123,6 +141,7 @@ public class InAppNotificationService {
             notification.setServiceContractId(serviceContractId);
             notification.setEquipmentId(equipmentId);
             notification.setLoanerAssignmentId(loanerAssignmentId);
+            notification.setMissingCaseId(missingCaseId);
             notification.setTriggerKey(triggerKey);
             notification.setRead(false);
             notification.setCreatedAt(LocalDateTime.now());
@@ -153,6 +172,7 @@ public class InAppNotificationService {
         return new UserNotificationDtos.Response(
                 n.getId(), n.getTitle(), n.getMessage(), n.getWorkOrderId(),
                 n.getRecallId(), n.getServiceContractId(), n.getEquipmentId(),
-                n.getLoanerAssignmentId(), n.isRead(), n.getCreatedAt());
+                n.getLoanerAssignmentId(), n.getMissingCaseId(),
+                n.isRead(), n.getCreatedAt());
     }
 }

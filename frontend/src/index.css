@@ -4576,3 +4576,72 @@ textarea {
   max-width: 220px;
   max-height: 90px;
 }
+
+/* «دستگاه پیدا نشد» و UTL با گردش کار پیدا شدن/اسقاط (گام ۱۲) */
+.status-MISSING {
+  background: #fee2e2;
+  color: #991b1b;
+}
+.status-UNABLE_TO_LOCATE {
+  background: #f3e8ff;
+  color: #6b21a8;
+}
+.missing-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 999px;
+  padding: 0.15rem 0.6rem;
+  font-size: 0.8rem;
+  font-weight: 700;
+  border: 1px solid;
+  white-space: nowrap;
+}
+.missing-badge-icon {
+  width: 14px;
+  height: 14px;
+}
+.missing-SEARCHING,
+.missing-PENDING,
+.missing-DISPOSAL {
+  background: #fff7ed;
+  color: #9a3412;
+  border-color: #fdba74;
+}
+.missing-OVERDUE {
+  background: #fef2f2;
+  color: #991b1b;
+  border-color: #fca5a5;
+}
+.missing-UTL {
+  background: #faf5ff;
+  color: #6b21a8;
+  border-color: #d8b4fe;
+}
+.missing-FOUND,
+.missing-APPROVED {
+  background: #ecfdf5;
+  color: #065f46;
+  border-color: #6ee7b7;
+}
+.missing-SCRAPPED,
+.missing-REJECTED {
+  background: #f3f4f6;
+  color: #6b7280;
+  border-color: #d1d5db;
+}
+.missing-home-alert {
+  background: #fef2f2;
+  border: 1px solid #fca5a5;
+  border-radius: 8px;
+  padding: 1rem;
+  color: #7f1d1d;
+}
+.missing-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.missing-detail h3 {
+  margin-top: 1.25rem;
+}

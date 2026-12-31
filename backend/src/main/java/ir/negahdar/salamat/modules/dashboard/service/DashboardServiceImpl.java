@@ -2,6 +2,10 @@ package ir.negahdar.salamat.modules.dashboard.service;
 
 import ir.negahdar.salamat.modules.dashboard.web.DashboardDtos;
 import ir.negahdar.salamat.modules.equipment.repository.EquipmentRepository;
+import ir.negahdar.salamat.modules.missing.model.DisposalState;
+import ir.negahdar.salamat.modules.missing.model.MissingCaseState;
+import ir.negahdar.salamat.modules.missing.repository.DisposalRecordRepository;
+import ir.negahdar.salamat.modules.missing.repository.MissingCaseRepository;
 import ir.negahdar.salamat.modules.planned.repository.CalibrationRepository;
 import ir.negahdar.salamat.modules.planned.repository.PmPlanRepository;
 import ir.negahdar.salamat.modules.unplanned.model.RequestStatus;
@@ -28,17 +32,23 @@ public class DashboardServiceImpl implements DashboardService {
     private final PmPlanRepository pmPlanRepository;
     private final CalibrationRepository calibrationRepository;
     private final RepairRequestRepository repairRequestRepository;
+    private final MissingCaseRepository missingCaseRepository;
+    private final DisposalRecordRepository disposalRecordRepository;
 
     public DashboardServiceImpl(EquipmentRepository equipmentRepository,
                                 WorkOrderRepository workOrderRepository,
                                 PmPlanRepository pmPlanRepository,
                                 CalibrationRepository calibrationRepository,
-                                RepairRequestRepository repairRequestRepository) {
+                                RepairRequestRepository repairRequestRepository,
+                                MissingCaseRepository missingCaseRepository,
+                                DisposalRecordRepository disposalRecordRepository) {
         this.equipmentRepository = equipmentRepository;
         this.workOrderRepository = workOrderRepository;
         this.pmPlanRepository = pmPlanRepository;
         this.calibrationRepository = calibrationRepository;
         this.repairRequestRepository = repairRequestRepository;
+        this.missingCaseRepository = missingCaseRepository;
+        this.disposalRecordRepository = disposalRecordRepository;
     }
 
     @Override
@@ -49,7 +59,14 @@ public class DashboardServiceImpl implements DashboardService {
                 workOrderRepository.countByStatusIn(OPEN_STATUSES),
                 pmPlanRepository.countByActiveTrueAndNextDueDateBefore(today),
                 calibrationRepository.countByNextDueDateBetween(today, today.plusDays(30)),
-                repairRequestRepository.countByStatus(RequestStatus.NEW)
+                repairRequestRepository.countByStatus(RequestStatus.NEW),
+                missingCaseRepository.countByState(
+                        MissingCaseState.SEARCHING),
+                missingCaseRepository.countByStateAndSearchDeadlineBefore(
+                        MissingCaseState.SEARCHING, today),
+                missingCaseRepository.countByState(MissingCaseState.UTL),
+                disposalRecordRepository.countByState(
+                        DisposalState.PENDING)
         );
     }
 }

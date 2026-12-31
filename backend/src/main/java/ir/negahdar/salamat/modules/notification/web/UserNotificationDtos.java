@@ -11,6 +11,7 @@ public final class UserNotificationDtos {
     public record Response(
             Long id, String title, String message, Long workOrderId, Long recallId,
             Long serviceContractId, Long equipmentId, Long loanerAssignmentId,
+            Long missingCaseId,
             boolean read, LocalDateTime createdAt
     ) {
     }

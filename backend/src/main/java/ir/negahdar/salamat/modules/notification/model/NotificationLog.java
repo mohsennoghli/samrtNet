@@ -5,6 +5,7 @@ import ir.negahdar.salamat.modules.contract.model.Recall;
 import ir.negahdar.salamat.modules.contract.model.ServiceContract;
 import ir.negahdar.salamat.modules.equipment.model.Equipment;
 import ir.negahdar.salamat.modules.loaner.model.LoanerAssignment;
+import ir.negahdar.salamat.modules.missing.model.MissingCase;
 import ir.negahdar.salamat.modules.planned.model.PmPlan;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -67,6 +68,11 @@ public class NotificationLog {
     @JoinColumn(name = "loaner_assignment_id")
     private LoanerAssignment loanerAssignment;
 
+    /** پرونده پیدا نشد/UTL مرتبط هشدار مهلت جستجو و UTL (گام ۱۲). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "missing_case_id")
+    private MissingCase missingCase;
+
     @Column(name = "due_date")
     private LocalDate dueDate;
 
@@ -113,6 +119,8 @@ public class NotificationLog {
     public void setEquipment(Equipment equipment) { this.equipment = equipment; }
     public LoanerAssignment getLoanerAssignment() { return loanerAssignment; }
     public void setLoanerAssignment(LoanerAssignment loanerAssignment) { this.loanerAssignment = loanerAssignment; }
+    public MissingCase getMissingCase() { return missingCase; }
+    public void setMissingCase(MissingCase missingCase) { this.missingCase = missingCase; }
     public LocalDate getDueDate() { return dueDate; }
     public void setDueDate(LocalDate dueDate) { this.dueDate = dueDate; }
     public String getTriggerKey() { return triggerKey; }

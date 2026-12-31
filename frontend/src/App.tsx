@@ -9,6 +9,7 @@ import RiskAemPage from './pages/RiskAemPage.tsx';
 import RecallPage from './pages/RecallPage.tsx';
 import ContractPage from './pages/ContractPage.tsx';
 import LoanerPage from './pages/LoanerPage.tsx';
+import MissingPage from './pages/MissingPage.tsx';
 import RepairRequestPage from './pages/RepairRequestPage.tsx';
 import WorkOrderDetailPage from './pages/WorkOrderDetailPage.tsx';
 import WorkOrderListPage from './pages/WorkOrderListPage.tsx';
@@ -46,6 +47,7 @@ type Route =
   | { name: 'recalls'; recallId?: number }
   | { name: 'contracts'; contractId?: number }
   | { name: 'loaners'; assignmentId?: number }
+  | { name: 'missing'; caseId?: number }
   | { name: 'repair' }
   | { name: 'workorders' }
   | { name: 'myworkorders' }
@@ -90,6 +92,7 @@ const MENU: MenuEntry[] = [
       { route: 'recalls', label: 'فراخوان دستگاه و قطعه', icon: 'alert' },
       { route: 'contracts', label: 'قرارداد سرویس و گارانتی', icon: 'shield' },
       { route: 'loaners', label: 'دستگاه جایگزین و جابه‌جایی', icon: 'swap' },
+      { route: 'missing', label: 'دستگاه پیدا نشد و UTL', icon: 'alert' },
       { route: 'calendar', label: 'تقویم نت', icon: 'calendar' },
       { route: 'reminders', label: 'یادآوری سررسید', icon: 'bell' },
     ],
@@ -262,6 +265,9 @@ export default function App() {
               onOpenLoaner={(id) =>
                 setRoute({ name: 'loaners', assignmentId: id })
               }
+              onOpenMissing={(id) =>
+                setRoute({ name: 'missing', caseId: id })
+              }
               onOpenEquipment={openEquipment}
             />
             <span className="header-user-name">
@@ -385,6 +391,7 @@ export default function App() {
               onOpenRecalls={() => setRoute({ name: 'recalls' })}
               onOpenContracts={() => setRoute({ name: 'contracts' })}
               onOpenLoaners={() => setRoute({ name: 'loaners' })}
+              onOpenMissing={() => setRoute({ name: 'missing' })}
             />
           )}
           {route.name === 'pm' && <PmPlanListPage onOpenEquipment={openEquipment} />}
@@ -436,6 +443,22 @@ export default function App() {
                 user.roleName === 'تکنسین'
               }
               focusAssignmentId={route.assignmentId ?? null}
+              onOpenEquipment={openEquipment}
+            />
+          )}
+          {route.name === 'missing' && (
+            <MissingPage
+              canManage={
+                user.roleName === 'مدیر سیستم' || user.roleName === 'سرپرست نت'
+              }
+              canOperate={
+                user.roleName === 'مدیر سیستم' ||
+                user.roleName === 'سرپرست نت' ||
+                user.roleName === 'تکنسین'
+              }
+              canReport={user.roleName !== 'مدیر بیمارستان'}
+              currentUserId={user.id}
+              focusCaseId={route.caseId ?? null}
               onOpenEquipment={openEquipment}
             />
           )}

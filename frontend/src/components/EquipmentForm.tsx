@@ -22,7 +22,15 @@ interface EquipmentFormProps {
 }
 
 const CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]*$/;
-const STATUSES = Object.keys(EQUIPMENT_STATUS_LABELS) as EquipmentStatus[];
+// وضعیت‌های پیدا نشد، UTL و اسقاط از فرم دستی گذاشته نمی‌شوند؛
+// گردش کار گام ۱۲ سابقه‌شان را نگه می‌دارد. وضعیت جاری دستگاهی که
+// در یکی از آن‌هاست فقط برای نمایش در فهرست می‌ماند.
+const MANUAL_STATUSES: EquipmentStatus[] = [
+  'ACTIVE',
+  'IN_REPAIR',
+  'STOPPED',
+  'RESERVED',
+];
 
 type FieldErrors = Partial<
   Record<'name' | 'categoryId' | 'code' | 'purchaseDate' | 'warrantyEnd', string>
@@ -369,7 +377,10 @@ export default function EquipmentForm({
                 value={status}
                 onChange={(e) => setStatus(e.target.value as EquipmentStatus)}
               >
-                {STATUSES.map((s) => (
+                {(MANUAL_STATUSES.includes(status)
+                  ? MANUAL_STATUSES
+                  : [status, ...MANUAL_STATUSES]
+                ).map((s) => (
                   <option key={s} value={s}>
                     {EQUIPMENT_STATUS_LABELS[s]}
                   </option>

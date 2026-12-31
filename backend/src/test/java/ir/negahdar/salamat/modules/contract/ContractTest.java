@@ -440,9 +440,10 @@ class ContractTest {
                 reminderService.runForDate(LocalDate.now());
         // ۱۴ لاگ PM/فراخوان + ۸ لاگ قرارداد + ۷ لاگ گارانتی
         // + ۵ لاگ هشدار برگشت جایگزین معوق گام ۱۱
-        // (۴ لاگ نمونه هشدار امروز از قبل هست و تکراری حساب می‌شود).
-        assertEquals(34, first.remindersCreated());
-        assertEquals(4, first.duplicatesSkipped());
+        // + ۷ لاگ هشدار پیدا نشد و UTL گام ۱۲
+        // (۵ لاگ نمونه هشدار امروز از قبل هست و تکراری حساب می‌شود).
+        assertEquals(41, first.remindersCreated());
+        assertEquals(5, first.duplicatesSkipped());
 
         var triggers = notificationLogRepository.findAll().stream()
                 .map(log -> log.getTriggerKey()).toList();

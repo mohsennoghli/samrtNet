@@ -56,6 +56,10 @@ public class UserNotification {
     @Column(name = "loaner_assignment_id")
     private Long loanerAssignmentId;
 
+    /** پرونده پیدا نشد/UTL مرتبط (گام ۱۲)؛ کلیک صفحه پیدا نشد و UTL را باز می‌کند. */
+    @Column(name = "missing_case_id")
+    private Long missingCaseId;
+
     /** کلید ماشه هشدار انقضا برای جلوگیری از اعلان تکراری (گام ۱۰). */
     @Column(name = "trigger_key", length = 80)
     private String triggerKey;
@@ -84,6 +88,8 @@ public class UserNotification {
     public void setEquipmentId(Long equipmentId) { this.equipmentId = equipmentId; }
     public Long getLoanerAssignmentId() { return loanerAssignmentId; }
     public void setLoanerAssignmentId(Long loanerAssignmentId) { this.loanerAssignmentId = loanerAssignmentId; }
+    public Long getMissingCaseId() { return missingCaseId; }
+    public void setMissingCaseId(Long missingCaseId) { this.missingCaseId = missingCaseId; }
     public String getTriggerKey() { return triggerKey; }
     public void setTriggerKey(String triggerKey) { this.triggerKey = triggerKey; }
     public boolean isRead() { return read; }

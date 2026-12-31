@@ -11,7 +11,12 @@ public final class DashboardDtos {
             long openWorkOrders,
             long overduePmPlans,
             long calibrationsDueSoon,
-            long newRepairRequests
+            long newRepairRequests,
+            // هشدار پیدا‌نشده و UTL داشبورد (گام ۱۲)
+            long missingSearching,
+            long missingOverdueSearches,
+            long utlEquipment,
+            long pendingDisposals
     ) {
     }
 }

@@ -98,7 +98,14 @@ public final class EquipmentDtos {
             String loanerForEquipmentCode, String loanerDepartmentName,
             LocalDate loanerExpectedReturnDate, boolean loanerOverdue,
             String hasLoanerCode, String hasLoanerName,
-            boolean hasLoanerOverdue
+            boolean hasLoanerOverdue,
+            // پیدا نشد و UTL و اسقاط (گام ۱۲) برای نشان روی کارت:
+            // پرونده باز جستجو/UTL با مهلت و معوق بودن و درخواست
+            // اسقاط در انتظار تأیید.
+            Long missingCaseId, String missingState,
+            String missingStateLabel, LocalDate searchDeadline,
+            boolean searchOverdue, Long daysMissing,
+            boolean pendingDisposal
     ) {
     }
 

@@ -30,6 +30,8 @@ const EQUIPMENT_STATUS_COLORS: Record<string, string> = {
   IN_REPAIR: '#f59f00',
   STOPPED: '#d63939',
   RESERVED: '#206bc4',
+  MISSING: '#d63939',
+  UNABLE_TO_LOCATE: '#862e9c',
   SCRAPPED: '#6c7a91',
 };
 
@@ -60,7 +62,9 @@ const PRIORITY_COLORS: Record<string, string> = {
 
 interface HomePageProps {
   onOpenEquipment: (id: number) => void;
-  onNavigate: (name: 'list' | 'pm' | 'workorders' | 'reports' | 'calendar') => void;
+  onNavigate: (
+    name: 'list' | 'pm' | 'workorders' | 'reports' | 'calendar' | 'missing',
+  ) => void;
   currentUserName: string;
   isTechnician: boolean;
 }
@@ -319,6 +323,13 @@ export default function HomePage({ onOpenEquipment, onNavigate, currentUserName,
           alert: false,
         },
         {
+          label: 'پیدا‌نشده و UTL',
+          value: stats.missingSearching + stats.utlEquipment,
+          icon: 'alert' as const,
+          route: 'missing' as const,
+          alert: stats.missingSearching + stats.utlEquipment > 0,
+        },
+        {
           label: 'کالیبراسیون در ۳۰ روز آینده',
           value: stats.calibrationsDueSoon,
           icon: 'calendar' as const,
@@ -432,6 +443,41 @@ export default function HomePage({ onOpenEquipment, onNavigate, currentUserName,
           </div>
         </>
       )}
+
+      {view === 'manager' &&
+        stats &&
+        (stats.missingSearching > 0 ||
+          stats.utlEquipment > 0 ||
+          stats.pendingDisposals > 0) && (
+          <section
+            className="home-section missing-home-alert"
+            aria-label="هشدار دستگاه‌های پیدا‌نشده و UTL"
+            role="alert"
+          >
+            <div className="section-head">
+              <h2>
+                <Icon name="alert" className="coverage-badge-icon" /> هشدار
+                دستگاه‌های پیدا‌نشده و UTL
+              </h2>
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => onNavigate('missing')}
+              >
+                پیگیری در صفحه پیدا نشد و UTL
+              </button>
+            </div>
+            <p>
+              {toFaDigits(stats.missingSearching)} دستگاه در حال جستجو
+              {stats.missingOverdueSearches > 0
+                ? ` (${toFaDigits(stats.missingOverdueSearches)} جستجوی معوق)`
+                : ''}
+              ، {toFaDigits(stats.utlEquipment)} دستگاه UTL و{' '}
+              {toFaDigits(stats.pendingDisposals)} درخواست اسقاط در انتظار
+              تأیید است.
+            </p>
+          </section>
+        )}
 
       {view === 'manager' && workOrders !== null && (
         <section className="home-section" aria-label="کارهای امروز من">

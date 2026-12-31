@@ -39,6 +39,8 @@ public class AssistantTools {
             "IN_USE", "در حال استفاده",
             "UNDER_MAINTENANCE", "در حال تعمیر",
             "OUT_OF_SERVICE", "خارج از سرویس",
+            "MISSING", "پیدا نشد",
+            "UNABLE_TO_LOCATE", "UTL — پیدا نشد",
             "SCRAPPED", "اسقاط‌شده");
 
     private static final ThreadLocal<Long> CURRENT_USER = new ThreadLocal<>();

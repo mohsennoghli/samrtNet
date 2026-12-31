@@ -4,6 +4,7 @@ import { RiskBadge } from './RiskPanel.tsx';
 import { RecallBadge } from './RecallPanel.tsx';
 import { CoverageBadge } from './ContractPanel.tsx';
 import { LoanerBadge } from './LoanerPanel.tsx';
+import { MissingBadge } from './MissingPanel.tsx';
 
 // برچسب فارسی وضعیت تجهیز
 const STATUS_LABELS: Record<EquipmentStatus, string> = {
@@ -11,6 +12,8 @@ const STATUS_LABELS: Record<EquipmentStatus, string> = {
   IN_REPAIR: 'در حال تعمیر',
   STOPPED: 'متوقف',
   RESERVED: 'رزرو شده',
+  MISSING: 'پیدا نشد',
+  UNABLE_TO_LOCATE: 'UTL — پیدا نشد',
   SCRAPPED: 'اسقاط شده',
 };
 
@@ -67,6 +70,13 @@ export default function EquipmentCard({
           loanerOverdue={equipment.loanerOverdue}
           hasLoanerCode={equipment.hasLoanerCode}
           hasLoanerOverdue={equipment.hasLoanerOverdue}
+        />
+        <MissingBadge
+          missingState={equipment.missingState}
+          searchDeadline={equipment.searchDeadline}
+          searchOverdue={equipment.searchOverdue}
+          daysMissing={equipment.daysMissing}
+          pendingDisposal={equipment.pendingDisposal}
         />
         {onToggleSelect && (
           <label className="card-select">

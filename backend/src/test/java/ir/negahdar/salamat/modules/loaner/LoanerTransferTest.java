@@ -185,28 +185,30 @@ class LoanerTransferTest {
         String supervisor = login("ali.rezaei");
         String technician = login("mohammad.karimi");
 
+        // آنالایزر آزمایشگاه از گام ۱۲ پیدا‌نشده است؛ ثبت استخر با
+        // پمپ انفوزیون ICU سنجیده می‌شود.
         // تکنسین استخر را مدیریت نمی‌کند.
         mockMvc.perform(post("/api/loaners/pool")
                         .header("Authorization", "Bearer " + technician)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"equipmentId\":9,\"homeLocationId\":13}"))
+                        .content("{\"equipmentId\":14,\"homeLocationId\":13}"))
                 .andExpect(status().isForbidden());
 
         JsonNode registered = postJson(supervisor, "/api/loaners/pool",
-                "{\"equipmentId\":9,\"homeLocationId\":13}");
+                "{\"equipmentId\":14,\"homeLocationId\":13}");
         assertEquals("AVAILABLE", registered.path("state").asText());
         assertEquals("واحد مهندسی پزشکی",
                 registered.path("currentLocationName").asText());
         assertEquals(5, getJson(supervisor, "/api/loaners/pool").size());
         // جابه‌جایی ثبت در استخر در سابقه دستگاه ماند.
-        JsonNode panel = getJson(supervisor, "/api/loaners/equipment/9");
+        JsonNode panel = getJson(supervisor, "/api/loaners/equipment/14");
         assertEquals(1, panel.path("transfers").size());
 
         // ثبت دوباره همان دستگاه رد می‌شود.
         mockMvc.perform(post("/api/loaners/pool")
                         .header("Authorization", "Bearer " + supervisor)
                         .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"equipmentId\":9,\"homeLocationId\":13}"))
+                        .content("{\"equipmentId\":14,\"homeLocationId\":13}"))
                 .andExpect(status().isConflict());
 
         // دستگاه در استفاده از استخر خارج نمی‌شود.
@@ -214,7 +216,7 @@ class LoanerTransferTest {
                         .header("Authorization", "Bearer " + supervisor))
                 .andExpect(status().isConflict());
 
-        JsonNode removed = postJson(supervisor, "/api/loaners/pool/9/remove",
+        JsonNode removed = postJson(supervisor, "/api/loaners/pool/14/remove",
                 "{}");
         assertTrue(removed.path("state").isNull());
         assertEquals(4, getJson(supervisor, "/api/loaners/pool").size());
