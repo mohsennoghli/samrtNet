@@ -233,6 +233,11 @@ def parse_command(message: str | None) -> dict:
             result["intent"] = "LIST_OPEN_WORK_ORDERS"
         return result
 
+    if _contains_any(text, "خطر خرابی", "در خطر", "پرخطر", "پرخرابی",
+                     "پیش بینی خرابی", "پیش‌بینی خرابی"):
+        result["intent"] = "LIST_FAILURE_RISK"
+        return result
+
     if _contains_any(text, "گزارش", "اعتباربخشی"):
         result["intent"] = "ACCREDITATION_REPORT"
         return result

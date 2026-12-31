@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { listEquipment } from '../api.ts';
+import { getPredictionReport, listEquipment } from '../api.ts';
+import type { PredictionRow } from '../types.ts';
 import type { Equipment, EquipmentStatus } from '../types.ts';
 import EquipmentCard from '../components/EquipmentCard.tsx';
 import EquipmentForm from '../components/EquipmentForm.tsx';
@@ -27,6 +28,7 @@ const SORTS = [
   { key: 'default', label: 'مرتب‌سازی پیش‌فرض' },
   { key: 'aemDesc', label: 'امتیاز AEM: زیاد به کم' },
   { key: 'aemAsc', label: 'امتیاز AEM: کم به زیاد' },
+  { key: 'failureRiskDesc', label: 'خطر خرابی: زیاد به کم' },
 ];
 
 const FILTERS: { key: StatusFilter; label: string }[] = [
@@ -61,6 +63,10 @@ export default function EquipmentListPage({ onOpenEquipment, onOpenScanner }: Eq
   // انتخاب دستگاه‌ها برای چاپ دسته‌ای برچسب و برچسب‌های در حال چاپ
   const [selectedIds, setSelectedIds] = useState<Set<number>>(new Set());
   const [labelEquipment, setLabelEquipment] = useState<Equipment[] | null>(null);
+  // امتیاز خطر خرابی هر دستگاه برای نشان روی کارت (گام ۱۹)
+  const [failureRisk, setFailureRisk] = useState<Map<number, PredictionRow>>(
+    new Map(),
+  );
 
   function load() {
     setLoading(true);
@@ -74,6 +80,16 @@ export default function EquipmentListPage({ onOpenEquipment, onOpenScanner }: Eq
   }
 
   useEffect(load, []);
+
+  useEffect(() => {
+    getPredictionReport()
+      .then((report) =>
+        setFailureRisk(
+          new Map(report.rows.map((row) => [row.equipmentId, row])),
+        ),
+      )
+      .catch(() => setFailureRisk(new Map()));
+  }, []);
 
   const visible = useMemo(() => {
     const byStatus =
@@ -91,6 +107,14 @@ export default function EquipmentListPage({ onOpenEquipment, onOpenScanner }: Eq
           [e.name, e.code, e.serialNo ?? '', e.model ?? '', e.categoryName ?? '', e.locationName ?? '']
             .some((v) => normalizeFa(v).includes(q)),
         );
+    if (sort === 'failureRiskDesc') {
+      return [...searched].sort(
+        (a, b) =>
+          (failureRisk.get(b.id)?.score ?? -1) -
+            (failureRisk.get(a.id)?.score ?? -1) ||
+          a.code.localeCompare(b.code),
+      );
+    }
     if (sort === 'aemDesc' || sort === 'aemAsc') {
       const direction = sort === 'aemDesc' ? -1 : 1;
       return [...searched].sort((a, b) => {
@@ -100,7 +124,7 @@ export default function EquipmentListPage({ onOpenEquipment, onOpenScanner }: Eq
       });
     }
     return searched;
-  }, [equipment, filter, riskClassFilter, sort, search]);
+  }, [equipment, filter, riskClassFilter, sort, search, failureRisk]);
 
   function handleSaved(saved: Equipment, mode: 'create' | 'edit') {
     setFormTarget(null);
@@ -262,6 +286,7 @@ export default function EquipmentListPage({ onOpenEquipment, onOpenScanner }: Eq
             <EquipmentCard
               key={item.id}
               equipment={item}
+              failureRisk={failureRisk.get(item.id) ?? null}
               onOpen={onOpenEquipment}
               onEdit={(eq) => {
                 setSuccess(null);

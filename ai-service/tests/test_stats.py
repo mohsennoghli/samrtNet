@@ -51,9 +51,41 @@ def test_next_service_due():
     assert next_service_due(date(2026, 5, 10), 0) == date(2026, 5, 10)
 
 
+
+def test_failure_risk():
+    from app.stats import failure_risk
+
+    # دستگاه جوان بدون خرابی و PM سالم: فقط AEM کم
+    low = failure_risk({"equipmentId": 1, "ageRatio": 0.1, "failures12": 0,
+                        "failuresPrev12": 0, "mtbfDays": None,
+                        "daysSinceLastFailure": None, "hasActivePmPlan": True,
+                        "pmOverdueDays": 0, "pmDueInDays": 120,
+                        "aemScore": 30, "deviceRiskClass": "CLASS_I",
+                        "costRatio12": 0, "sameModelFailures90": 0,
+                        "repeatCauseCount12": 0})
+    assert low["score"] == 1, low
+    # دستگاه فرسوده پرخرابی با PM معوق و کلاس III: بحرانی
+    high = failure_risk({"equipmentId": 2, "ageRatio": 1.1, "failures12": 5,
+                         "failuresPrev12": 2, "mtbfDays": 25,
+                         "daysSinceLastFailure": 10, "hasActivePmPlan": True,
+                         "pmOverdueDays": 100, "pmDueInDays": None,
+                         "aemScore": 85, "deviceRiskClass": "CLASS_III",
+                         "costRatio12": 0.5, "sameModelFailures90": 3,
+                         "repeatCauseCount12": 2})
+    assert high["score"] == 100, high
+    assert high["factors"] == {"AGE": 15, "FAILURES": 25, "MTBF": 15,
+                               "RECENCY": 10, "PM": 15, "RISK_CLASS": 10,
+                               "COST": 5, "SAME_MODEL": 5}
+    # داده کم: سن و AEM نامشخص و بدون برنامه PM صادقانه صفر/هشت می‌گیرد
+    sparse = failure_risk({"equipmentId": 3, "failures12": 1,
+                           "hasActivePmPlan": False})
+    assert sparse["score"] == 5 + 8, sparse
+
+
 if __name__ == "__main__":
     test_mtbf()
     test_pareto()
     test_risk_score()
     test_next_service_due()
+    test_failure_risk()
     print("OK")

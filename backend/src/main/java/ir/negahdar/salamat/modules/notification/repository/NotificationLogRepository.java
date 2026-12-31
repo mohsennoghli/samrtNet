@@ -39,6 +39,11 @@ public interface NotificationLogRepository extends JpaRepository<NotificationLog
     List<NotificationLog> findTop50ByEquipmentIdOrderByCreatedAtDescIdDesc(
             Long equipmentId);
 
+    /** لاگ ارسال یک هشدار پیش‌بینی خرابی (گام ۱۹) با کلید ماشه آن. */
+    List<NotificationLog>
+            findByEquipmentIdAndTriggerKeyOrderByCreatedAtDescIdDesc(
+                    Long equipmentId, String triggerKey);
+
     /** جلوگیری از ارسال تکراری همان هشدار برگشت جایگزین (گام ۱۱). */
     boolean existsByLoanerAssignmentIdAndTriggerKeyAndRecipientUserIdAndChannel(
             Long loanerAssignmentId, String triggerKey, Long recipientUserId,

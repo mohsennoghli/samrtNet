@@ -126,7 +126,7 @@ const MENU: MenuEntry[] = [
     children: [{ route: 'catalog', label: 'کاتالوگ خرابی', icon: 'list' }],
   },
   { kind: 'leaf', route: 'reports', label: 'بسته اسناد اعتباربخشی', icon: 'chart' },
-  { kind: 'leaf', route: 'prediction', label: 'پیش‌بینی و تحلیل', icon: 'trend' },
+  { kind: 'leaf', route: 'prediction', label: 'پیش‌بینی خرابی', icon: 'trend' },
   {
     kind: 'group',
     key: 'admin',
@@ -261,6 +261,7 @@ export default function App() {
     onOpenEquipment: openEquipment,
     onOpenEquipmentList: () => setRoute({ name: 'list' }),
     onOpenReports: () => setRoute({ name: 'reports' }),
+    onOpenPrediction: () => setRoute({ name: 'prediction' }),
     onOpenUsers: () => setRoute({ name: 'users' }),
   };
 
@@ -442,6 +443,7 @@ export default function App() {
                 setRoute({ name: 'workorder', workOrderId: id })
               }
               onOpenEquipment={openEquipment}
+              onNavigate={(name) => go(name as Route['name'])}
             />
           )}
           {route.name === 'pm' && <PmPlanListPage onOpenEquipment={openEquipment} />}
@@ -553,7 +555,17 @@ export default function App() {
               onOpenEquipment={openEquipment}
             />
           )}
-          {route.name === 'prediction' && <PredictionPage />}
+          {route.name === 'prediction' && (
+            <PredictionPage
+              canManage={
+                user.roleName === 'مدیر سیستم' ||
+                user.roleName === 'سرپرست نت' ||
+                user.roleName === 'مدیر بیمارستان'
+              }
+              onOpenEquipment={openEquipment}
+              onNavigate={(name) => go(name as Route['name'])}
+            />
+          )}
           {route.name === 'bugreports' && (
             <BugReportPage
               currentUserId={user.id}

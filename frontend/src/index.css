@@ -5130,3 +5130,87 @@ textarea {
 .assistant-history-head h2 {
   margin: 0;
 }
+
+/* پیش‌بینی خرابی روی داده واقعی (گام ۱۹) */
+.failure-risk-badge {
+  display: inline-block;
+  padding: 0.15rem 0.6rem;
+  border-radius: 999px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.failure-risk-LOW { background: #e3f4e5; color: #1c6b2a; }
+.failure-risk-MEDIUM { background: #fff3d6; color: #8a5a00; }
+.failure-risk-HIGH { background: #ffe3d3; color: #9a3d00; }
+.failure-risk-CRITICAL { background: #fbdcdc; color: #9c1c1c; }
+.prediction-method {
+  background: #eef4fb;
+  border: 1px solid #c9dcf2;
+  border-radius: 10px;
+  padding: 0.7rem 1rem;
+  line-height: 1.9;
+}
+.prediction-charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  gap: 1rem;
+}
+.prediction-filters,
+.prediction-settings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.8rem;
+  align-items: end;
+  margin-bottom: 1rem;
+}
+.prediction-filters .field,
+.prediction-settings .field { min-width: 170px; }
+.prediction-settings-check { align-items: center; }
+.prediction-table td { vertical-align: top; }
+.prediction-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.8rem;
+}
+.prediction-factors {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 0.8rem;
+  margin: 1rem 0;
+}
+.prediction-factor {
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 0.7rem 0.9rem;
+}
+.prediction-factor-head {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.prediction-factor-bar {
+  height: 8px;
+  background: #edf2f7;
+  border-radius: 999px;
+  overflow: hidden;
+  margin: 0.45rem 0;
+}
+.prediction-factor-bar span {
+  display: block;
+  height: 100%;
+  background: #206bc4;
+}
+.prediction-factor p { margin: 0; line-height: 1.9; }
+.prediction-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 0.6rem 1.2rem;
+}
+.prediction-facts dt { font-weight: 700; }
+.prediction-facts dd { margin: 0.2rem 0 0; }
+.prediction-actions li,
+.prediction-recent li,
+.prediction-alerts li { line-height: 2; }

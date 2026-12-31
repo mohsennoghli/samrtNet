@@ -6,6 +6,7 @@ import ir.negahdar.salamat.modules.equipment.model.EquipmentStatus;
 import ir.negahdar.salamat.modules.equipment.service.EquipmentService;
 import ir.negahdar.salamat.modules.identity.model.User;
 import ir.negahdar.salamat.modules.identity.service.UserService;
+import ir.negahdar.salamat.modules.prediction.service.PredictionService;
 import ir.negahdar.salamat.modules.unplanned.model.RepairRequest;
 import ir.negahdar.salamat.modules.unplanned.model.RequestSeverity;
 import ir.negahdar.salamat.modules.unplanned.model.RequestStatus;
@@ -36,6 +37,7 @@ public class RepairRequestServiceImpl implements RepairRequestService {
     private final FailureModeRepository modeRepository;
     private final FailureCauseRepository causeRepository;
     private final WorkOrderRepository workOrderRepository;
+    private final PredictionService predictionService;
 
     private final EntityManager entityManager;
 
@@ -46,6 +48,7 @@ public class RepairRequestServiceImpl implements RepairRequestService {
                                 FailureModeRepository modeRepository,
                                 FailureCauseRepository causeRepository,
                                 WorkOrderRepository workOrderRepository,
+                                PredictionService predictionService,
                             EntityManager entityManager) {
         this.entityManager = entityManager;
         this.requestRepository = requestRepository;
@@ -55,6 +58,7 @@ public class RepairRequestServiceImpl implements RepairRequestService {
         this.modeRepository = modeRepository;
         this.causeRepository = causeRepository;
         this.workOrderRepository = workOrderRepository;
+        this.predictionService = predictionService;
     }
 
     @Override
@@ -147,6 +151,16 @@ public class RepairRequestServiceImpl implements RepairRequestService {
         // وضعیت تجهیز به «در حال تعمیر» می‌رود
         Equipment equipment = request.getEquipment();
         equipment.setStatus(EquipmentStatus.IN_REPAIR);
+
+        // هشدار هم‌مدل‌ها (گام ۱۹): دستگاه خراب شد، هم‌مدل‌ها و
+        // مسئولانشان هشدار می‌گیرند؛ خطای هشدار نباید تبدیل درخواست
+        // به دستور کار را خراب کند.
+        try {
+            predictionService.onRepairWorkOrder(equipment.getId(),
+                    workOrder.getWoNo());
+        } catch (Exception ignored) {
+            // هشدار در بررسی روزانه/دستی صفحه پیش‌بینی دوباره دیده می‌شود.
+        }
 
         return new WorkOrderDtos.Response(
                 workOrder.getId(), workOrder.getWoNo(),

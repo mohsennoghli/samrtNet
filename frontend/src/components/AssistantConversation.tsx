@@ -32,6 +32,7 @@ export interface AssistantNavigation {
   onOpenEquipment: (id: number) => void;
   onOpenEquipmentList: () => void;
   onOpenReports: () => void;
+  onOpenPrediction?: () => void;
   onOpenUsers?: () => void;
 }
 
@@ -43,6 +44,7 @@ const SUGGESTIONS = [
   'درخواست REQ-0001 رو با اولویت بالا به دستور کار تبدیل کن',
   'درخواست REQ-0005 رو رد کن، دلیل: تکراری است',
   'محل مانیتور علائم حیاتی رو به CCU تغییر بده',
+  'کدام دستگاه‌ها در خطر خرابی‌اند؟',
   'اولویت دستور کار WO-0007 رو بالا کن',
   'دستور کارهای باز چیه؟',
   'درخواست‌های تعمیر رو نشون بده',
@@ -187,6 +189,8 @@ export default function AssistantConversation({
       navigation.onOpenEquipmentList();
     } else if (action.type === 'report') {
       navigation.onOpenReports();
+    } else if (action.type === 'prediction') {
+      navigation.onOpenPrediction?.();
     } else if (action.type === 'users') {
       navigation.onOpenUsers?.();
     }

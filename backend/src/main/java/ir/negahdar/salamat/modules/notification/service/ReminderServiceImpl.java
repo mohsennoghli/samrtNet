@@ -406,6 +406,30 @@ public class ReminderServiceImpl implements ReminderService {
         return logs;
     }
 
+    @Override
+    public List<ReminderDtos.LogResponse> sendPredictionNotice(
+            Equipment equipment, Collection<User> recipients,
+            String subject, String message, String triggerKey) {
+        ReminderSettings settings = loadSettings();
+        List<ReminderDtos.LogResponse> logs = new ArrayList<>();
+        for (User recipient : activeRecipients(recipients).values()) {
+            for (NotificationChannel channel
+                    : settings.getChannel().channels()) {
+                if (logRepository
+                        .existsByEquipmentIdAndTriggerKeyAndRecipientUserIdAndChannel(
+                                equipment.getId(), triggerKey,
+                                recipient.getId(), channel)) {
+                    continue;
+                }
+                NotificationLog entry = dispatch(settings, null, null, null,
+                        equipment, null, triggerKey,
+                        recipient, channel, subject, message);
+                logs.add(toLogResponse(entry));
+            }
+        }
+        return logs;
+    }
+
     /**
      * هشدار روزانه قطعات زیر حداقل موجودی و تمام‌شده (گام ۱۴) در همان
      * اجرای روزانه یادآوری: به مسئول انبار قطعه و سرپرست نت، با اعلان

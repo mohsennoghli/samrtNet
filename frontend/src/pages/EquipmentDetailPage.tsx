@@ -22,6 +22,7 @@ import MissingPanel from '../components/MissingPanel.tsx';
 import SameModelPanel from '../components/SameModelPanel.tsx';
 import EquipmentPartsPanel from '../components/EquipmentPartsPanel.tsx';
 import LifecyclePanel from '../components/LifecyclePanel.tsx';
+import PredictionPanel from '../components/PredictionPanel.tsx';
 import type { SameModelGroupKey } from '../types.ts';
 
 interface EquipmentDetailPageProps {
@@ -36,6 +37,7 @@ interface EquipmentDetailPageProps {
   canManageLifecycle?: boolean;
   onOpenWorkOrder?: (id: number) => void;
   onOpenEquipment?: (id: number) => void;
+  onNavigate?: (route: string) => void;
 }
 
 const STATUS_LABELS: Record<EquipmentStatus, string> = {
@@ -78,7 +80,7 @@ function Spec({
   );
 }
 
-export default function EquipmentDetailPage({ equipmentId, onBack, onOpenRecalls, onOpenContracts, onOpenLoaners, onOpenMissing, onOpenSameModel, onOpenInventory, canManageLifecycle, onOpenWorkOrder, onOpenEquipment }: EquipmentDetailPageProps) {
+export default function EquipmentDetailPage({ equipmentId, onBack, onOpenRecalls, onOpenContracts, onOpenLoaners, onOpenMissing, onOpenSameModel, onOpenInventory, canManageLifecycle, onOpenWorkOrder, onOpenEquipment, onNavigate }: EquipmentDetailPageProps) {
   const [equipment, setEquipment] = useState<Equipment | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -284,6 +286,9 @@ export default function EquipmentDetailPage({ equipmentId, onBack, onOpenRecalls
             canManage={canManageLifecycle}
           />
         </section>
+
+        {/* پیش‌بینی خرابی: امتیاز خطر، عامل‌ها، پیشنهاد و هشدار (گام ۱۹) */}
+        <PredictionPanel equipmentId={equipment.id} onNavigate={onNavigate} />
 
         {/* عکس و سند دستگاه: آپلود، پیش‌نمایش، دانلود و حذف */}
         <section className="detail-section">

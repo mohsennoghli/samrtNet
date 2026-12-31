@@ -50,6 +50,7 @@ public class AssistantServiceImpl implements AssistantService {
             - listOverduePm: سرویس‌های سررسیدگذشته
             - listUpcomingPm: سرویس‌های سررسید در ۳۰ روز آینده
             - getAccreditationSummary: خلاصه گزارش اعتباربخشی
+            - listFailureRisk: دستگاه‌های در خطر خرابی و پرخرابی
             اگر کاربر دستگاهی را با نام گفت، اول با searchEquipment پیداش کن؛ اگر چند دستگاه شبیه بود، اجرا نکن و بپرس کدام‌یکی.
             ساخت دستگاه/کاربر، تخصیص دستور کار، تبدیل/رد درخواست، ویرایش رکورد و تغییر وضعیت دستور کار ابزار مستقیم ندارند؛ برای آن‌ها فرمان دقیق فارسی را به کاربر پیشنهاد بده تا خودش بفرستد و پیش‌نمایش و تأیید بگیرد، مثلاً «دستور کار WO-0007 رو به محمد کریمی تخصیص بده». خودت ادعا نکن انجامشان داده‌ای.
             رمز عبور را هرگز نپرس و در چت نگیر.
@@ -230,6 +231,8 @@ public class AssistantServiceImpl implements AssistantService {
             case "LIST_UPCOMING_PM" -> listPm(tools.listUpcomingPm(), false);
             case "ACCREDITATION_REPORT" -> reply(tools.getAccreditationSummary(), List.of(
                     new AssistantDtos.ChatAction("report", "مشاهده گزارش کامل", null, null)));
+            case "LIST_FAILURE_RISK" -> reply(tools.listFailureRisk(), List.of(
+                    new AssistantDtos.ChatAction("prediction", "مشاهده پیش‌بینی خرابی", null, null)));
             default -> reply("متوجه منظورت نشدم؛ فعلاً این کارها رو بلدم:\n"
                     + tools.helpText(), List.of());
         };

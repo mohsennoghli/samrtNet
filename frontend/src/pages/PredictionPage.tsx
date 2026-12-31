@@ -1,368 +1,720 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import {
-  getEquipmentHistory,
-  getMtbfStats,
-  getNextServicePrediction,
-  getParetoStats,
+  acknowledgePredictionAlert,
+  downloadPredictionReportExcel,
+  getPredictionAlerts,
+  getPredictionOptions,
+  getPredictionReport,
+  scanPredictionAlerts,
+  updatePredictionSettings,
 } from '../api.ts';
 import type {
-  AiEquipmentHistory,
-  AiMtbfRow,
-  AiParetoRow,
-  AiPrediction,
+  PredictionAlertItem,
+  PredictionOptions,
+  PredictionReport,
+  PredictionSettings,
 } from '../types.ts';
-import { BarChart, RingGauge } from '../components/Charts.tsx';
-import ComboBox from '../components/ComboBox.tsx';
-import {
-  showJalaliDate,
-  toFaDigits,
-  WORK_ORDER_STATUS_LABELS,
-} from '../labels.ts';
+import { BarChart } from '../components/Charts.tsx';
+import PredictionPanel, {
+  FailureRiskBadge,
+} from '../components/PredictionPanel.tsx';
+import { formatMoneyShort, showJalaliDateTime, toFaDigits } from '../labels.ts';
 
-// داده نمایشی — وقتی سرویس پایتون (ai-service) در دسترس نیست، همین داده
-// نشان داده می‌شود و بنر بالای صفحه می‌گوید داده نمایشی است.
-// شکل داده‌ها دقیقاً شکل پاسخ‌های API پایتون است.
-
-const MOCK_MTBF: AiMtbfRow[] = [
-  { equipment_id: 1, equipment_name: 'ونتیلاتور ICU', failures: 6, mtbf_days: 42.5 },
-  { equipment_id: 2, equipment_name: 'مانیتور بیمار', failures: 4, mtbf_days: 61 },
-  { equipment_id: 3, equipment_name: 'سی‌تی‌اسکن', failures: 2, mtbf_days: 128 },
-  { equipment_id: 4, equipment_name: 'دستگاه بیهوشی', failures: 1, mtbf_days: 210 },
-  { equipment_id: 5, equipment_name: 'پمپ سرم', failures: 0, mtbf_days: null },
+const LEVEL_FILTERS = [
+  { key: '', label: 'همه سطح‌ها' },
+  { key: 'CRITICAL', label: 'بحرانی' },
+  { key: 'HIGH', label: 'بالا' },
+  { key: 'MEDIUM', label: 'متوسط' },
+  { key: 'LOW', label: 'کم' },
 ];
 
-const MOCK_PARETO: AiParetoRow[] = [
-  { cause: 'خرابی سنسور', failures: 14, share_pct: 38.9, cumulative_pct: 38.9 },
-  { cause: 'فرسودگی قطعه', failures: 9, share_pct: 25, cumulative_pct: 63.9 },
-  { cause: 'خطای نرم‌افزار', failures: 6, share_pct: 16.7, cumulative_pct: 80.6 },
-  { cause: 'مشکل برق', failures: 4, share_pct: 11.1, cumulative_pct: 91.7 },
-  { cause: 'کالیبراسیون', failures: 3, share_pct: 8.3, cumulative_pct: 100 },
+const SORT_OPTIONS = [
+  { key: 'scoreDesc', label: 'امتیاز خطر: زیاد به کم' },
+  { key: 'scoreAsc', label: 'امتیاز خطر: کم به زیاد' },
+  { key: 'failuresDesc', label: 'خرابی ۱۲ ماه اخیر: زیاد به کم' },
+  { key: 'mtbfAsc', label: 'MTBF: کم به زیاد' },
 ];
 
-function isoInDays(days: number): string {
-  const d = new Date();
-  d.setDate(d.getDate() + days);
-  return d.toISOString().slice(0, 10);
+function faNum(value?: number | null): string {
+  if (value == null) return '—';
+  return toFaDigits(String(value).replace('.', '٫'));
 }
 
-function mockPrediction(row: AiMtbfRow): AiPrediction {
-  const overdue = row.equipment_id === 1;
-  const daysUntil = overdue ? -4 : 6 + row.equipment_id * 3;
-  const risk = Math.min(95, row.failures * 12 + (overdue ? 30 : 0));
-  return {
-    equipment_id: row.equipment_id,
-    equipment_name: row.equipment_name,
-    next_service_date: isoInDays(daysUntil),
-    overdue,
-    days_until_service: daysUntil,
-    risk_score: risk,
-    explanation: overdue
-      ? `سرویس این تجهیز ${-daysUntil} روز از سررسید گذشته است. در ۹۰ روز اخیر ${Math.min(row.failures, 2)} خرابی ثبت شده است.`
-      : `سرویس بعدی ${daysUntil} روز دیگر سررسید می‌شود.`,
-  };
-}
-
-function mockHistory(row: AiMtbfRow): AiEquipmentHistory {
-  const done = Math.max(0, row.failures - 2);
-  const inProgress = Math.min(row.failures, 1);
-  const open = Math.max(0, row.failures - done - inProgress);
-  const byStatus: Record<string, number> = {};
-  if (done > 0) byStatus.DONE = done;
-  if (inProgress > 0) byStatus.IN_PROGRESS = inProgress;
-  if (open > 0) byStatus.NEW = open;
-  const recent = Array.from(
-    { length: Math.min(row.failures, 5) },
-    (_, i) => ({
-      wo_no: `WO-1405-${100 + row.equipment_id * 10 + i}`,
-      opened_at: isoInDays(-(i * 17 + 3)),
-      status:
-        i === 0 && inProgress > 0
-          ? 'IN_PROGRESS'
-          : i === 1 && open > 0
-            ? 'NEW'
-            : 'DONE',
-    }),
-  );
-  return {
-    equipment_id: row.equipment_id,
-    equipment_name: row.equipment_name,
-    total_work_orders: row.failures,
-    by_status: byStatus,
-    recent,
-  };
-}
-
-const HISTORY_STATUS_COLORS: Record<string, string> = {
-  NEW: '#1d273b',
-  ASSIGNED: '#206bc4',
-  IN_PROGRESS: '#f59f00',
-  WAITING_PART: '#f76707',
-  WAITING_DECISION: '#6c7a91',
-  DONE: '#2fb344',
-  CLOSED: '#6c7a91',
-};
-
-export default function PredictionPage() {
-  const [mtbf, setMtbf] = useState<AiMtbfRow[] | null>(null);
-  const [pareto, setPareto] = useState<AiParetoRow[] | null>(null);
-  const [mockMode, setMockMode] = useState(false);
+/**
+ * صفحه «پیش‌بینی خرابی» (گام ۱۹): امتیاز خطر هر دستگاه روی داده
+ * واقعی برنامه با عامل‌های شفاف و دلیل فارسی، آمار سطح‌ها، نمودار
+ * توزیع خطر و روند خرابی و پارتو علت‌ها، فهرست پرخرابی و پرخطر با
+ * فیلتر بخش/دسته/سطح و جستجو و مرتب‌سازی، پیشنهاد اقدام با لینک
+ * صفحه مرتبط، هشدار هم‌مدل‌ها و پرخطرها با لاگ ارسال، تنظیم
+ * آستانه‌ها برای سرپرست/مدیر و گزارش اکسل راست‌چین. روش و
+ * محدودیت داده در خود صفحه نوشته می‌شود و دقت مدل ادعا نمی‌شود.
+ */
+export default function PredictionPage({
+  canManage,
+  onOpenEquipment,
+  onNavigate,
+}: {
+  canManage?: boolean;
+  onOpenEquipment?: (id: number) => void;
+  onNavigate?: (route: string) => void;
+}) {
+  const [options, setOptions] = useState<PredictionOptions | null>(null);
+  const [report, setReport] = useState<PredictionReport | null>(null);
+  const [alerts, setAlerts] = useState<PredictionAlertItem[]>([]);
+  const [level, setLevel] = useState('');
+  const [locationId, setLocationId] = useState('');
+  const [categoryId, setCategoryId] = useState('');
+  const [q, setQ] = useState('');
+  const [sort, setSort] = useState('scoreDesc');
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [settingsForm, setSettingsForm] =
+    useState<PredictionSettings | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [message, setMessage] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
-  const [selectedId, setSelectedId] = useState('');
-  const [prediction, setPrediction] = useState<AiPrediction | null>(null);
-  const [history, setHistory] = useState<AiEquipmentHistory | null>(null);
-  const [detailLoading, setDetailLoading] = useState(false);
+  const [busy, setBusy] = useState(false);
 
-  // اول داده واقعی از سرویس پایتون؛ اگر در دسترس نبود، داده نمایشی.
-  useEffect(() => {
+  const load = useCallback(async () => {
     setLoading(true);
-    Promise.all([getMtbfStats(), getParetoStats()])
-      .then(([mtbfRows, paretoRows]) => {
-        setMtbf(mtbfRows);
-        setPareto(paretoRows);
-        setMockMode(false);
-        const sorted = sortMtbf(mtbfRows);
-        if (sorted.length > 0) setSelectedId(String(sorted[0].equipment_id));
-      })
-      .catch(() => {
-        setMtbf(MOCK_MTBF);
-        setPareto(MOCK_PARETO);
-        setMockMode(true);
-        setSelectedId(String(MOCK_MTBF[0].equipment_id));
-      })
-      .finally(() => setLoading(false));
+    try {
+      const [result, alertRows] = await Promise.all([
+        getPredictionReport({
+          level: level || undefined,
+          locationId: locationId ? Number(locationId) : null,
+          categoryId: categoryId ? Number(categoryId) : null,
+          q: q || undefined,
+          sort,
+        }),
+        getPredictionAlerts(),
+      ]);
+      setReport(result);
+      setAlerts(alertRows);
+      setSettingsForm((prev) => prev ?? result.settings);
+      setError(null);
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'دریافت پیش‌بینی ممکن نشد.',
+      );
+    } finally {
+      setLoading(false);
+    }
+  }, [level, locationId, categoryId, q, sort]);
+
+  useEffect(() => {
+    getPredictionOptions()
+      .then(setOptions)
+      .catch(() => setOptions(null));
   }, []);
 
-  // پیش‌بینی و سابقه تجهیز انتخاب‌شده
   useEffect(() => {
-    if (!selectedId) return;
-    const id = Number(selectedId);
-    const row = mtbf?.find((r) => r.equipment_id === id);
-    setDetailLoading(true);
-    if (mockMode || !row) {
-      const fallback =
-        row ?? MOCK_MTBF.find((r) => r.equipment_id === id) ?? MOCK_MTBF[0];
-      setPrediction(mockPrediction(fallback));
-      setHistory(mockHistory(fallback));
-      setDetailLoading(false);
-      return;
+    void load();
+  }, [load]);
+
+  const stats = report?.stats;
+
+  async function runScan() {
+    setBusy(true);
+    setMessage(null);
+    try {
+      const result = await scanPredictionAlerts();
+      setMessage(result.message);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'بررسی هشدار ممکن نشد.');
+    } finally {
+      setBusy(false);
     }
-    Promise.all([getNextServicePrediction(id), getEquipmentHistory(id)])
-      .then(([pred, hist]) => {
-        setPrediction(pred);
-        setHistory(hist);
-      })
-      .catch(() => {
-        setPrediction(mockPrediction(row));
-        setHistory(mockHistory(row));
-      })
-      .finally(() => setDetailLoading(false));
-  }, [selectedId, mtbf, mockMode]);
+  }
 
-  const sortedMtbf = useMemo(() => (mtbf ? sortMtbf(mtbf) : []), [mtbf]);
+  async function saveSettings() {
+    if (!settingsForm) return;
+    setBusy(true);
+    setMessage(null);
+    try {
+      const saved = await updatePredictionSettings(settingsForm);
+      setSettingsForm(saved);
+      setMessage('تنظیمات پیش‌بینی خرابی ذخیره شد.');
+      await load();
+    } catch (err) {
+      setError(
+        err instanceof Error ? err.message : 'ذخیره تنظیمات ممکن نشد.',
+      );
+    } finally {
+      setBusy(false);
+    }
+  }
 
-  const paretoChart = useMemo(
-    () =>
-      (pareto ?? []).map((p) => ({
-        label: p.cause,
-        value: p.failures,
-        color: '#206bc4',
-      })),
-    [pareto],
-  );
+  async function ack(alertId: number) {
+    setBusy(true);
+    try {
+      await acknowledgePredictionAlert(alertId);
+      await load();
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'ثبت دیده‌شدن ممکن نشد.');
+    } finally {
+      setBusy(false);
+    }
+  }
 
   return (
-    <div>
-      <h1 className="page-title">پیش‌بینی و تحلیل</h1>
-      <p className="page-subtitle">
-        تحلیل خرابی‌ها و پیش‌بینی سرویس بعدی — داده از سرویس پایتون (ai-service)
-      </p>
+    <div className="prediction-page">
+      <div className="page-head">
+        <div>
+          <h1>پیش‌بینی خرابی</h1>
+          <p className="page-subtitle">
+            دستگاه‌های پرخرابی و در خطر خرابی روی داده واقعی همین برنامه:
+            امتیاز خطر از سن و عمر باقی‌مانده، تعداد و روند خرابی، MTBF، زمان
+            از آخرین خرابی و PM، PM معوق، کلاس خطر و AEM، هزینه و خرابی
+            تکراری هم‌مدل‌ها حساب می‌شود و دلیل هر دستگاه دیده می‌شود. وقتی
+            دستگاهی خراب شود یا الگوی خرابی هم‌مدل‌ها بالا برود، برای
+            هم‌مدل‌ها و مسئولانشان هشدار می‌رود.
+          </p>
+        </div>
+        <div className="page-head-actions">
+          {canManage && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={busy}
+              onClick={() => void runScan()}
+            >
+              بررسی هشدارها الان
+            </button>
+          )}
+          <button
+            type="button"
+            className="btn btn-outline"
+            onClick={() => {
+              downloadPredictionReportExcel().catch((err: unknown) =>
+                setError(
+                  err instanceof Error ? err.message : 'دانلود اکسل ممکن نشد.',
+                ),
+              );
+            }}
+          >
+            دانلود گزارش اکسل
+          </button>
+        </div>
+      </div>
 
-      {mockMode && !loading && (
-        <p className="mock-banner">
-          سرویس پایتون در دسترس نیست؛ داده نمایشی نشان داده می‌شود. برای داده
-          واقعی، سرویس را اجرا کنید: <code>docker compose up ai-service</code>
+      {error && (
+        <div className="error-box" role="alert">
+          <p>{error}</p>
+        </div>
+      )}
+      {message && <p className="success-box">{message}</p>}
+      {report && (
+        <p className="prediction-method">
+          {report.engineLabel}. {report.methodNote}
         </p>
       )}
+      {loading && <p className="loading">در حال محاسبه خطر خرابی…</p>}
 
-      {loading && <p className="loading">در حال دریافت تحلیل‌ها…</p>}
-
-      {!loading && pareto && (
-        <section className="detail-section">
-          <h2>علت‌های خرابی — تحلیل پارتو</h2>
-          <BarChart data={paretoChart} />
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>علت خرابی</th>
-                  <th>تعداد</th>
-                  <th>سهم</th>
-                  <th>تجمعی</th>
-                </tr>
-              </thead>
-              <tbody>
-                {pareto.map((p) => (
-                  <tr key={p.cause}>
-                    <td>{p.cause}</td>
-                    <td>{toFaDigits(p.failures)}</td>
-                    <td>{toFaDigits(p.share_pct)}٪</td>
-                    <td>{toFaDigits(p.cumulative_pct)}٪</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      {stats && (
+        <div className="stats-strip">
+          <div className="stat-card">
+            <span className="stat-value">{toFaDigits(stats.equipmentTotal)}</span>
+            <span className="stat-label">دستگاه در پیش‌بینی</span>
           </div>
-        </section>
+          <div className="stat-card stat-alert">
+            <span className="stat-value">{toFaDigits(stats.critical)}</span>
+            <span className="stat-label">خطر بحرانی</span>
+          </div>
+          <div className="stat-card stat-alert">
+            <span className="stat-value">{toFaDigits(stats.high)}</span>
+            <span className="stat-label">خطر بالا</span>
+          </div>
+          <div className="stat-card">
+            <span className="stat-value">{toFaDigits(stats.medium)}</span>
+            <span className="stat-label">خطر متوسط</span>
+          </div>
+          <div className="stat-card">
+            <span className="stat-value">{toFaDigits(stats.low)}</span>
+            <span className="stat-label">خطر کم</span>
+          </div>
+          <div className="stat-card">
+            <span className="stat-value">
+              {toFaDigits(stats.frequentFailures)}
+            </span>
+            <span className="stat-label">
+              پرخرابی (۳ خرابی و بیشتر در ۱۲ ماه)
+            </span>
+          </div>
+          <div className="stat-card">
+            <span className="stat-value">{toFaDigits(stats.pmOverdue)}</span>
+            <span className="stat-label">PM معوق</span>
+          </div>
+          <div className="stat-card">
+            <span className="stat-value">{toFaDigits(stats.openAlerts)}</span>
+            <span className="stat-label">هشدار باز</span>
+          </div>
+          <div className="stat-card">
+            <span className="stat-value">{faNum(stats.averageScore)}</span>
+            <span className="stat-label">میانگین امتیاز خطر</span>
+          </div>
+        </div>
       )}
 
-      {!loading && mtbf && (
-        <section className="detail-section">
-          <h2>MTBF — میانگین زمان بین خرابی‌ها</h2>
+      {report && (
+        <div className="prediction-charts">
+          <section className="detail-section">
+            <h2>توزیع سطح خطر</h2>
+            <BarChart
+              data={[
+                { label: 'بحرانی', value: stats?.critical ?? 0, color: '#d63939' },
+                { label: 'بالا', value: stats?.high ?? 0, color: '#f76707' },
+                { label: 'متوسط', value: stats?.medium ?? 0, color: '#f59f00' },
+                { label: 'کم', value: stats?.low ?? 0, color: '#2fb344' },
+              ]}
+            />
+          </section>
+          <section className="detail-section">
+            <h2>روند خرابی ماهانه (۱۲ ماه شمسی اخیر)</h2>
+            <BarChart
+              data={report.trend.map((month) => ({
+                label: month.label,
+                value: month.failures,
+                color: '#206bc4',
+              }))}
+            />
+            <p className="empty-note">
+              هزینه قطعه و اجرت خرابی‌های این بازه در گزارش اکسل ماه‌به‌ماه
+              آمده است.
+            </p>
+          </section>
+          <section className="detail-section">
+            <h2>علت‌های خرابی — پارتو ۱۲ ماه اخیر</h2>
+            {report.pareto.length === 0 ? (
+              <p className="empty-note">
+                در ۱۲ ماه اخیر خرابی ثبت‌شده‌ای نیست؛ پارتو با داده کم ساخته
+                نمی‌شود.
+              </p>
+            ) : (
+              <>
+                <BarChart
+                  data={report.pareto.map((row) => ({
+                    label: row.cause,
+                    value: row.failures,
+                    color: '#7048e8',
+                  }))}
+                />
+                <div className="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>علت خرابی</th>
+                        <th>تعداد</th>
+                        <th>سهم</th>
+                        <th>تجمعی</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {report.pareto.map((row) => (
+                        <tr key={row.cause}>
+                          <td>{row.cause}</td>
+                          <td>{toFaDigits(row.failures)}</td>
+                          <td>{faNum(row.sharePct)}٪</td>
+                          <td>{faNum(row.cumulativePct)}٪</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </>
+            )}
+          </section>
+        </div>
+      )}
+
+      <section className="detail-section">
+        <h2>دستگاه‌های پرخرابی و پرخطر</h2>
+        <div className="prediction-filters">
+          <div className="chip-row" role="group" aria-label="سطح خطر">
+            {LEVEL_FILTERS.map((filter) => (
+              <button
+                key={filter.key}
+                type="button"
+                className={`chip${level === filter.key ? ' active' : ''}`}
+                onClick={() => setLevel(filter.key)}
+              >
+                {filter.label}
+              </button>
+            ))}
+          </div>
+          <label className="field">
+            <span>بخش</span>
+            <select
+              value={locationId}
+              onChange={(e) => setLocationId(e.target.value)}
+            >
+              <option value="">همه بخش‌ها</option>
+              {options?.locations.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>دسته</span>
+            <select
+              value={categoryId}
+              onChange={(e) => setCategoryId(e.target.value)}
+            >
+              <option value="">همه دسته‌ها</option>
+              {options?.categories.map((option) => (
+                <option key={option.id} value={option.id}>
+                  {option.name}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>مرتب‌سازی</span>
+            <select value={sort} onChange={(e) => setSort(e.target.value)}>
+              {SORT_OPTIONS.map((option) => (
+                <option key={option.key} value={option.key}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="field">
+            <span>جستجو</span>
+            <input
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+              placeholder="نام، کد، مدل، سازنده، بخش…"
+            />
+          </label>
+        </div>
+
+        {!loading && report && report.rows.length === 0 && (
+          <p className="empty-note">با این فیلترها دستگاهی نیست.</p>
+        )}
+        {report && report.rows.length > 0 && (
           <div className="table-wrap">
-            <table>
+            <table className="prediction-table">
               <thead>
                 <tr>
-                  <th>تجهیز</th>
-                  <th>تعداد خرابی</th>
-                  <th>MTBF (روز)</th>
+                  <th>دستگاه</th>
+                  <th>بخش / دسته</th>
+                  <th>امتیاز و سطح خطر</th>
+                  <th>خرابی ۱۲ ماه (روند)</th>
+                  <th>MTBF</th>
+                  <th>PM</th>
+                  <th>هزینه ۱۲ ماه</th>
+                  <th>کیفیت داده</th>
+                  <th>پیشنهاد اقدام</th>
+                  <th>جزئیات</th>
                 </tr>
               </thead>
               <tbody>
-                {sortedMtbf.map((row) => (
-                  <tr key={row.equipment_id}>
-                    <td>{row.equipment_name}</td>
-                    <td>{toFaDigits(row.failures)}</td>
+                {report.rows.map((row) => (
+                  <tr key={row.equipmentId}>
                     <td>
-                      {row.mtbf_days === null
-                        ? 'بدون خرابی'
-                        : toFaDigits(Math.round(row.mtbf_days * 10) / 10)}
+                      <strong>{row.name}</strong>
+                      <br />
+                      <span className="muted">
+                        {row.code}
+                        {row.model ? ` · ${row.model}` : ''}
+                        {row.responsibleName
+                          ? ` · مسئول: ${row.responsibleName}`
+                          : ''}
+                      </span>
+                    </td>
+                    <td>
+                      {row.locationName ?? '—'}
+                      <br />
+                      <span className="muted">{row.categoryName ?? '—'}</span>
+                    </td>
+                    <td>
+                      <FailureRiskBadge
+                        score={row.score}
+                        level={row.level}
+                        levelLabel={row.levelLabel}
+                      />
+                    </td>
+                    <td>
+                      {toFaDigits(row.failures12)} از کل{' '}
+                      {toFaDigits(row.failuresTotal)}
+                      <br />
+                      <span className="muted">{row.trendLabel}</span>
+                    </td>
+                    <td>
+                      {row.mtbfDays == null
+                        ? 'داده کافی نیست'
+                        : `${faNum(row.mtbfDays)} روز`}
+                    </td>
+                    <td>
+                      {!row.hasActivePmPlan
+                        ? 'برنامه فعال ندارد'
+                        : row.pmOverdueDays && row.pmOverdueDays > 0
+                          ? `${toFaDigits(row.pmOverdueDays)} روز معوق`
+                          : 'سررسید نشده'}
+                    </td>
+                    <td>{formatMoneyShort(row.cost12)} تومان</td>
+                    <td>{row.dataQualityLabel}</td>
+                    <td>
+                      {row.actions.map((action) => (
+                        <div key={action.code}>
+                          {onNavigate ? (
+                            <button
+                              type="button"
+                              className="btn btn-outline btn-sm"
+                              title={action.detail}
+                              onClick={() => onNavigate(action.route)}
+                            >
+                              {action.label}
+                            </button>
+                          ) : (
+                            action.label
+                          )}
+                        </div>
+                      ))}
+                    </td>
+                    <td>
+                      <button
+                        type="button"
+                        className="btn btn-outline btn-sm"
+                        onClick={() =>
+                          setSelectedId(
+                            selectedId === row.equipmentId
+                              ? null
+                              : row.equipmentId,
+                          )
+                        }
+                      >
+                        {selectedId === row.equipmentId
+                          ? 'بستن محاسبه'
+                          : 'جزئیات محاسبه'}
+                      </button>
+                      {onOpenEquipment && (
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          onClick={() => onOpenEquipment(row.equipmentId)}
+                        >
+                          پرونده دستگاه
+                        </button>
+                      )}
                     </td>
                   </tr>
                 ))}
               </tbody>
             </table>
           </div>
-        </section>
-      )}
+        )}
+        {selectedId != null && (
+          <PredictionPanel equipmentId={selectedId} onNavigate={onNavigate} />
+        )}
+      </section>
 
-      {!loading && mtbf && (
-        <section className="detail-section">
-          <h2>پیش‌بینی سرویس بعدی</h2>
-          <label className="field">
-            <span>تجهیز</span>
-            <ComboBox
-              value={selectedId}
-              onChange={setSelectedId}
-              options={sortedMtbf.map((r) => ({
-                value: String(r.equipment_id),
-                label: r.equipment_name,
-              }))}
-              placeholder="— انتخاب تجهیز —"
-              ariaLabel="تجهیز"
-            />
-          </label>
-          {detailLoading && <p className="loading">در حال دریافت پیش‌بینی…</p>}
-          {!detailLoading && prediction && (
-            <div className="prediction-grid">
-              <RingGauge
-                percent={prediction.risk_score}
-                centerTop={`${toFaDigits(prediction.risk_score)}٪`}
-                centerBottom="امتیاز ریسک"
-              />
-              <div>
-                <p>
-                  <strong>{prediction.equipment_name}</strong>
-                </p>
-                <p>
-                  سرویس بعدی:{' '}
-                  {prediction.next_service_date
-                    ? showJalaliDate(prediction.next_service_date)
-                    : 'برنامه سرویس فعالی ثبت نشده است'}
-                </p>
-                {prediction.days_until_service !== null && (
-                  <p>
-                    <span
-                      className="pill"
-                      style={{
-                        backgroundColor: prediction.overdue
-                          ? '#d639391a'
-                          : '#206bc41a',
-                        color: prediction.overdue ? '#d63939' : '#206bc4',
-                      }}
-                    >
-                      {prediction.overdue
-                        ? `${toFaDigits(-prediction.days_until_service)} روز عقب‌افتاده`
-                        : `${toFaDigits(prediction.days_until_service)} روز تا سرویس`}
-                    </span>
-                  </p>
-                )}
-                <p>{prediction.explanation}</p>
-              </div>
-            </div>
-          )}
-          {!detailLoading && history && (
-            <div>
-              <h3>
-                سابقه {history.equipment_name} —{' '}
-                {toFaDigits(history.total_work_orders)} دستور کار
-              </h3>
-              <p>
-                {Object.entries(history.by_status).map(([status, count]) => (
-                  <span
-                    key={status}
-                    className="pill"
-                    style={{
-                      backgroundColor: `${HISTORY_STATUS_COLORS[status] ?? '#6b7280'}1a`,
-                      color: HISTORY_STATUS_COLORS[status] ?? '#6b7280',
-                    }}
-                  >
-                    {(WORK_ORDER_STATUS_LABELS as Record<string, string>)[
-                      status
-                    ] ?? status}
-                    : {toFaDigits(count)}
-                  </span>
+      <section className="detail-section">
+        <h2>هشدار هم‌مدل‌ها و دستگاه‌های پرخطر</h2>
+        <p className="page-subtitle">
+          هشدار هنگام خرابی یک دستگاه برای هم‌مدل‌هایش، هنگام بالا رفتن الگوی
+          خرابی گروه و برای دستگاه‌های پرخطر ساخته می‌شود؛ اعلان داخل برنامه
+          و ایمیل/پیامک از مسیر یادآوری موجود می‌رود (حالت تست تنظیمات
+          یادآوری رعایت می‌شود) و دوره خنک‌سازی جلوی تکرار بی‌معنا را
+          می‌گیرد.
+        </p>
+        {alerts.length === 0 ? (
+          <p className="empty-note">هشداری ثبت نشده است.</p>
+        ) : (
+          <div className="table-wrap">
+            <table className="prediction-table">
+              <thead>
+                <tr>
+                  <th>هشدار</th>
+                  <th>نوع و سطح</th>
+                  <th>وضعیت</th>
+                  <th>تاریخ</th>
+                  <th>لاگ ارسال</th>
+                  <th>اقدام</th>
+                </tr>
+              </thead>
+              <tbody>
+                {alerts.map((alert) => (
+                  <tr key={alert.id}>
+                    <td>
+                      <strong>{alert.title}</strong>
+                      <br />
+                      <span className="muted">{alert.message}</span>
+                    </td>
+                    <td>
+                      {alert.alertTypeLabel}
+                      <br />
+                      <FailureRiskBadge
+                        score={alert.score}
+                        level={alert.level}
+                        levelLabel={alert.levelLabel}
+                      />
+                    </td>
+                    <td>
+                      {alert.statusLabel}
+                      {alert.acknowledgedByName
+                        ? ` — ${alert.acknowledgedByName}`
+                        : ''}
+                    </td>
+                    <td>{showJalaliDateTime(alert.createdAt)}</td>
+                    <td>
+                      {alert.logs.length === 0
+                        ? 'لاگ ارسال نیست'
+                        : alert.logs.map((log, index) => (
+                            <div key={index} className="muted">
+                              {log.recipientName ?? '—'} · {log.channel ?? '—'}{' '}
+                              · {log.status ?? '—'}
+                            </div>
+                          ))}
+                    </td>
+                    <td>
+                      {alert.status === 'OPEN' && (
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          disabled={busy}
+                          onClick={() => void ack(alert.id)}
+                        >
+                          دیده شد
+                        </button>
+                      )}
+                      {onOpenEquipment && (
+                        <button
+                          type="button"
+                          className="btn btn-outline btn-sm"
+                          onClick={() => onOpenEquipment(alert.equipmentId)}
+                        >
+                          پرونده دستگاه
+                        </button>
+                      )}
+                    </td>
+                  </tr>
                 ))}
-              </p>
-              {history.recent.length > 0 && (
-                <div className="table-wrap">
-                  <table>
-                    <thead>
-                      <tr>
-                        <th>شماره دستور کار</th>
-                        <th>تاریخ ثبت</th>
-                        <th>وضعیت</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {history.recent.map((wo) => (
-                        <tr key={wo.wo_no}>
-                          <td>{wo.wo_no}</td>
-                          <td>
-                            {wo.opened_at
-                              ? showJalaliDate(wo.opened_at.slice(0, 10))
-                              : '—'}
-                          </td>
-                          <td>
-                            {(WORK_ORDER_STATUS_LABELS as Record<string, string>)[
-                              wo.status
-                            ] ?? wo.status}
-                          </td>
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          )}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {canManage && settingsForm && (
+        <section className="detail-section">
+          <h2>تنظیم آستانه‌ها و هشدار (سرپرست نت و مدیر)</h2>
+          <div className="prediction-settings">
+            <label className="field">
+              <span>آستانه بحرانی (امتیاز از)</span>
+              <input
+                type="number"
+                min={1}
+                max={100}
+                value={settingsForm.criticalThreshold}
+                onChange={(e) =>
+                  setSettingsForm({
+                    ...settingsForm,
+                    criticalThreshold: Number(e.target.value),
+                  })
+                }
+              />
+            </label>
+            <label className="field">
+              <span>آستانه بالا (امتیاز از)</span>
+              <input
+                type="number"
+                min={1}
+                max={100}
+                value={settingsForm.highThreshold}
+                onChange={(e) =>
+                  setSettingsForm({
+                    ...settingsForm,
+                    highThreshold: Number(e.target.value),
+                  })
+                }
+              />
+            </label>
+            <label className="field">
+              <span>آستانه متوسط (امتیاز از)</span>
+              <input
+                type="number"
+                min={1}
+                max={100}
+                value={settingsForm.mediumThreshold}
+                onChange={(e) =>
+                  setSettingsForm({
+                    ...settingsForm,
+                    mediumThreshold: Number(e.target.value),
+                  })
+                }
+              />
+            </label>
+            <label className="field">
+              <span>خرابی گروه هم‌مدل برای هشدار الگو</span>
+              <input
+                type="number"
+                min={1}
+                max={50}
+                value={settingsForm.sameModelFailureThreshold}
+                onChange={(e) =>
+                  setSettingsForm({
+                    ...settingsForm,
+                    sameModelFailureThreshold: Number(e.target.value),
+                  })
+                }
+              />
+            </label>
+            <label className="field">
+              <span>بازه بررسی الگوی هم‌مدل‌ها (روز)</span>
+              <input
+                type="number"
+                min={7}
+                max={365}
+                value={settingsForm.sameModelWindowDays}
+                onChange={(e) =>
+                  setSettingsForm({
+                    ...settingsForm,
+                    sameModelWindowDays: Number(e.target.value),
+                  })
+                }
+              />
+            </label>
+            <label className="field">
+              <span>دوره خنک‌سازی ضدتکرار هشدار (روز)</span>
+              <input
+                type="number"
+                min={0}
+                max={365}
+                value={settingsForm.alertCooldownDays}
+                onChange={(e) =>
+                  setSettingsForm({
+                    ...settingsForm,
+                    alertCooldownDays: Number(e.target.value),
+                  })
+                }
+              />
+            </label>
+            <label className="field prediction-settings-check">
+              <span>هشدار هم‌مدل‌ها و پرخطرها فعال باشد</span>
+              <input
+                type="checkbox"
+                checked={settingsForm.alertsEnabled}
+                onChange={(e) =>
+                  setSettingsForm({
+                    ...settingsForm,
+                    alertsEnabled: e.target.checked,
+                  })
+                }
+              />
+            </label>
+          </div>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={busy}
+            onClick={() => void saveSettings()}
+          >
+            ذخیره تنظیمات
+          </button>
         </section>
       )}
     </div>
-  );
-}
-
-function sortMtbf(rows: AiMtbfRow[]): AiMtbfRow[] {
-  return [...rows].sort(
-    (a, b) => (a.mtbf_days ?? Infinity) - (b.mtbf_days ?? Infinity),
   );
 }

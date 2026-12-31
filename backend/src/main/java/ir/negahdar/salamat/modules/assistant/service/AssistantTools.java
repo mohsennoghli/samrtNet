@@ -4,6 +4,8 @@ import ir.negahdar.salamat.modules.assistant.web.AssistantDtos;
 import ir.negahdar.salamat.modules.equipment.service.EquipmentService;
 import ir.negahdar.salamat.modules.equipment.web.EquipmentDtos;
 import ir.negahdar.salamat.modules.planned.service.PmPlanService;
+import ir.negahdar.salamat.modules.prediction.service.PredictionService;
+import ir.negahdar.salamat.modules.prediction.web.PredictionDtos;
 import ir.negahdar.salamat.modules.planned.web.PmPlanDtos;
 import ir.negahdar.salamat.modules.reports.service.ReportService;
 import ir.negahdar.salamat.modules.reports.web.ReportDtos;
@@ -51,17 +53,20 @@ public class AssistantTools {
     private final WorkOrderService workOrderService;
     private final ReportService reportService;
     private final PmPlanService pmPlanService;
+    private final PredictionService predictionService;
 
     public AssistantTools(EquipmentService equipmentService,
                           RepairRequestService repairRequestService,
                           WorkOrderService workOrderService,
                           ReportService reportService,
-                          PmPlanService pmPlanService) {
+                          PmPlanService pmPlanService,
+                          PredictionService predictionService) {
         this.equipmentService = equipmentService;
         this.repairRequestService = repairRequestService;
         this.workOrderService = workOrderService;
         this.reportService = reportService;
         this.pmPlanService = pmPlanService;
+        this.predictionService = predictionService;
     }
 
     /** کاربر جاری برای این فراخوانی (از JWT)؛ مدل هرگز آن را نمی‌فرستد. */
@@ -315,6 +320,32 @@ public class AssistantTools {
     }
 
     /** راهنمای کارهایی که دستیار می‌تواند انجام دهد. */
+    @Tool(description = "دستگاه‌های در خطر خرابی و پرخرابی با امتیاز و سطح خطر و دلیل، از پیش‌بینی خرابی روی داده واقعی")
+    public String listFailureRisk() {
+        List<PredictionDtos.Row> rows = predictionService.topRisk(8);
+        if (rows.isEmpty()) {
+            return "دستگاهی برای پیش‌بینی خرابی ثبت نشده است.";
+        }
+        StringBuilder text = new StringBuilder(
+                "دستگاه‌های در خطر خرابی (امتیاز از ۱۰۰):\n");
+        for (PredictionDtos.Row row : rows) {
+            text.append("• ").append(row.name()).append(" (")
+                    .append(row.code()).append(") — امتیاز ")
+                    .append(row.score()).append("، سطح ")
+                    .append(row.levelLabel())
+                    .append("، خرابی ۱۲ ماه اخیر ")
+                    .append(row.failures12());
+            if (!row.reasons().isEmpty()) {
+                text.append("؛ ").append(row.reasons().get(0));
+            }
+            text.append("\n");
+        }
+        text.append("امتیاز قاعده‌محور روی داده واقعی برنامه است و "
+                + "جزئیات و پیشنهاد اقدام در صفحه «پیش‌بینی خرابی» "
+                + "دیده می‌شود.");
+        return text.toString();
+    }
+
     public String helpText() {
         return "کارهایی که می‌توانم انجام دهم:\n"
                 + "• صدور دستور/حکم کار: «برای ونتیلاتور ICU حکم کار بزن»\n"
@@ -332,6 +363,7 @@ public class AssistantTools {
                 + "• اطلاعات و فهرست تجهیزات: «اطلاعات مانیتور رو بگو» / «لیست تجهیزات رو بگو»\n"
                 + "• سرویس‌های عقب‌افتاده و نزدیک: «کدوم سرویس‌ها سررسیدشون گذشته؟» / «سرویس‌های نزدیک رو نشون بده»\n"
                 + "• گزارش اعتباربخشی: «گزارش اعتباربخشی رو نشون بده»\n"
+                + "• دستگاه‌های در خطر خرابی: «کدام دستگاه‌ها در خطر خرابی‌اند؟»\n"
                 + "اقدام مهم اول پیش‌نمایش می‌شود و تا «تایید کن» نگویی اجرا نمی‌شود؛ حذف و رمز عبور از چت انجام نمی‌شود.";
     }
 }

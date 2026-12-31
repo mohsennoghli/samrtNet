@@ -8,7 +8,7 @@ from datetime import date, datetime, timedelta
 from fastapi import APIRouter, HTTPException
 
 from app.db import get_conn
-from app.stats import mtbf_days, pareto, risk_score
+from app.stats import failure_risk, mtbf_days, pareto, risk_score
 
 router = APIRouter(tags=["هوش مصنوعی"])
 
@@ -196,3 +196,14 @@ def equipment_history(equipment_id: int):
         "by_status": by_status,
         "recent": recent,
     }
+
+
+@router.post("/predict/failure-risk")
+def predict_failure_risk(payload: dict):
+    """امتیاز خطر خرابی دستگاه‌ها (گام ۱۹) روی ویژگی‌هایی که جاوا از
+    داده واقعی برنامه حساب کرده می‌فرستد: {"items": [features...]}.
+    محاسبه قاعده‌محور و شفاف است، نه مدل آموخته‌شده؛ اگر این سرویس
+    خاموش باشد جاوا با همان قواعد خودش حساب می‌کند (fallback)."""
+    items = payload.get("items") or []
+    return {"engine": "python",
+            "results": [failure_risk(item) for item in items]}

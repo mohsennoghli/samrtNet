@@ -77,6 +77,14 @@ public interface ReminderService {
             Part part, Collection<User> recipients,
             String subject, String message, String triggerKey);
 
+    /**
+     * هشدار پیش‌بینی خرابی و هم‌مدل‌ها (گام ۱۹) از همان مسیر یادآوری؛
+     * همان کلید ماشه به همان گیرنده از همان کانال دوبار فرستاده نمی‌شود.
+     */
+    List<ReminderDtos.LogResponse> sendPredictionNotice(
+            Equipment equipment, Collection<User> recipients,
+            String subject, String message, String triggerKey);
+
     /** اجرای زمان‌بند: فقط وقتی ساعت فعلی با ساعت ارسال تنظیمات یکی است. */
     void runScheduledIfDue();
 }

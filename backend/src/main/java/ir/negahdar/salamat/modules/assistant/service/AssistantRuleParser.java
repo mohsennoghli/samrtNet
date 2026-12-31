@@ -288,6 +288,11 @@ public class AssistantRuleParser {
             return f.build("LIST_OPEN_WORK_ORDERS", text);
         }
 
+        if (containsAny(text, "خطر خرابی", "در خطر", "پرخطر",
+                "پرخرابی", "پیش بینی خرابی", "پیش‌بینی خرابی")) {
+            return f.build("LIST_FAILURE_RISK", text);
+        }
+
         if (containsAny(text, "گزارش", "اعتباربخشی")) {
             return f.build("ACCREDITATION_REPORT", text);
         }

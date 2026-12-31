@@ -5,6 +5,8 @@ import { RecallBadge } from './RecallPanel.tsx';
 import { CoverageBadge } from './ContractPanel.tsx';
 import { LoanerBadge } from './LoanerPanel.tsx';
 import { MissingBadge } from './MissingPanel.tsx';
+import { FailureRiskBadge } from './PredictionPanel.tsx';
+import type { PredictionRow } from '../types.ts';
 
 // برچسب فارسی وضعیت تجهیز
 const STATUS_LABELS: Record<EquipmentStatus, string> = {
@@ -25,6 +27,8 @@ interface EquipmentCardProps {
   onPrintLabel?: (equipment: Equipment) => void;
   selected?: boolean;
   onToggleSelect?: (equipment: Equipment) => void;
+  // امتیاز خطر خرابی از پیش‌بینی روی داده واقعی (گام ۱۹)
+  failureRisk?: PredictionRow | null;
 }
 
 export default function EquipmentCard({
@@ -34,6 +38,7 @@ export default function EquipmentCard({
   onPrintLabel,
   selected,
   onToggleSelect,
+  failureRisk,
 }: EquipmentCardProps) {
   const workOrderCount = equipment.workOrders?.length ?? 0;
   const calibrationCount = equipment.calibrations?.length ?? 0;
@@ -44,6 +49,11 @@ export default function EquipmentCard({
         <span className={`status-badge status-${equipment.status}`}>
           {STATUS_LABELS[equipment.status]}
         </span>
+        <FailureRiskBadge
+          score={failureRisk?.score}
+          level={failureRisk?.level}
+          levelLabel={failureRisk?.levelLabel}
+        />
         <RiskBadge
           deviceRiskClass={equipment.deviceRiskClass}
           aemScore={equipment.aemScore}

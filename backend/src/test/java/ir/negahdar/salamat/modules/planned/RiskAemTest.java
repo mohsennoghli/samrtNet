@@ -241,8 +241,9 @@ class RiskAemTest {
                 // و مانیتور اورژانس و ونتیلاتور سوم هم‌مدل گام ۱۳؛ کلاس IIIها هم داخل همین‌اند)
                 .andExpect(jsonPath("$.highRiskDevices.length()").value(9))
                 .andExpect(jsonPath("$.highRiskDevices[*].equipmentId", hasItem(11)))
-                // PM معوق پرخطرها: سی‌تی‌اسکن و گاز طبی مرکزی
-                .andExpect(jsonPath("$.overduePmHighRiskDevices.length()").value(2))
+                // PM معوق پرخطرها: سی‌تی‌اسکن و گاز طبی مرکزی و دستگاه
+                // بیهوشی بحرانی گام ۱۹
+                .andExpect(jsonPath("$.overduePmHighRiskDevices.length()").value(3))
                 .andExpect(jsonPath("$.overduePmHighRiskDevices[*].equipmentId", hasItem(3)))
                 .andExpect(jsonPath("$.overduePmHighRiskDevices[*].equipmentId", hasItem(11)));
 
@@ -278,8 +279,8 @@ class RiskAemTest {
                     workbook.getSheetAt(1).getRow(1).getCell(1).getStringCellValue());
             assertEquals(85.0,
                     workbook.getSheetAt(1).getRow(1).getCell(10).getNumericCellValue());
-            // شیت PM معوق پرخطرها: سرستون + ۲ دستگاه
-            assertEquals(2, workbook.getSheetAt(3).getLastRowNum());
+            // شیت PM معوق پرخطرها: سرستون + ۳ دستگاه (با بیهوشی گام ۱۹)
+            assertEquals(3, workbook.getSheetAt(3).getLastRowNum());
         }
     }
 

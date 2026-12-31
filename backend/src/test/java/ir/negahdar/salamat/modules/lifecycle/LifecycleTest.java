@@ -91,7 +91,7 @@ class LifecycleTest {
         JsonNode anesthesia = rowByCode(report, "RES-0012");
         assertEquals("REPLACE", anesthesia.path("recommendation").asText());
         assertTrue(anesthesia.path("ratioReplacementPct").asDouble() >= 45);
-        assertEquals(3, anesthesia.path("failures12").asInt());
+        assertEquals(5, anesthesia.path("failures12").asInt()); // +۲ خرابی تازه گام ۱۹
         assertEquals("REPLACE",
                 anesthesia.path("latestDecision").path("decision").asText());
 
@@ -154,11 +154,12 @@ class LifecycleTest {
         long contract = row.path("contractCost").asLong();
         assertEquals(parts + labor + contract,
                 row.path("accumulatedCost").asLong());
-        // اجرت چهار تعمیر تاریخی بیهوشی ۲٫۹ میلیارد تومان است.
-        assertEquals(2900000000L, labor);
+        // اجرت شش تعمیر بیهوشی ۳٫۲۳ میلیارد تومان است (چهار تاریخی
+        // گام ۱۵ و دو خرابی تازه گام ۱۹).
+        assertEquals(3230000000L, labor);
         assertEquals(260000000L, contract);
         assertEquals(1, detail.path("contractShares").size());
-        assertEquals(4, detail.path("repairCosts").size());
+        assertEquals(6, detail.path("repairCosts").size());
         assertEquals(1, detail.path("decisions").size());
         assertTrue(row.path("reasons").size() >= 4);
         assertTrue(row.path("explanation").asText()
