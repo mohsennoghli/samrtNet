@@ -5,15 +5,24 @@ import ir.negahdar.salamat.common.exception.NotFoundException;
 import ir.negahdar.salamat.modules.equipment.model.Equipment;
 import ir.negahdar.salamat.modules.equipment.model.EquipmentCategory;
 import ir.negahdar.salamat.modules.equipment.model.EquipmentStatus;
+import ir.negahdar.salamat.modules.equipment.model.EquipmentStatusHistory;
+import ir.negahdar.salamat.modules.equipment.model.Location;
+import ir.negahdar.salamat.modules.equipment.model.Manufacturer;
 import ir.negahdar.salamat.modules.equipment.repository.EquipmentCategoryRepository;
 import ir.negahdar.salamat.modules.equipment.repository.EquipmentRepository;
+import ir.negahdar.salamat.modules.equipment.repository.EquipmentStatusHistoryRepository;
 import ir.negahdar.salamat.modules.equipment.repository.LocationRepository;
 import ir.negahdar.salamat.modules.equipment.repository.ManufacturerRepository;
 import ir.negahdar.salamat.modules.equipment.web.EquipmentDtos;
+import ir.negahdar.salamat.modules.identity.model.User;
 import ir.negahdar.salamat.modules.identity.service.UserService;
 import ir.negahdar.salamat.modules.unplanned.service.WorkOrderService;
 import jakarta.persistence.EntityManager;
+import java.time.LocalDate;
+import java.util.Comparator;
 import java.util.List;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -25,6 +34,7 @@ public class EquipmentServiceImpl implements EquipmentService {
     private final EquipmentCategoryRepository categoryRepository;
     private final ManufacturerRepository manufacturerRepository;
     private final LocationRepository locationRepository;
+    private final EquipmentStatusHistoryRepository statusHistoryRepository;
     private final UserService userService;
     private final WorkOrderService workOrderService;
 
@@ -34,6 +44,7 @@ public class EquipmentServiceImpl implements EquipmentService {
                             EquipmentCategoryRepository categoryRepository,
                             ManufacturerRepository manufacturerRepository,
                             LocationRepository locationRepository,
+                            EquipmentStatusHistoryRepository statusHistoryRepository,
                             UserService userService,
                             WorkOrderService workOrderService,
                             EntityManager entityManager) {
@@ -42,39 +53,52 @@ public class EquipmentServiceImpl implements EquipmentService {
         this.categoryRepository = categoryRepository;
         this.manufacturerRepository = manufacturerRepository;
         this.locationRepository = locationRepository;
+        this.statusHistoryRepository = statusHistoryRepository;
         this.userService = userService;
         this.workOrderService = workOrderService;
     }
 
-    /** ساخت تجهیز؛ کد خودکار: پیشوند دسته + «-» + شماره ۴ رقمی از دنباله equipment_seq */
+    /**
+     * ثبت دستگاه جدید از فرم. اگر کد خالی باشد کد خودکار یکتا ساخته می‌شود
+     * (پیشوند دسته + «-» + شماره ۴ رقمی از دنباله equipment_seq)؛ اگر کد دستی
+     * داده شود یکتا بودنش بررسی می‌شود. سریال هم اگر پر باشد باید یکتا باشد.
+     */
     @Override
     public EquipmentDtos.Response create(EquipmentDtos.Create dto) {
-        EquipmentCategory category = categoryRepository.findById(dto.categoryId())
-                .orElseThrow(() -> new NotFoundException("دسته‌بندی یافت نشد: " + dto.categoryId()));
-        if (dto.serialNo() != null && equipmentRepository.existsBySerialNo(dto.serialNo())) {
-            throw new ConflictException("سریال تکراری است: " + dto.serialNo());
+        EquipmentCategory category = findCategory(dto.categoryId());
+        validateDates(dto.purchaseDate(), dto.warrantyEnd());
+
+        String serialNo = blankToNull(dto.serialNo());
+        if (serialNo != null && equipmentRepository.existsBySerialNoIgnoreCase(serialNo)) {
+            throw new ConflictException("شماره سریال تکراری است: " + serialNo
+                    + " — این سریال قبلاً برای دستگاه دیگری ثبت شده است");
         }
-        long seq = ((Number) entityManager
-                .createNativeQuery("SELECT nextval('equipment_seq')")
-                .getSingleResult()).longValue();
-        String code = category.getCode() + "-" + String.format("%04d", seq);
+
+        String code = blankToNull(dto.code());
+        if (code == null) {
+            code = nextAutoCode(category);
+        } else if (equipmentRepository.existsByCodeIgnoreCase(code)) {
+            throw new ConflictException("کد دستگاه تکراری است: " + code
+                    + " — این کد قبلاً برای دستگاه دیگری ثبت شده است");
+        }
 
         Equipment equipment = new Equipment();
         equipment.setCode(code);
-        equipment.setName(dto.name());
+        equipment.setName(dto.name().trim());
         equipment.setCategory(category);
-        equipment.setManufacturer(dto.manufacturerId() == null ? null : manufacturerRepository.findById(dto.manufacturerId())
-                .orElseThrow(() -> new NotFoundException("سازنده یافت نشد: " + dto.manufacturerId())));
-        equipment.setModel(dto.model());
-        equipment.setSerialNo(dto.serialNo());
-        equipment.setUdi(dto.udi());
-        equipment.setLocation(dto.locationId() == null ? null : locationRepository.findById(dto.locationId())
-                .orElseThrow(() -> new NotFoundException("مکان یافت نشد: " + dto.locationId())));
-        equipment.setResponsibleUser(dto.responsibleUserId() == null ? null : userService.findOrThrow(dto.responsibleUserId()));
+        equipment.setManufacturer(findManufacturer(dto.manufacturerId()));
+        equipment.setModel(blankToNull(dto.model()));
+        equipment.setSerialNo(serialNo);
+        equipment.setUdi(blankToNull(dto.udi()));
+        equipment.setLocation(findLocation(dto.locationId()));
+        equipment.setResponsibleUser(findResponsibleUser(dto.responsibleUserId()));
         equipment.setPurchaseDate(dto.purchaseDate());
         equipment.setWarrantyEnd(dto.warrantyEnd());
-        equipment.setStatus(EquipmentStatus.ACTIVE);
-        return toResponse(equipmentRepository.save(equipment));
+        equipment.setStatus(dto.status() == null ? EquipmentStatus.ACTIVE : dto.status());
+
+        Equipment saved = equipmentRepository.save(equipment);
+        recordStatusHistory(saved, "ثبت دستگاه در سامانه");
+        return toResponse(saved);
     }
 
     @Transactional(readOnly = true)
@@ -98,36 +122,75 @@ public class EquipmentServiceImpl implements EquipmentService {
         return equipmentRepository.search(q.trim()).stream().map(this::toResponse).toList();
     }
 
+    /**
+     * ویرایش دستگاه با فرم کامل: فیلد اختیاریِ خالی مقدار قبلی را پاک می‌کند.
+     * یکتا بودن کد و سریال نسبت به دستگاه‌های دیگر بررسی می‌شود و اگر وضعیت
+     * عوض شده باشد در سابقه وضعیت ثبت می‌شود.
+     */
     @Override
     public EquipmentDtos.Response update(Long id, EquipmentDtos.Update dto) {
         Equipment equipment = findOrThrow(id);
-        if (dto.name() != null) equipment.setName(dto.name());
-        if (dto.categoryId() != null) {
-            equipment.setCategory(categoryRepository.findById(dto.categoryId())
-                    .orElseThrow(() -> new NotFoundException("دسته‌بندی یافت نشد: " + dto.categoryId())));
+        EquipmentCategory category = findCategory(dto.categoryId());
+        validateDates(dto.purchaseDate(), dto.warrantyEnd());
+
+        String code = dto.code().trim();
+        if (equipmentRepository.existsByCodeIgnoreCaseAndIdNot(code, id)) {
+            throw new ConflictException("کد دستگاه تکراری است: " + code
+                    + " — این کد قبلاً برای دستگاه دیگری ثبت شده است");
         }
-        if (dto.manufacturerId() != null) {
-            equipment.setManufacturer(manufacturerRepository.findById(dto.manufacturerId())
-                    .orElseThrow(() -> new NotFoundException("سازنده یافت نشد: " + dto.manufacturerId())));
+        String serialNo = blankToNull(dto.serialNo());
+        if (serialNo != null && equipmentRepository.existsBySerialNoIgnoreCaseAndIdNot(serialNo, id)) {
+            throw new ConflictException("شماره سریال تکراری است: " + serialNo
+                    + " — این سریال قبلاً برای دستگاه دیگری ثبت شده است");
         }
-        if (dto.model() != null) equipment.setModel(dto.model());
-        if (dto.serialNo() != null && !dto.serialNo().equals(equipment.getSerialNo())
-                && equipmentRepository.existsBySerialNo(dto.serialNo())) {
-            throw new ConflictException("سریال تکراری است: " + dto.serialNo());
+
+        EquipmentStatus previousStatus = equipment.getStatus();
+        equipment.setCode(code);
+        equipment.setName(dto.name().trim());
+        equipment.setCategory(category);
+        equipment.setManufacturer(findManufacturer(dto.manufacturerId()));
+        equipment.setModel(blankToNull(dto.model()));
+        equipment.setSerialNo(serialNo);
+        equipment.setUdi(blankToNull(dto.udi()));
+        equipment.setLocation(findLocation(dto.locationId()));
+        equipment.setResponsibleUser(findResponsibleUser(dto.responsibleUserId()));
+        equipment.setPurchaseDate(dto.purchaseDate());
+        equipment.setWarrantyEnd(dto.warrantyEnd());
+        if (dto.status() != null) {
+            equipment.setStatus(dto.status());
         }
-        if (dto.serialNo() != null) equipment.setSerialNo(dto.serialNo());
-        if (dto.udi() != null) equipment.setUdi(dto.udi());
-        if (dto.locationId() != null) {
-            equipment.setLocation(locationRepository.findById(dto.locationId())
-                    .orElseThrow(() -> new NotFoundException("مکان یافت نشد: " + dto.locationId())));
+
+        Equipment saved = equipmentRepository.save(equipment);
+        if (saved.getStatus() != previousStatus) {
+            recordStatusHistory(saved, "تغییر وضعیت از فرم ویرایش دستگاه");
         }
-        if (dto.responsibleUserId() != null) {
-            equipment.setResponsibleUser(userService.findOrThrow(dto.responsibleUserId()));
-        }
-        if (dto.status() != null) equipment.setStatus(dto.status());
-        if (dto.purchaseDate() != null) equipment.setPurchaseDate(dto.purchaseDate());
-        if (dto.warrantyEnd() != null) equipment.setWarrantyEnd(dto.warrantyEnd());
-        return toResponse(equipmentRepository.save(equipment));
+        return toResponse(saved);
+    }
+
+    /** گزینه‌های انتخابی فرم ثبت/ویرایش دستگاه؛ مسئول فقط از کاربران فعال انتخاب می‌شود */
+    @Transactional(readOnly = true)
+    @Override
+    public EquipmentDtos.FormOptions formOptions() {
+        List<EquipmentDtos.CategoryOption> categories = categoryRepository.findAll().stream()
+                .sorted(Comparator.comparing(EquipmentCategory::getId))
+                .map(c -> new EquipmentDtos.CategoryOption(c.getId(), c.getCode(), c.getName(),
+                        c.getParent() == null ? null : c.getParent().getId()))
+                .toList();
+        List<EquipmentDtos.ManufacturerOption> manufacturers = manufacturerRepository.findAll().stream()
+                .sorted(Comparator.comparing(m -> m.getName().toLowerCase()))
+                .map(m -> new EquipmentDtos.ManufacturerOption(m.getId(), m.getName(), m.getCountry()))
+                .toList();
+        List<EquipmentDtos.LocationOption> locations = locationRepository.findAll().stream()
+                .sorted(Comparator.comparing(l -> l.getId()))
+                .map(l -> new EquipmentDtos.LocationOption(l.getId(), l.getName(),
+                        l.getParent() == null ? null : l.getParent().getId(),
+                        l.getType() == null ? null : l.getType().name()))
+                .toList();
+        List<EquipmentDtos.UserOption> responsibleUsers = userService.listAll().stream()
+                .filter(u -> u.active())
+                .map(u -> new EquipmentDtos.UserOption(u.id(), u.fullName(), u.roleName()))
+                .toList();
+        return new EquipmentDtos.FormOptions(categories, manufacturers, locations, responsibleUsers);
     }
 
     /** حذف فقط وقتی هیچ دستور کاری ندارد؛ در غیر این صورت 409 */
@@ -150,7 +213,7 @@ public class EquipmentServiceImpl implements EquipmentService {
                 equipment.getDocuments().stream()
                         .map(d -> new EquipmentDtos.DocumentDto(d.getId(), d.getDocType(), d.getFilePath(), d.getExpiryDate()))
                         .toList(),
-                equipment.getStatusHistory().stream()
+                statusHistoryRepository.findByEquipmentIdOrderByIdAsc(id).stream()
                         .map(h -> new EquipmentDtos.StatusHistoryDto(h.getId(), h.getStatus(),
                                 h.getChangedBy() == null ? null : h.getChangedBy().getId(),
                                 h.getChangedAt() == null ? null : h.getChangedAt().toString(), h.getNote()))
@@ -176,7 +239,7 @@ public class EquipmentServiceImpl implements EquipmentService {
     @Override
     public Equipment findOrThrow(Long id) {
         return equipmentRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("تجهیز یافت نشد: " + id));
+                .orElseThrow(() -> new NotFoundException("دستگاه یافت نشد: " + id));
     }
 
     @Override
@@ -194,5 +257,80 @@ public class EquipmentServiceImpl implements EquipmentService {
                 e.getResponsibleUser() == null ? null : e.getResponsibleUser().getFullName(),
                 e.getStatus(), e.getPurchaseDate(), e.getWarrantyEnd()
         );
+    }
+
+    /**
+     * کد خودکار: پیشوند دسته + شماره دنباله. اگر کد ساخته‌شده قبلاً به‌صورت
+     * دستی ثبت شده باشد، شماره بعدی امتحان می‌شود تا کد همیشه یکتا بماند.
+     */
+    private String nextAutoCode(EquipmentCategory category) {
+        for (int attempt = 0; attempt < 1000; attempt++) {
+            long seq = ((Number) entityManager
+                    .createNativeQuery("SELECT nextval('equipment_seq')")
+                    .getSingleResult()).longValue();
+            String code = category.getCode() + "-" + String.format("%04d", seq);
+            if (!equipmentRepository.existsByCodeIgnoreCase(code)) {
+                return code;
+            }
+        }
+        throw new ConflictException("ساخت کد خودکار دستگاه ممکن نشد؛ کد را دستی وارد کنید");
+    }
+
+    private void validateDates(LocalDate purchaseDate, LocalDate warrantyEnd) {
+        if (purchaseDate != null && purchaseDate.isAfter(LocalDate.now())) {
+            throw new IllegalArgumentException("تاریخ خرید نمی‌تواند در آینده باشد");
+        }
+        if (purchaseDate != null && warrantyEnd != null && warrantyEnd.isBefore(purchaseDate)) {
+            throw new IllegalArgumentException("تاریخ پایان گارانتی نمی‌تواند قبل از تاریخ خرید باشد");
+        }
+    }
+
+    private EquipmentCategory findCategory(Long categoryId) {
+        return categoryRepository.findById(categoryId)
+                .orElseThrow(() -> new NotFoundException("دسته‌بندی انتخاب‌شده یافت نشد؛ دسته را دوباره انتخاب کنید"));
+    }
+
+    private Manufacturer findManufacturer(Long manufacturerId) {
+        if (manufacturerId == null) {
+            return null;
+        }
+        return manufacturerRepository.findById(manufacturerId)
+                .orElseThrow(() -> new NotFoundException("سازنده انتخاب‌شده یافت نشد؛ سازنده را دوباره انتخاب کنید"));
+    }
+
+    private Location findLocation(Long locationId) {
+        if (locationId == null) {
+            return null;
+        }
+        return locationRepository.findById(locationId)
+                .orElseThrow(() -> new NotFoundException("محل استقرار انتخاب‌شده یافت نشد؛ مکان را دوباره انتخاب کنید"));
+    }
+
+    private User findResponsibleUser(Long responsibleUserId) {
+        if (responsibleUserId == null) {
+            return null;
+        }
+        return userService.findOrThrow(responsibleUserId);
+    }
+
+    /** ثبت سابقه وضعیت با کاربر جاری (اگر وارد شده باشد) */
+    private void recordStatusHistory(Equipment equipment, String note) {
+        EquipmentStatusHistory history = new EquipmentStatusHistory();
+        history.setEquipment(equipment);
+        history.setStatus(equipment.getStatus());
+        history.setNote(note);
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication != null && authentication.isAuthenticated()) {
+            userService.findByUsername(authentication.getName()).ifPresent(history::setChangedBy);
+        }
+        statusHistoryRepository.save(history);
+    }
+
+    /** رشته خالی یا فقط فاصله یعنی «بدون مقدار»؛ تا چند دستگاه بدون سریال با هم تداخل نکنند */
+    private static String blankToNull(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        return value.trim();
     }
 }

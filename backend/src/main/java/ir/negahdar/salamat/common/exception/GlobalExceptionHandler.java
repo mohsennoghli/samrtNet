@@ -5,6 +5,8 @@ import java.util.Map;
 import java.util.stream.Collectors;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
@@ -55,12 +57,28 @@ public class GlobalExceptionHandler {
         return error(ex.getMessage(), HttpStatus.BAD_REQUEST);
     }
 
+    /** خطای اعتبارسنجی فرم: فقط پیام‌های فارسی فیلدها، بدون نام انگلیسی فیلد */
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<Map<String, Object>> handleValidation(MethodArgumentNotValidException ex) {
         String message = ex.getBindingResult().getFieldErrors().stream()
-                .map(e -> e.getField() + ": " + e.getDefaultMessage())
-                .collect(Collectors.joining("; "));
+                .map(e -> e.getDefaultMessage())
+                .distinct()
+                .collect(Collectors.joining("؛ "));
         return error(message, HttpStatus.BAD_REQUEST);
+    }
+
+    /** بدنه درخواست خوانا نیست (مثلاً تاریخ یا وضعیت نامعتبر) → 400 فارسی به‌جای 500 */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public ResponseEntity<Map<String, Object>> handleNotReadable(HttpMessageNotReadableException ex) {
+        return error("داده ارسالی معتبر نیست؛ تاریخ‌ها و مقادیر انتخابی فرم را بررسی کنید",
+                HttpStatus.BAD_REQUEST);
+    }
+
+    /** تداخل یکتایی در دیتابیس (مثلاً ثبت هم‌زمان دو دستگاه با یک کد) → 409 فارسی */
+    @ExceptionHandler(DataIntegrityViolationException.class)
+    public ResponseEntity<Map<String, Object>> handleDataIntegrity(DataIntegrityViolationException ex) {
+        return error("این اطلاعات با رکورد دیگری تداخل دارد؛ کد دستگاه و شماره سریال را بررسی کنید",
+                HttpStatus.CONFLICT);
     }
 
     private ResponseEntity<Map<String, Object>> error(String message, HttpStatus status) {

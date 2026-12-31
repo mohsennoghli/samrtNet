@@ -12,6 +12,13 @@ public interface EquipmentRepository extends JpaRepository<Equipment, Long> {
     Optional<Equipment> findBySerialNo(String serialNo);
     boolean existsBySerialNo(String serialNo);
 
+    // یکتا بودن کد و سریال بدون حساسیت به بزرگی/کوچکی حروف لاتین بررسی می‌شود
+    // تا مثلاً med-0001 و MED-0001 دو دستگاه جدا نشوند.
+    boolean existsByCodeIgnoreCase(String code);
+    boolean existsByCodeIgnoreCaseAndIdNot(String code, Long id);
+    boolean existsBySerialNoIgnoreCase(String serialNo);
+    boolean existsBySerialNoIgnoreCaseAndIdNot(String serialNo, Long id);
+
     /** جستجو در کد، نام، سریال و مدل (LIKE، بدون حساسیت به بزرگی/کوچکی حروف) */
     @Query("SELECT e FROM Equipment e WHERE " +
             "LOWER(e.code) LIKE LOWER(CONCAT('%', :q, '%')) OR " +

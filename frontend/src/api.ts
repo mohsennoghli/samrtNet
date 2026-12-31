@@ -16,7 +16,8 @@ import type {
   CreateUserData,
   DashboardStats,
   Equipment,
-  EquipmentCreateData,
+  EquipmentFormData,
+  EquipmentFormOptions,
   FailureSystem,
   NotificationLogItem,
   PmPlanItem,
@@ -152,11 +153,28 @@ export function listEquipment(): Promise<Equipment[]> {
   return request<Equipment[]>('/api/equipment');
 }
 
-export function createEquipment(data: EquipmentCreateData): Promise<Equipment> {
+// ثبت دستگاه جدید؛ کد خالی یعنی کد خودکار یکتا در بک‌اند ساخته شود.
+export function createEquipment(data: EquipmentFormData): Promise<Equipment> {
   return request<Equipment>('/api/equipment', {
     method: 'POST',
     body: JSON.stringify(data),
   });
+}
+
+// ویرایش دستگاه با فرم کامل؛ فیلد اختیاری خالی مقدار قبلی را پاک می‌کند.
+export function updateEquipment(
+  id: number,
+  data: EquipmentFormData,
+): Promise<Equipment> {
+  return request<Equipment>(`/api/equipment/${id}`, {
+    method: 'PUT',
+    body: JSON.stringify(data),
+  });
+}
+
+// گزینه‌های انتخابی فرم دستگاه: دسته‌ها، سازندگان، مکان‌ها و کاربران فعال
+export function getEquipmentFormOptions(): Promise<EquipmentFormOptions> {
+  return request<EquipmentFormOptions>('/api/equipment/form-options');
 }
 
 // ---- درخواست‌های تعمیرات ----

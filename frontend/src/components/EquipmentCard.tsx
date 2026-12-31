@@ -12,9 +12,10 @@ const STATUS_LABELS: Record<EquipmentStatus, string> = {
 interface EquipmentCardProps {
   equipment: Equipment;
   onOpen: (id: number) => void;
+  onEdit?: (equipment: Equipment) => void;
 }
 
-export default function EquipmentCard({ equipment, onOpen }: EquipmentCardProps) {
+export default function EquipmentCard({ equipment, onOpen, onEdit }: EquipmentCardProps) {
   const workOrderCount = equipment.workOrders?.length ?? 0;
   const calibrationCount = equipment.calibrations?.length ?? 0;
 
@@ -29,11 +30,11 @@ export default function EquipmentCard({ equipment, onOpen }: EquipmentCardProps)
       <div className="code">کد: {equipment.code}</div>
       <dl>
         <dt>مدل:</dt>
-        <dd>{equipment.model}</dd>
+        <dd>{equipment.model ?? '—'}</dd>
         <dt>سازنده:</dt>
         <dd>{equipment.manufacturerName ?? '—'}</dd>
         <dt>شماره سریال:</dt>
-        <dd>{equipment.serialNo}</dd>
+        <dd>{equipment.serialNo ?? '—'}</dd>
         <dt>محل استقرار:</dt>
         <dd>{equipment.locationName ?? '—'}</dd>
         {equipment.categoryName && (
@@ -53,6 +54,11 @@ export default function EquipmentCard({ equipment, onOpen }: EquipmentCardProps)
         <button className="btn btn-outline" onClick={() => onOpen(equipment.id)}>
           مشاهده پرونده کامل
         </button>
+        {onEdit && (
+          <button className="btn btn-outline" onClick={() => onEdit(equipment)}>
+            ویرایش
+          </button>
+        )}
       </div>
     </article>
   );

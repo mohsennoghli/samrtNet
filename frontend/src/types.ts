@@ -72,18 +72,19 @@ export interface Equipment {
   code: string;
   name: string;
   categoryId: number;
-  categoryName?: string;
-  manufacturerId: number;
-  manufacturerName?: string;
-  model: string;
-  serialNo: string;
-  udi?: string;
-  locationId: number;
-  locationName?: string;
-  responsibleUserId?: number;
+  categoryName?: string | null;
+  manufacturerId?: number | null;
+  manufacturerName?: string | null;
+  model?: string | null;
+  serialNo?: string | null;
+  udi?: string | null;
+  locationId?: number | null;
+  locationName?: string | null;
+  responsibleUserId?: number | null;
+  responsibleUserName?: string | null;
   status: EquipmentStatus;
-  purchaseDate?: string;
-  warrantyEnd?: string;
+  purchaseDate?: string | null;
+  warrantyEnd?: string | null;
   documents?: EquipmentDocument[];
   statusHistory?: StatusHistory[];
   workOrders?: WorkOrder[];
@@ -91,11 +92,30 @@ export interface Equipment {
   pmPlans?: PmPlan[];
 }
 
-// داده‌ای که برای ثبت تجهیز جدید فرستاده می‌شود (بدون id و بدون لیست‌های پرونده)
-export type EquipmentCreateData = Omit<
-  Equipment,
-  'id' | 'documents' | 'statusHistory' | 'workOrders' | 'calibrations' | 'pmPlans'
->;
+// داده فرم ثبت/ویرایش دستگاه — دقیقاً فیلدهای DTO بک‌اند.
+// در ثبت، کد خالی یعنی کد خودکار یکتا ساخته شود.
+export interface EquipmentFormData {
+  code?: string;
+  name: string;
+  categoryId: number;
+  manufacturerId?: number | null;
+  model?: string | null;
+  serialNo?: string | null;
+  udi?: string | null;
+  locationId?: number | null;
+  responsibleUserId?: number | null;
+  status?: EquipmentStatus;
+  purchaseDate?: string | null;
+  warrantyEnd?: string | null;
+}
+
+// گزینه‌های انتخابی فرم دستگاه — پاسخ GET /api/equipment/form-options
+export interface EquipmentFormOptions {
+  categories: { id: number; code: string; name: string; parentId?: number | null }[];
+  manufacturers: { id: number; name: string; country?: string | null }[];
+  locations: { id: number; name: string; parentId?: number | null; type?: string | null }[];
+  responsibleUsers: { id: number; fullName: string; roleName?: string | null }[];
+}
 
 export interface RepairRequest {
   id: number;

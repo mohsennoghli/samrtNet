@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { listEquipment } from '../api.ts';
 import type { Equipment, EquipmentStatus } from '../types.ts';
 import EquipmentCard from '../components/EquipmentCard.tsx';
+import EquipmentForm from '../components/EquipmentForm.tsx';
 
 interface EquipmentListPageProps {
   onOpenEquipment: (id: number) => void;
@@ -28,6 +29,11 @@ export default function EquipmentListPage({ onOpenEquipment }: EquipmentListPage
   const [search, setSearch] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  // فرم دستگاه: بسته، ثبت جدید، یا ویرایش یک دستگاه موجود
+  const [formTarget, setFormTarget] = useState<
+    { mode: 'create' } | { mode: 'edit'; equipment: Equipment } | null
+  >(null);
+  const [success, setSuccess] = useState<string | null>(null);
 
   function load() {
     setLoading(true);
@@ -48,15 +54,49 @@ export default function EquipmentListPage({ onOpenEquipment }: EquipmentListPage
     const q = normalizeFa(search.trim());
     if (!q) return byStatus;
     return byStatus.filter((e) =>
-      [e.name, e.code, e.serialNo, e.model, e.categoryName ?? '', e.locationName ?? '']
+      [e.name, e.code, e.serialNo ?? '', e.model ?? '', e.categoryName ?? '', e.locationName ?? '']
         .some((v) => normalizeFa(v).includes(q)),
     );
   }, [equipment, filter, search]);
 
+  function handleSaved(saved: Equipment, mode: 'create' | 'edit') {
+    setFormTarget(null);
+    setEquipment((prev) =>
+      mode === 'create'
+        ? [saved, ...prev]
+        : prev.map((e) => (e.id === saved.id ? saved : e)),
+    );
+    setSuccess(
+      mode === 'create'
+        ? `دستگاه «${saved.name}» با کد ${saved.code} ثبت شد.`
+        : `تغییرات دستگاه «${saved.name}» (کد ${saved.code}) ذخیره شد.`,
+    );
+  }
+
   return (
     <div>
-      <h1 className="page-title">فهرست تجهیزات</h1>
-      <p className="page-subtitle">همه تجهیزات ثبت‌شده در سامانه</p>
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">فهرست تجهیزات</h1>
+          <p className="page-subtitle">همه تجهیزات ثبت‌شده در سامانه</p>
+        </div>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            setSuccess(null);
+            setFormTarget({ mode: 'create' });
+          }}
+        >
+          + ثبت دستگاه جدید
+        </button>
+      </div>
+
+      {success && (
+        <p className="form-success" role="status">
+          {success}
+        </p>
+      )}
 
       <input
         className="list-search"
@@ -98,9 +138,25 @@ export default function EquipmentListPage({ onOpenEquipment }: EquipmentListPage
       {!loading && !error && visible.length > 0 && (
         <div className="cards-grid">
           {visible.map((item) => (
-            <EquipmentCard key={item.id} equipment={item} onOpen={onOpenEquipment} />
+            <EquipmentCard
+              key={item.id}
+              equipment={item}
+              onOpen={onOpenEquipment}
+              onEdit={(eq) => {
+                setSuccess(null);
+                setFormTarget({ mode: 'edit', equipment: eq });
+              }}
+            />
           ))}
         </div>
+      )}
+
+      {formTarget && (
+        <EquipmentForm
+          equipment={formTarget.mode === 'edit' ? formTarget.equipment : null}
+          onClose={() => setFormTarget(null)}
+          onSaved={handleSaved}
+        />
       )}
     </div>
   );

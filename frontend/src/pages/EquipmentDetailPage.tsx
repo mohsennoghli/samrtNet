@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react';
 import { getCompleteRecord } from '../api.ts';
 import type { CalibrationResult, Equipment, EquipmentStatus } from '../types.ts';
+import { showJalaliDate } from '../labels.ts';
+import EquipmentForm from '../components/EquipmentForm.tsx';
 
 interface EquipmentDetailPageProps {
   equipmentId: number;
@@ -26,11 +28,21 @@ function showDate(value?: string): string {
   return value ?? '—';
 }
 
-function Spec({ label, value }: { label: string; value?: string | number }) {
+function Spec({
+  label,
+  value,
+}: {
+  label: string;
+  value?: string | number | null;
+}) {
   return (
     <>
       <dt>{label}</dt>
-      <dd>{value === undefined || value === '' ? '—' : String(value)}</dd>
+      <dd>
+        {value === undefined || value === null || value === ''
+          ? '—'
+          : String(value)}
+      </dd>
     </>
   );
 }
@@ -39,6 +51,8 @@ export default function EquipmentDetailPage({ equipmentId, onBack }: EquipmentDe
   const [equipment, setEquipment] = useState<Equipment | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState(false);
+  const [success, setSuccess] = useState<string | null>(null);
 
   function load() {
     setLoading(true);
@@ -80,13 +94,33 @@ export default function EquipmentDetailPage({ equipmentId, onBack }: EquipmentDe
         ← بازگشت
       </button>
 
-      <h1 className="page-title">{equipment.name}</h1>
-      <p className="page-subtitle">
-        کد: {equipment.code} —{' '}
-        <span className={`status-badge status-${equipment.status}`}>
-          {STATUS_LABELS[equipment.status]}
-        </span>
-      </p>
+      <div className="page-head">
+        <div>
+          <h1 className="page-title">{equipment.name}</h1>
+          <p className="page-subtitle">
+            کد: {equipment.code} —{' '}
+            <span className={`status-badge status-${equipment.status}`}>
+              {STATUS_LABELS[equipment.status]}
+            </span>
+          </p>
+        </div>
+        <button
+          type="button"
+          className="btn"
+          onClick={() => {
+            setSuccess(null);
+            setEditing(true);
+          }}
+        >
+          ویرایش دستگاه
+        </button>
+      </div>
+
+      {success && (
+        <p className="form-success" role="status">
+          {success}
+        </p>
+      )}
 
       <div className="detail-sections">
         {/* مشخصات و هویت تجهیز */}
@@ -101,8 +135,23 @@ export default function EquipmentDetailPage({ equipmentId, onBack }: EquipmentDe
             <Spec label="شماره سریال" value={equipment.serialNo} />
             <Spec label="UDI" value={equipment.udi} />
             <Spec label="محل استقرار" value={equipment.locationName} />
-            <Spec label="تاریخ خرید" value={showDate(equipment.purchaseDate)} />
-            <Spec label="پایان گارانتی" value={showDate(equipment.warrantyEnd)} />
+            <Spec label="مسئول دستگاه" value={equipment.responsibleUserName} />
+            <Spec
+              label="تاریخ خرید"
+              value={
+                equipment.purchaseDate
+                  ? showJalaliDate(equipment.purchaseDate)
+                  : undefined
+              }
+            />
+            <Spec
+              label="پایان گارانتی"
+              value={
+                equipment.warrantyEnd
+                  ? showJalaliDate(equipment.warrantyEnd)
+                  : undefined
+              }
+            />
           </dl>
         </section>
 
@@ -271,6 +320,20 @@ export default function EquipmentDetailPage({ equipmentId, onBack }: EquipmentDe
           )}
         </section>
       </div>
+
+      {editing && (
+        <EquipmentForm
+          equipment={equipment}
+          onClose={() => setEditing(false)}
+          onSaved={(saved) => {
+            setEditing(false);
+            setSuccess(
+              `تغییرات دستگاه «${saved.name}» (کد ${saved.code}) ذخیره شد.`,
+            );
+            load();
+          }}
+        />
+      )}
     </div>
   );
 }

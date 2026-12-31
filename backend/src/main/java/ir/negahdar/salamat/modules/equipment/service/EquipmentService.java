@@ -11,6 +11,8 @@ public interface EquipmentService {
     public List<EquipmentDtos.Response> listAll();
     public List<EquipmentDtos.Response> search(String q);
     public EquipmentDtos.Response update(Long id, EquipmentDtos.Update dto);
+    /** گزینه‌های انتخابی فرم ثبت/ویرایش: دسته‌ها، سازندگان، مکان‌ها و کاربران فعال */
+    public EquipmentDtos.FormOptions formOptions();
     public void delete(Long id);
     public EquipmentDtos.CompleteRecord getCompleteRecord(Long id);
     public Equipment findOrThrow(Long id);

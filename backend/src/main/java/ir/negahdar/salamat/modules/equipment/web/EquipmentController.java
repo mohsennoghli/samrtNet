@@ -25,6 +25,12 @@ public class EquipmentController {
         this.equipmentService = equipmentService;
     }
 
+    /** گزینه‌های انتخابی فرم ثبت/ویرایش دستگاه: دسته‌ها، سازندگان، مکان‌ها و کاربران فعال */
+    @GetMapping("/form-options")
+    public EquipmentDtos.FormOptions formOptions() {
+        return equipmentService.formOptions();
+    }
+
     /** جستجوی اول: جستجو در کد، نام، سریال و مدل */
     @GetMapping("/search")
     public List<EquipmentDtos.Response> search(@RequestParam("q") String q) {
@@ -53,7 +59,7 @@ public class EquipmentController {
     }
 
     @PutMapping("/{id}")
-    public EquipmentDtos.Response update(@PathVariable Long id, @RequestBody EquipmentDtos.Update dto) {
+    public EquipmentDtos.Response update(@PathVariable Long id, @Valid @RequestBody EquipmentDtos.Update dto) {
         return equipmentService.update(id, dto);
     }
 

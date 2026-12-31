@@ -5,9 +5,11 @@ interface ModalProps {
   title: string;
   onClose: () => void;
   children: ReactNode;
+  // فرم‌های چندستونه (مثل فرم دستگاه) مودال پهن می‌خواهند.
+  wide?: boolean;
 }
 
-export default function Modal({ title, onClose, children }: ModalProps) {
+export default function Modal({ title, onClose, children, wide }: ModalProps) {
   useEffect(() => {
     function onKey(e: KeyboardEvent) {
       if (e.key === 'Escape') onClose();
@@ -19,7 +21,7 @@ export default function Modal({ title, onClose, children }: ModalProps) {
   return (
     <div className="modal-backdrop" onClick={onClose} role="presentation">
       <div
-        className="modal"
+        className={`modal${wide ? ' modal-wide' : ''}`}
         role="dialog"
         aria-modal="true"
         aria-label={title}

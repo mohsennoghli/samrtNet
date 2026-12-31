@@ -3,6 +3,8 @@ package ir.negahdar.salamat.modules.equipment.web;
 import ir.negahdar.salamat.modules.equipment.model.EquipmentStatus;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -11,27 +13,51 @@ public final class EquipmentDtos {
     private EquipmentDtos() {
     }
 
+    /** الگوی کد دستگاه: حروف و عدد لاتین و خط تیره و زیرخط، بدون فاصله (مثلاً MED-0001) */
+    // رشته خالی هم مجاز است تا در ثبت، کد خودکار ساخته شود؛ در ویرایش @NotBlank جلوی خالی را می‌گیرد.
+    private static final String CODE_PATTERN = "^$|^[A-Za-z0-9][A-Za-z0-9_-]*$";
+    private static final String CODE_MESSAGE =
+            "کد دستگاه فقط می‌تواند شامل حروف و عدد لاتین، خط تیره و زیرخط باشد و نباید فاصله داشته باشد";
+
+    /**
+     * ثبت دستگاه جدید. کد اختیاری است: اگر خالی بماند کد خودکار یکتا
+     * (پیشوند دسته + شماره دنباله) ساخته می‌شود؛ اگر پر شود یکتا بودنش بررسی می‌شود.
+     * وضعیت هم اختیاری است و پیش‌فرض آن «فعال» است.
+     */
     public record Create(
-            @NotBlank(message = "نام تجهیز الزامی است") String name,
-            @NotNull(message = "دسته‌بندی الزامی است") Long categoryId,
+            @Pattern(regexp = CODE_PATTERN, message = CODE_MESSAGE)
+            @Size(max = 50, message = "کد دستگاه حداکثر ۵۰ کاراکتر باشد") String code,
+            @NotBlank(message = "نام دستگاه الزامی است")
+            @Size(max = 300, message = "نام دستگاه حداکثر ۳۰۰ کاراکتر باشد") String name,
+            @NotNull(message = "دسته‌بندی دستگاه الزامی است") Long categoryId,
             Long manufacturerId,
-            String model,
-            String serialNo,
-            String udi,
+            @Size(max = 200, message = "مدل حداکثر ۲۰۰ کاراکتر باشد") String model,
+            @Size(max = 200, message = "شماره سریال حداکثر ۲۰۰ کاراکتر باشد") String serialNo,
+            @Size(max = 200, message = "UDI حداکثر ۲۰۰ کاراکتر باشد") String udi,
             Long locationId,
             Long responsibleUserId,
+            EquipmentStatus status,
             LocalDate purchaseDate,
             LocalDate warrantyEnd
     ) {
     }
 
+    /**
+     * ویرایش دستگاه با فرم کامل: همه فیلدهای فرم فرستاده می‌شوند و فیلد
+     * اختیاریِ خالی یعنی پاک شدن مقدار قبلی. نام و دسته‌بندی الزامی‌اند و
+     * کد دستگاه هم باید پر باشد (در فرم ویرایش از قبل پر شده است).
+     */
     public record Update(
-            String name,
-            Long categoryId,
+            @NotBlank(message = "کد دستگاه الزامی است")
+            @Pattern(regexp = CODE_PATTERN, message = CODE_MESSAGE)
+            @Size(max = 50, message = "کد دستگاه حداکثر ۵۰ کاراکتر باشد") String code,
+            @NotBlank(message = "نام دستگاه الزامی است")
+            @Size(max = 300, message = "نام دستگاه حداکثر ۳۰۰ کاراکتر باشد") String name,
+            @NotNull(message = "دسته‌بندی دستگاه الزامی است") Long categoryId,
             Long manufacturerId,
-            String model,
-            String serialNo,
-            String udi,
+            @Size(max = 200, message = "مدل حداکثر ۲۰۰ کاراکتر باشد") String model,
+            @Size(max = 200, message = "شماره سریال حداکثر ۲۰۰ کاراکتر باشد") String serialNo,
+            @Size(max = 200, message = "UDI حداکثر ۲۰۰ کاراکتر باشد") String udi,
             Long locationId,
             Long responsibleUserId,
             EquipmentStatus status,
@@ -50,6 +76,27 @@ public final class EquipmentDtos {
             EquipmentStatus status,
             LocalDate purchaseDate, LocalDate warrantyEnd
     ) {
+    }
+
+    /** گزینه‌های انتخابی فرم ثبت/ویرایش دستگاه، همه در یک پاسخ */
+    public record FormOptions(
+            List<CategoryOption> categories,
+            List<ManufacturerOption> manufacturers,
+            List<LocationOption> locations,
+            List<UserOption> responsibleUsers
+    ) {
+    }
+
+    public record CategoryOption(Long id, String code, String name, Long parentId) {
+    }
+
+    public record ManufacturerOption(Long id, String name, String country) {
+    }
+
+    public record LocationOption(Long id, String name, Long parentId, String type) {
+    }
+
+    public record UserOption(Long id, String fullName, String roleName) {
     }
 
     public record DocumentDto(Long id, String docType, String filePath, LocalDate expiryDate) {
