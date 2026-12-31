@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { listEquipment } from '@/features/equipment/api.ts';
 import {
@@ -10,12 +10,14 @@ import {
 import type { Equipment } from '@/features/equipment/types.ts';
 import type { FailureSystem, RepairRequest } from '@/features/work-orders/types.ts';
 import { REQUEST_STATUS_LABELS, SEVERITY_LABELS } from '@/features/work-orders/labels.ts';
-import { showDate } from '@/shared/lib/format.ts';
+import { showDate, showJalaliDateTime } from '@/shared/lib/format.ts';
 import ComboBox from '@/shared/components/ComboBox.tsx';
 
 interface RepairRequestPageProps {
   currentUserId: number;
   currentUserName: string;
+  /** درخواست انتخاب‌شده از جست‌وجوی سراسری؛ جزئیاتش یکجا نشان داده می‌شود. */
+  focusRequestId?: number | null;
 }
 
 const SEVERITIES = [
@@ -24,7 +26,7 @@ const SEVERITIES = [
   { key: 'TOLERABLE', label: 'قابل تحمل' },
 ];
 
-export default function RepairRequestPage({ currentUserId, currentUserName }: RepairRequestPageProps) {
+export default function RepairRequestPage({ currentUserId, currentUserName, focusRequestId }: RepairRequestPageProps) {
   const [equipment, setEquipment] = useState<Equipment[]>([]);
   const [systems, setSystems] = useState<FailureSystem[]>([]);
   const [requests, setRequests] = useState<RepairRequest[]>([]);
@@ -58,6 +60,19 @@ export default function RepairRequestPage({ currentUserId, currentUserName }: Re
   }
 
   useEffect(load, []);
+
+  const focusedRequest = useMemo(
+    () => requests.find((r) => r.id === focusRequestId) ?? null,
+    [requests, focusRequestId],
+  );
+  const focusedRef = useRef<HTMLElement>(null);
+
+  // از جست‌وجوی سراسری آمده‌ایم: سطر همان درخواست دیده شود.
+  useEffect(() => {
+    if (focusedRequest) {
+      focusedRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [focusedRequest]);
 
   const selectedSystem = useMemo(
     () => systems.find((s) => s.id === Number(systemId)),
@@ -231,6 +246,25 @@ export default function RepairRequestPage({ currentUserId, currentUserName }: Re
         </div>
       )}
 
+      {!loading && !error && focusedRequest && (
+        <section ref={focusedRef} className="detail-section focused-request" aria-label="جزئیات درخواست انتخاب‌شده">
+          <h2>
+            درخواست {focusedRequest.requestNo} — {focusedRequest.equipmentName}
+          </h2>
+          <p>{focusedRequest.description || 'شرحی ثبت نشده است.'}</p>
+          <p className="form-note">
+            درخواست‌کننده: {focusedRequest.requesterName} • شدت:{' '}
+            {SEVERITY_LABELS[focusedRequest.severity] ?? focusedRequest.severity}{' '}
+            • وضعیت:{' '}
+            {REQUEST_STATUS_LABELS[focusedRequest.status] ?? focusedRequest.status}{' '}
+            • تاریخ ثبت: {showJalaliDateTime(focusedRequest.createdAt)}
+            {focusedRequest.rejectionReason
+              ? ` • دلیل رد: ${focusedRequest.rejectionReason}`
+              : ''}
+          </p>
+        </section>
+      )}
+
       {!loading && !error && (
         <section className="detail-section">
           <h2>درخواست‌های ثبت‌شده ({requests.length})</h2>
@@ -252,7 +286,12 @@ export default function RepairRequestPage({ currentUserId, currentUserName }: Re
                 </thead>
                 <tbody>
                   {requests.map((request) => (
-                    <tr key={request.id}>
+                    <tr
+                      key={request.id}
+                      className={
+                        request.id === focusRequestId ? 'row-focused' : undefined
+                      }
+                    >
                       <td>{request.requestNo}</td>
                       <td>{request.equipmentName}</td>
                       <td>{request.requesterName}</td>

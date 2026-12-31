@@ -36,6 +36,8 @@ import ReminderPage from '@/features/admin/pages/ReminderPage.tsx';
 import ScanPage from '@/features/equipment/pages/ScanPage.tsx';
 import Icon, { type IconName } from '@/shared/components/icons.tsx';
 import AssistantChat from '@/features/assistant/components/AssistantChat.tsx';
+import GlobalSearch from '@/features/search/components/GlobalSearch.tsx';
+import type { SearchHit } from '@/features/search/types.ts';
 import { logout } from '@/features/auth/api.ts';
 import { getEquipmentByCode } from '@/features/equipment/api.ts';
 import { clearStoredToken } from '@/shared/api/client.ts';
@@ -59,7 +61,7 @@ type Route =
   | { name: 'samemodel'; group?: SameModelGroupKey }
   | { name: 'inventory'; partId?: number }
   | { name: 'lifecycle' }
-  | { name: 'repair' }
+  | { name: 'repair'; requestId?: number }
   | { name: 'workorders' }
   | { name: 'myworkorders' }
   | { name: 'workorder'; workOrderId: number }
@@ -220,6 +222,17 @@ export default function App() {
     setRoute({ name: 'detail', equipmentId: id });
   }
 
+  // انتخاب نتیجه جست‌وجوی سراسری: مستقیم به پرونده/جزئیات همان مورد.
+  function openSearchHit(hit: SearchHit) {
+    setSidebarOpen(false);
+    if (hit.type === 'EQUIPMENT') openEquipment(hit.id);
+    else if (hit.type === 'WORK_ORDER')
+      setRoute({ name: 'workorder', workOrderId: hit.id });
+    else if (hit.type === 'REPAIR_REQUEST')
+      setRoute({ name: 'repair', requestId: hit.id });
+    else setRoute({ name: 'inventory', partId: hit.id });
+  }
+
   function handleLogin(loggedIn: AuthUser) {
     setUser(loggedIn);
     setRoute({ name: 'home' });
@@ -290,6 +303,7 @@ export default function App() {
           <span className="app-logo">
             <span className="logo-mark">◆</span> نگهدار سلامت
           </span>
+          <GlobalSearch onSelect={openSearchHit} />
           <div className="header-user">
             <NotificationBell
               onOpenWorkOrder={(id) =>
@@ -593,7 +607,11 @@ export default function App() {
             />
           )}
           {route.name === 'repair' && (
-            <RepairRequestPage currentUserId={user.id} currentUserName={user.fullName} />
+            <RepairRequestPage
+              currentUserId={user.id}
+              currentUserName={user.fullName}
+              focusRequestId={route.requestId ?? null}
+            />
           )}
           {route.name === 'myworkorders' && (
             <MyWorkOrdersPage

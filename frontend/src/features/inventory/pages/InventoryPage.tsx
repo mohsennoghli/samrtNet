@@ -200,6 +200,19 @@ export default function InventoryPage({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // انتخاب قطعه از جست‌وجوی سراسری/اعلان وقتی همین صفحه باز است:
+  // جزئیات همان قطعه بارگذاری شود (نه فقط بار اول صفحه).
+  useEffect(() => {
+    if (focusPartId == null || loading) return;
+    if (selectedIdRef.current === focusPartId && detail?.part.id === focusPartId) {
+      return;
+    }
+    loadDetail(focusPartId).catch((err: unknown) =>
+      setError(errorText(err, 'دریافت جزئیات قطعه ممکن نشد.')),
+    );
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusPartId, loading]);
+
   useEffect(() => {
     if (loading) return;
     const from = isoDaysAgo(periodDays - 1);

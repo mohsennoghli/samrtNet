@@ -7,6 +7,7 @@ import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 
 public interface WorkOrderRepository extends JpaRepository<WorkOrder, Long> {
     List<WorkOrder> findByEquipmentIdAndStatus(Long equipmentId, WorkOrderStatus status);
@@ -21,4 +22,13 @@ public interface WorkOrderRepository extends JpaRepository<WorkOrder, Long> {
     /** شمار دستور کار یک نوع (مثلاً تعمیر) یک دستگاه از یک تاریخ؛ برای عامل سابقه خرابی AEM. */
     long countByEquipmentIdAndTypeAndOpenedAtGreaterThanEqual(
             Long equipmentId, WorkOrderType type, LocalDateTime from);
+
+    /** همه دستور کارها با دستگاه/تکنسین/درخواست برای جست‌وجوی سراسری. */
+    @Query("SELECT w FROM WorkOrder w "
+            + "LEFT JOIN FETCH w.equipment "
+            + "LEFT JOIN FETCH w.assignedTo "
+            + "LEFT JOIN FETCH w.failureMode "
+            + "LEFT JOIN FETCH w.request r "
+            + "LEFT JOIN FETCH r.requester")
+    List<WorkOrder> findAllForSearch();
 }

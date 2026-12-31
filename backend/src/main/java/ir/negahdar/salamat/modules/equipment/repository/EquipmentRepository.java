@@ -33,4 +33,11 @@ public interface EquipmentRepository extends JpaRepository<Equipment, Long> {
             "LOWER(e.serialNo) LIKE LOWER(CONCAT('%', :q, '%')) OR " +
             "LOWER(e.model) LIKE LOWER(CONCAT('%', :q, '%'))")
     List<Equipment> search(@Param("q") String q);
+
+    /** همه دستگاه‌ها با بخش/دسته/سازنده برای جست‌وجوی سراسری (بدون N+1). */
+    @Query("SELECT e FROM Equipment e "
+            + "LEFT JOIN FETCH e.location "
+            + "LEFT JOIN FETCH e.category "
+            + "LEFT JOIN FETCH e.manufacturer")
+    List<Equipment> findAllForSearch();
 }
