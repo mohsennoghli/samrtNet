@@ -413,8 +413,7 @@ export default function App() {
             <HomePage
               onOpenEquipment={openEquipment}
               onNavigate={go}
-              currentUserName={user.fullName}
-              isTechnician={user.roleName === 'تکنسین'}
+              currentUser={user}
               onOpenWorkOrder={(id) =>
                 setRoute({ name: 'workorder', workOrderId: id })
               }

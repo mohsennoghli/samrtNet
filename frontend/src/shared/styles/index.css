@@ -5327,3 +5327,85 @@ textarea {
 }
 .help-faq-a { margin: 0; padding: 0 16px 14px; line-height: 1.9; color: #495057; }
 .help-bullets { padding-inline-start: 20px; line-height: 1.9; margin: 0; }
+
+/* ---- صفحه خانه نقش‌محور (ظاهر کاربرپسند ۱ از ۵) ---- */
+.role-hero {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  padding: 1.1rem 1.25rem;
+  margin-top: 0.5rem;
+}
+.role-hero-main h1 {
+  margin: 0;
+  font-size: 1.45rem;
+  color: var(--header-bg);
+}
+.role-hero-main p {
+  margin: 0.2rem 0 0;
+  color: var(--muted);
+}
+.role-hero-side {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 0.5rem;
+}
+.role-pill {
+  background: #206bc41a;
+  color: var(--primary-dark);
+  border: 1px solid #206bc433;
+  border-radius: 999px;
+  padding: 0.15rem 0.8rem;
+  font-weight: 700;
+  font-size: 0.9rem;
+  white-space: nowrap;
+}
+.role-quick-links {
+  display: flex;
+  gap: 0.9rem;
+  flex-wrap: wrap;
+}
+.role-kpis {
+  grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+  margin-top: 1rem;
+}
+.shortcut-hint {
+  font-size: 0.78rem;
+  color: var(--muted);
+}
+.section-subtitle {
+  margin: -0.4rem 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.9rem;
+}
+.home-search {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  box-shadow: var(--shadow-sm);
+  padding: 1rem 1.25rem 0.75rem;
+}
+.home-section .week-strip {
+  margin-bottom: 0.75rem;
+}
+@media (max-width: 640px) {
+  .role-hero-side {
+    align-items: flex-start;
+  }
+  .task-row {
+    flex-wrap: wrap;
+  }
+}
+.role-kpis {
+  grid-template-columns: repeat(auto-fit, minmax(145px, 1fr));
+}
+.role-kpis .shortcut-text {
+  flex: 1;
+}
