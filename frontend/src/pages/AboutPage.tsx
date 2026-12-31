@@ -23,8 +23,8 @@ const ABOUT_FEATURES = [
   },
   {
     icon: 'chart' as const,
-    title: 'گزارش اعتباربخشی',
-    text: 'گزارش آماده بازرسی، با خروجی اکسل',
+    title: 'بسته اسناد اعتباربخشی',
+    text: 'چک‌لیست آمادگی و شاخص‌های بازرس با خروجی اکسل و PDF و zip اسناد',
   },
   {
     icon: 'users' as const,

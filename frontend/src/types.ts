@@ -438,6 +438,83 @@ export interface AccreditationReport {
   openWorkOrdersByStatus: Record<string, number>;
 }
 
+// بسته اسناد اعتباربخشی (گام ۱۷) — پاسخ GET /api/reports/accreditation/pack
+export interface AccreditationSettings {
+  hospitalName: string;
+  unitName: string;
+  canEdit: boolean;
+}
+
+export interface AccreditationOption {
+  id: number;
+  name: string;
+  equipmentCount: number;
+}
+
+export interface AccreditationOptions {
+  locations: AccreditationOption[];
+  categories: AccreditationOption[];
+  settings: AccreditationSettings;
+}
+
+export interface AccreditationIndicator {
+  key: string;
+  label: string;
+  value: string;
+  definition: string;
+  alert: boolean;
+}
+
+export type AccreditationChecklistStatus = 'COMPLETE' | 'INCOMPLETE' | 'OVERDUE';
+
+export interface AccreditationChecklistItem {
+  key: string;
+  title: string;
+  status: AccreditationChecklistStatus;
+  total: number;
+  okCount: number;
+  issueCount: number;
+  overdueCount: number;
+  detail: string;
+  fixRoute: string;
+  fixLabel: string;
+  samples: string[];
+}
+
+export interface AccreditationAttachment {
+  id: number;
+  equipmentId?: number | null;
+  equipmentCode: string;
+  equipmentName: string;
+  ownerLabel: string;
+  docType: string;
+  docTypeLabel: string;
+  originalName: string;
+  description?: string | null;
+  sizeBytes: number;
+  expiryDate?: string | null;
+  expired: boolean;
+  uploadedAt?: string | null;
+  uploadedByName?: string | null;
+}
+
+export interface AccreditationPack {
+  generatedAt: string;
+  generatedJalali: string;
+  from: string;
+  to: string;
+  fromJalali: string;
+  toJalali: string;
+  locationName?: string | null;
+  categoryName?: string | null;
+  settings: AccreditationSettings;
+  readinessPct: number;
+  indicators: AccreditationIndicator[];
+  checklist: AccreditationChecklistItem[];
+  attachments: AccreditationAttachment[];
+  notes: string[];
+}
+
 export interface CreateUserData {
   fullName: string;
   username: string;

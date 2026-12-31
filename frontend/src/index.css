@@ -5083,3 +5083,38 @@ textarea {
 .manager-dashboard td:not(:first-child) {
   white-space: nowrap;
 }
+
+/* بسته اسناد اعتباربخشی (گام ۱۷) */
+.accreditation-status {
+  display: inline-block;
+  padding: 2px 12px;
+  border-radius: 999px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.accreditation-complete {
+  background: #e6f4ea;
+  color: #137333;
+}
+.accreditation-incomplete {
+  background: #fef7e0;
+  color: #b06000;
+}
+.accreditation-overdue {
+  background: #fce8e6;
+  color: #a50e0e;
+}
+.accreditation-samples {
+  margin: 6px 0 0;
+  padding-inline-start: 18px;
+  color: var(--muted);
+  font-size: 0.9em;
+}
+.accreditation-notes {
+  margin: 0;
+  padding-inline-start: 20px;
+  line-height: 2;
+}
+.accreditation-alert td {
+  background: #fdf3f2;
+}

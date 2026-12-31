@@ -73,13 +73,15 @@ public class AttachmentDemoSeeder implements ApplicationRunner {
             return;
         }
         seedPmChecklistPhotos();
+        seedAccreditationDocs();
         try {
             Path marker = storageRoot.resolve(".demo-seeded");
             // عکس‌های نمونه چک‌لیست PM (گام ۷) جدا ساخته می‌شوند و نباید جلوی
             // نمونه عکس/سند دستگاه و دستور کار را بگیرند.
-            if (Files.exists(marker) || attachmentRepository.existsByOwnerTypeIn(
-                    java.util.List.of(AttachmentOwnerType.EQUIPMENT,
-                            AttachmentOwnerType.WORK_ORDER))) {
+            // فقط نشان ملاک است؛ اسناد نمایشی اعتباربخشی (گام ۱۷) که
+            // پیش از این ساخته می‌شوند نباید جلوی نمونه عکس/سند دستگاه
+            // و دستور کار را بگیرند.
+            if (Files.exists(marker)) {
                 return;
             }
             var equipment = equipmentRepository.findAll().stream()
@@ -163,6 +165,56 @@ public class AttachmentDemoSeeder implements ApplicationRunner {
             log.info("عکس‌های نمایشی راهنما و نتیجه چک‌لیست PM ساخته شدند");
         } catch (Exception e) {
             log.warn("ساخت عکس نمایشی چک‌لیست PM انجام نشد: {}", e.getMessage());
+        }
+    }
+
+    /**
+     * اسناد نمایشی بسته اعتباربخشی (گام ۱۷): گواهی کالیبراسیون چند
+     * دستگاه، دفترچه و یک سند منقضی تا چک‌لیست آمادگی و فهرست اسناد و
+     * دانلود zip از همان اول داده داشته باشند. نشان جدا دارد تا روی
+     * دیتابیس موجود هم یک بار ساخته شود.
+     */
+    private void seedAccreditationDocs() {
+        try {
+            Path marker = storageRoot.resolve(".accreditation-demo-seeded");
+            if (Files.exists(marker)) {
+                return;
+            }
+            var equipment = equipmentRepository.findAll().stream()
+                    .sorted(java.util.Comparator.comparing(e -> e.getId()))
+                    .toList();
+            if (equipment.isEmpty()) {
+                return;
+            }
+            // گواهی کالیبراسیون نمایشی برای سه دستگاه اول
+            for (int i = 0; i < Math.min(3, equipment.size()); i++) {
+                save(AttachmentOwnerType.EQUIPMENT, equipment.get(i).getId(),
+                        AttachmentDocType.CERTIFICATE,
+                        "گواهی کالیبراسیون نمایشی (نمونه ساخته‌شده برای نمایش؛ گواهی واقعی را جایگزین کنید)",
+                        "گواهی-کالیبراسیون-نمایشی.pdf", "application/pdf",
+                        demoPdf(), LocalDate.now().plusMonths(6));
+            }
+            if (equipment.size() > 3) {
+                save(AttachmentOwnerType.EQUIPMENT, equipment.get(3).getId(),
+                        AttachmentDocType.MANUAL,
+                        "دفترچه راهنمای نمایشی (نمونه ساخته‌شده برای نمایش)",
+                        "دفترچه-راهنمای-نمایشی.pdf", "application/pdf",
+                        demoPdf(), null);
+            }
+            if (equipment.size() > 5) {
+                // سند منقضی نمایشی تا وضعیت «معوق» اسناد در نمونه دیده شود
+                save(AttachmentOwnerType.EQUIPMENT, equipment.get(5).getId(),
+                        AttachmentDocType.WARRANTY,
+                        "برگ گارانتی منقضی نمایشی (نمونه ساخته‌شده برای نمایش)",
+                        "گارانتی-منقضی-نمایشی.pdf", "application/pdf",
+                        demoPdf(), LocalDate.now().minusDays(30));
+            }
+            Files.createDirectories(storageRoot);
+            Files.writeString(marker, "accreditation demo docs seeded\n");
+            log.info("اسناد نمایشی بسته اعتباربخشی ساخته شدند");
+        } catch (Exception e) {
+            log.warn("ساخت اسناد نمایشی اعتباربخشی انجام نشد: {}",
+                    e.getMessage());
         }
     }
 

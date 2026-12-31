@@ -125,7 +125,7 @@ const MENU: MenuEntry[] = [
     icon: 'layers',
     children: [{ route: 'catalog', label: 'کاتالوگ خرابی', icon: 'list' }],
   },
-  { kind: 'leaf', route: 'reports', label: 'گزارش‌ها', icon: 'chart' },
+  { kind: 'leaf', route: 'reports', label: 'بسته اسناد اعتباربخشی', icon: 'chart' },
   { kind: 'leaf', route: 'prediction', label: 'پیش‌بینی و تحلیل', icon: 'trend' },
   {
     kind: 'group',
@@ -529,7 +529,12 @@ export default function App() {
             <PmCalendarPage onOpenEquipment={openEquipment} />
           )}
           {route.name === 'reminders' && <ReminderPage />}
-          {route.name === 'reports' && <ReportsPage />}
+          {route.name === 'reports' && (
+            <ReportsPage
+              onNavigate={(name) => go(name as Route['name'])}
+              onOpenEquipment={openEquipment}
+            />
+          )}
           {route.name === 'prediction' && <PredictionPage />}
           {route.name === 'bugreports' && (
             <BugReportPage

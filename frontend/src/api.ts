@@ -4,7 +4,10 @@
 // داخل داکر، فرانت‌اند از مسیر /api (پراکسی nginx) استفاده می‌کند.
 
 import type {
+  AccreditationOptions,
+  AccreditationPack,
   AccreditationReport,
+  AccreditationSettings,
   AiEquipmentHistory,
   AiMtbfRow,
   AiParetoRow,
@@ -1381,6 +1384,96 @@ export async function downloadAccreditationCsv(): Promise<void> {
   link.click();
   link.remove();
   URL.revokeObjectURL(url);
+}
+
+// ---- بسته اسناد اعتباربخشی (گام ۱۷) ----
+
+export interface AccreditationFilters {
+  from: string;
+  to: string;
+  locationId?: number | null;
+  categoryId?: number | null;
+}
+
+function accreditationQuery(filters: AccreditationFilters): string {
+  const params = new URLSearchParams();
+  params.set('from', filters.from);
+  params.set('to', filters.to);
+  if (filters.locationId != null) {
+    params.set('locationId', String(filters.locationId));
+  }
+  if (filters.categoryId != null) {
+    params.set('categoryId', String(filters.categoryId));
+  }
+  return params.toString();
+}
+
+export function getAccreditationOptions(): Promise<AccreditationOptions> {
+  return request<AccreditationOptions>('/api/reports/accreditation/options');
+}
+
+export function updateAccreditationSettings(
+  hospitalName: string,
+  unitName: string,
+): Promise<AccreditationSettings> {
+  return request<AccreditationSettings>(
+    '/api/reports/accreditation/settings',
+    { method: 'PUT', body: JSON.stringify({ hospitalName, unitName }) },
+  );
+}
+
+export function getAccreditationPack(
+  filters: AccreditationFilters,
+): Promise<AccreditationPack> {
+  return request<AccreditationPack>(
+    `/api/reports/accreditation/pack?${accreditationQuery(filters)}`,
+  );
+}
+
+export function downloadAccreditationPackExcel(
+  filters: AccreditationFilters,
+): Promise<void> {
+  return downloadFile(
+    `/api/reports/accreditation/pack.xlsx?${accreditationQuery(filters)}`,
+    { method: 'GET' },
+    'accreditation-pack.xlsx',
+  );
+}
+
+export function downloadAccreditationPackPdf(
+  filters: AccreditationFilters,
+): Promise<void> {
+  return downloadFile(
+    `/api/reports/accreditation/pack.pdf?${accreditationQuery(filters)}`,
+    { method: 'GET' },
+    'accreditation-pack.pdf',
+  );
+}
+
+export function downloadAccreditationDocumentsZip(
+  attachmentIds: number[],
+): Promise<void> {
+  return downloadFile(
+    '/api/reports/accreditation/attachments.zip',
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ attachmentIds }),
+    },
+    'accreditation-documents.zip',
+  );
+}
+
+// دانلود تکی یک سند پیوست از مسیر موجود پیوست‌ها (گام ۴).
+export function downloadAttachmentFile(
+  attachmentId: number,
+  fileName: string,
+): Promise<void> {
+  return downloadFile(
+    `/api/attachments/${attachmentId}/download`,
+    { method: 'GET' },
+    fileName,
+  );
 }
 
 // ---- ورود و مدیریت کاربران ----
