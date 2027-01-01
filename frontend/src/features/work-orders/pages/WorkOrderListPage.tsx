@@ -17,6 +17,7 @@ import {
 } from '@/features/work-orders/labels.ts';
 import { showDate } from '@/shared/lib/format.ts';
 import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import DataGrid from '@/shared/components/DataGrid.tsx';
 import { priorityTone, workOrderStatusTone } from '@/shared/lib/status.ts';
 
 type StatusFilter = 'ALL' | string;
@@ -145,87 +146,43 @@ export default function WorkOrderListPage({
       )}
 
       {!loading && !error && visible.length > 0 && (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>شماره</th>
-                <th>تجهیز</th>
-                <th>نوع</th>
-                <th>اولویت</th>
-                <th>وضعیت</th>
-                <th>مسئول</th>
-                <th>تاریخ باز شدن</th>
-                <th>تغییر وضعیت</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((order) => (
-                <tr
-                  key={order.id}
-                  className="row-clickable"
-                  onClick={() => onOpenWorkOrder(order.id)}
-                >
-                  <td>
-                    <button
-                      type="button"
-                      className="link-button"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        onOpenWorkOrder(order.id);
-                      }}
-                    >
-                      {order.woNo}
-                    </button>
-                  </td>
-                  <td>{order.equipmentName}</td>
-                  <td>{WORK_ORDER_TYPE_LABELS[order.type] ?? order.type}</td>
-                  <td>
-                    <StatusBadge
-                      tone={priorityTone(order.priority)}
-                      label={`اولویت ${WORK_ORDER_PRIORITY_LABELS[order.priority] ?? order.priority}`}
-                    />
-                  </td>
-                  <td>
-                    <StatusBadge
-                      tone={workOrderStatusTone(order.status)}
-                      label={workOrderStatusLabel(order)}
-                    />
-                  </td>
-                  <td>{order.assignedToName ?? '—'}</td>
-                  <td>{showDate(order.openedAt)}</td>
-                  <td onClick={(e) => e.stopPropagation()}>
-                    <select
-                      className="status-select"
-                      value={order.status}
-                      disabled={
-                        updatingId === order.id ||
-                        order.status === 'CLOSED' ||
-                        order.status === 'DONE'
-                      }
-                      title={
-                        order.status === 'DONE'
-                          ? 'در انتظار تأیید تحویل بخش است؛ از صفحه دستور کار تأیید یا رد می‌شود'
-                          : undefined
-                      }
-                      onChange={(e) => void handleStatusChange(order, e.target.value)}
-                      aria-label={`تغییر وضعیت دستور کار ${order.woNo}`}
-                    >
-                      {WORK_ORDER_STATUSES.filter(
-                        (status) =>
-                          status !== 'RETURNED' || order.status === 'RETURNED',
-                      ).map((status) => (
-                        <option key={status} value={status}>
-                          {WORK_ORDER_STATUS_LABELS[status]}
-                        </option>
-                      ))}
-                    </select>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <DataGrid
+          ariaLabel="دستورهای کار"
+          rows={visible}
+          rowKey={(o) => o.id}
+          searchPlaceholder="جستجو: شماره، تجهیز، مسئول…"
+          onRowClick={(o) => onOpenWorkOrder(o.id)}
+          columns={[
+            { key: 'woNo', title: 'شماره', sortValue: (o) => o.woNo,
+              render: (o) => <span className="code">{o.woNo}</span> },
+            { key: 'equipment', title: 'تجهیز', sortValue: (o) => o.equipmentName,
+              render: (o) => o.equipmentName },
+            { key: 'type', title: 'نوع', sortValue: (o) => WORK_ORDER_TYPE_LABELS[o.type] ?? o.type,
+              render: (o) => WORK_ORDER_TYPE_LABELS[o.type] ?? o.type },
+            { key: 'priority', title: 'اولویت', sortValue: (o) => o.priority,
+              render: (o) => (<StatusBadge tone={priorityTone(o.priority)}
+                label={`اولویت ${WORK_ORDER_PRIORITY_LABELS[o.priority] ?? o.priority}`} />) },
+            { key: 'status', title: 'وضعیت', sortValue: (o) => workOrderStatusLabel(o),
+              render: (o) => (<StatusBadge tone={workOrderStatusTone(o.status)}
+                label={workOrderStatusLabel(o)} />) },
+            { key: 'assignee', title: 'مسئول', sortValue: (o) => o.assignedToName ?? '',
+              render: (o) => o.assignedToName ?? '—' },
+            { key: 'opened', title: 'تاریخ باز شدن', sortValue: (o) => o.openedAt,
+              render: (o) => showDate(o.openedAt) },
+            { key: 'change', title: 'تغییر وضعیت',
+              render: (o) => (
+                <span onClick={(e) => e.stopPropagation()}>
+                  <select className="status-select" value={o.status}
+                    disabled={updatingId === o.id || o.status === 'CLOSED' || o.status === 'DONE'}
+                    title={o.status === 'DONE' ? 'در انتظار تأیید تحویل بخش است؛ از صفحه دستور کار تأیید یا رد می‌شود' : undefined}
+                    onChange={(e) => void handleStatusChange(o, e.target.value)}
+                    aria-label={`تغییر وضعیت دستور کار ${o.woNo}`}>
+                    {WORK_ORDER_STATUSES.filter((st) => st !== 'RETURNED' || o.status === 'RETURNED')
+                      .map((st) => (<option key={st} value={st}>{WORK_ORDER_STATUS_LABELS[st]}</option>))}
+                  </select>
+                </span>) },
+          ]}
+        />
       )}
     </div>
   );

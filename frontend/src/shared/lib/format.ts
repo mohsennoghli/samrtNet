@@ -10,9 +10,10 @@ export function showFileSize(bytes: number): string {
   return `${toFaDigits(bytes)} بایت`;
 }
 
-// نمایش ساده تاریخ (همان رشته‌ای که سرور می‌فرستد؛ بدون کتابخانه تاریخ)
+// نمایش تاریخ سرور به شمسی خوانا؛ تاریخ خام ISO در گریدها دیده نمی‌شود.
 export function showDate(value?: string | null): string {
-  return value ?? '—';
+  if (!value) return '—';
+  return value.includes('T') ? showJalaliDateTime(value) : showJalaliDate(value);
 }
 
 const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';

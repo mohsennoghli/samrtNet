@@ -6294,3 +6294,128 @@ tr.row-focused td {
     padding: 0.2rem 0.7rem;
   }
 }
+
+/* ==== گرید مدرن نگهدار سلامت (بازطراحی کل برنامه) ====
+   همه جدول‌های .table-wrap و گرید مشترک DataGrid با یک زبان بصری:
+   سرستون گرادیانی چسبان، ردیف یکی‌درمیان، برجسته‌شدن هنگام عبور و
+   انتخاب، اسکرول تمیز، دکمه اقدام مرتب و کارت موبایل. */
+.table-wrap {
+  border: 1px solid #dbe4f0;
+  border-radius: 16px;
+  box-shadow: 0 10px 30px rgba(29, 39, 59, 0.08);
+  overflow: auto;
+  max-height: min(72vh, 820px);
+  scrollbar-width: thin;
+  scrollbar-color: #b9c8de transparent;
+}
+.table-wrap::-webkit-scrollbar { height: 10px; width: 10px; }
+.table-wrap::-webkit-scrollbar-thumb {
+  background: #b9c8de; border-radius: 999px; border: 2px solid #fff;
+}
+.table-wrap::-webkit-scrollbar-track { background: #eef2f8; }
+.table-wrap table, .import-table, .pilot-table {
+  width: 100%; border-collapse: separate; border-spacing: 0;
+  font-size: 0.95rem; background: #fff;
+}
+.table-wrap thead th, .import-table thead th, .pilot-table th {
+  position: sticky; top: 0; z-index: 3;
+  background: linear-gradient(135deg, #1d273b 0%, #23406e 70%, #206bc4 130%);
+  color: #fff; font-weight: 800; font-size: 0.9rem; letter-spacing: 0.01em;
+  padding: 0.85rem 1rem; text-align: right; white-space: nowrap;
+  border-bottom: 3px solid var(--gold);
+}
+.table-wrap thead th:first-child { border-start-start-radius: 15px; }
+.table-wrap thead th:last-child { border-start-end-radius: 15px; }
+.table-wrap tbody td, .import-table td, .pilot-table td {
+  padding: 0.8rem 1rem; text-align: right; vertical-align: middle;
+  border-bottom: 1px solid #e8edf5; color: var(--text);
+  transition: background 0.15s ease;
+}
+.table-wrap tbody tr:nth-child(even) td { background: #f6f9fd; }
+.table-wrap tbody tr:hover td { background: #eaf2fd; }
+.table-wrap tbody tr.ng-row-selected td,
+.table-wrap tbody tr.row-selected td {
+  background: #dbeafe; box-shadow: inset 4px 0 0 var(--primary);
+}
+.table-wrap tbody tr.row-alert td { background: #fff5f5; }
+.table-wrap tbody tr.row-alert:hover td { background: #ffe3e3; }
+.table-wrap tbody tr:last-child td { border-bottom: none; }
+.table-wrap td .btn, .table-wrap td button.btn-small {
+  border-radius: 999px; padding: 0.32rem 0.85rem; font-size: 0.88rem;
+  box-shadow: 0 2px 6px rgba(32, 107, 196, 0.18);
+}
+.table-wrap td select, .table-wrap td input {
+  border: 1px solid #c9d6ea; border-radius: 10px; padding: 0.4rem 0.6rem;
+  background: #fbfdff; font-size: 0.92rem;
+}
+.table-wrap td select:focus, .table-wrap td input:focus {
+  outline: 2px solid rgba(32, 107, 196, 0.35); border-color: var(--primary);
+}
+.table-wrap .code, .ng-grid .code {
+  color: var(--muted); font-size: 0.85rem; direction: ltr; text-align: right;
+  unicode-bidi: embed;
+}
+.row-clickable { cursor: pointer; }
+
+/* نوار ابزار و صفحه‌بندی گرید مشترک */
+.ng-grid-toolbar {
+  display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap;
+  margin-bottom: 0.75rem;
+}
+.ng-grid-search {
+  display: flex; align-items: center; gap: 0.45rem; flex: 1 1 260px;
+  background: #fff; border: 1px solid #c9d6ea; border-radius: 999px;
+  padding: 0.45rem 1rem; box-shadow: 0 4px 14px rgba(29, 39, 59, 0.06);
+}
+.ng-grid-search:focus-within {
+  border-color: var(--primary); outline: 2px solid rgba(32, 107, 196, 0.3);
+}
+.ng-grid-search input { border: none; outline: none; flex: 1; background: transparent; }
+.ng-grid-search button {
+  border: none; background: #eef2f8; border-radius: 999px;
+  width: 28px; height: 28px; font-size: 1.05rem; line-height: 1;
+}
+.ng-grid-count {
+  background: #eaf2fd; color: var(--primary-dark); font-weight: 700;
+  border-radius: 999px; padding: 0.35rem 0.9rem; font-size: 0.9rem;
+}
+.ng-grid-size { display: flex; align-items: center; gap: 0.45rem; color: var(--muted); font-size: 0.9rem; }
+.ng-grid-size select {
+  border: 1px solid #c9d6ea; border-radius: 999px; padding: 0.35rem 0.6rem; background: #fff;
+}
+th.ng-sortable { cursor: pointer; user-select: none; }
+th.ng-sortable:hover { background: linear-gradient(135deg, #263350 0%, #2b4d85 70%, #2b7cd3 130%); }
+.ng-sort-arrow { margin-inline-start: 0.4rem; font-size: 0.72rem; opacity: 0.55; }
+th.ng-sorted .ng-sort-arrow { opacity: 1; color: var(--gold); }
+.ng-grid-pager {
+  display: flex; align-items: center; justify-content: center; gap: 1rem;
+  margin-top: 0.85rem; color: var(--muted); font-weight: 700;
+}
+.ng-empty { text-align: center; padding: 2.2rem 1rem; color: var(--muted); }
+.ng-empty-icon { font-size: 2.4rem; color: #b9c8de; display: block; }
+.ng-empty p { margin: 0.4rem 0 0.9rem; }
+tr.ng-empty-row td { background: #fff !important; }
+.empty-state {
+  background: #fff; border: 1.5px dashed #b9c8de; border-radius: 16px;
+  padding: 2.2rem 1rem;
+}
+
+@media screen and (max-width: 820px) {
+  .table-wrap { max-height: none; overflow: visible; border: none; box-shadow: none; }
+  .table-wrap tbody tr {
+    border: 1px solid #dbe4f0; border-radius: 16px;
+    box-shadow: 0 8px 22px rgba(29, 39, 59, 0.08);
+    border-inline-start: 5px solid var(--primary);
+  }
+  .table-wrap tbody tr.ng-row-selected {
+    border-inline-start-color: var(--gold); background: #eff6ff;
+  }
+  .table-wrap.import-table-wrap { overflow-x: auto; max-height: 70vh; }
+  .ng-grid-toolbar { gap: 0.5rem; }
+  .ng-grid-search { flex-basis: 100%; }
+}
+.table-wrap td { overflow-wrap: break-word; }
+.table-wrap .code { white-space: nowrap; font-weight: 700; color: var(--primary-dark); }
+.table-wrap td .status-badge, .table-wrap td .badge { white-space: nowrap; }
+.ng-grid-wrap table { min-width: 860px; }
+@media screen and (max-width: 820px) { .ng-grid-wrap table { min-width: 0; } }

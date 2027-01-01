@@ -4,6 +4,7 @@ import type { PmPlanItem } from '@/features/pm/types.ts';
 import { PM_INTERVAL_LABELS } from '@/features/work-orders/labels.ts';
 import { daysUntil, isOverdue, showDate } from '@/shared/lib/format.ts';
 import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import DataGrid from '@/shared/components/DataGrid.tsx';
 import { dueTone } from '@/shared/lib/status.ts';
 
 interface PmPlanListPageProps {
@@ -106,60 +107,43 @@ export default function PmPlanListPage({ onOpenEquipment }: PmPlanListPageProps)
       )}
 
       {!loading && !error && visible.length > 0 && (
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>تجهیز</th>
-                <th>نوع بازه</th>
-                <th>مقدار بازه</th>
-                <th>سرویس بعدی (تاریخ)</th>
-                <th>سرویس بعدی (کارکرد)</th>
-                <th>وضعیت سررسید</th>
-                <th>فعال؟</th>
-              </tr>
-            </thead>
-            <tbody>
-              {visible.map((plan) => {
+        <DataGrid
+          ariaLabel="برنامه‌های سرویس دوره‌ای"
+          rows={visible}
+          rowKey={(plan) => plan.id}
+          searchPlaceholder="جستجو: نام یا کد تجهیز…"
+          rowClassName={(plan) => (plan.active && isOverdue(plan.nextDueDate) ? 'row-alert' : '')}
+          columns={[
+            { key: 'equipment', title: 'تجهیز', sortValue: (plan) => plan.equipmentName,
+              searchText: (plan) => `${plan.equipmentName} ${plan.equipmentCode}`,
+              render: (plan) => (<>
+                <button type="button" className="link-button"
+                  onClick={() => onOpenEquipment(plan.equipmentId)}>{plan.equipmentName}</button>
+                <div className="code">{plan.equipmentCode}</div></>) },
+            { key: 'intervalType', title: 'نوع بازه',
+              sortValue: (plan) => PM_INTERVAL_LABELS[plan.intervalType] ?? plan.intervalType,
+              render: (plan) => PM_INTERVAL_LABELS[plan.intervalType] ?? plan.intervalType },
+            { key: 'intervalValue', title: 'مقدار بازه', sortValue: (plan) => plan.intervalValue,
+              render: (plan) => plan.intervalValue ?? '—' },
+            { key: 'nextDueDate', title: 'سرویس بعدی (تاریخ)', sortValue: (plan) => plan.nextDueDate,
+              render: (plan) => showDate(plan.nextDueDate) },
+            { key: 'nextDueMeter', title: 'سرویس بعدی (کارکرد)', sortValue: (plan) => plan.nextDueMeter,
+              render: (plan) => plan.nextDueMeter ?? '—' },
+            { key: 'due', title: 'وضعیت سررسید', sortValue: (plan) => plan.nextDueDate,
+              render: (plan) => {
                 const overdue = plan.active && isOverdue(plan.nextDueDate);
                 const days = daysUntil(plan.nextDueDate);
-                return (
-                  <tr key={plan.id} className={overdue ? 'row-alert' : ''}>
-                    <td>
-                      <button
-                        type="button"
-                        className="link-button"
-                        onClick={() => onOpenEquipment(plan.equipmentId)}
-                      >
-                        {plan.equipmentName}
-                      </button>
-                      <div className="code">{plan.equipmentCode}</div>
-                    </td>
-                    <td>{PM_INTERVAL_LABELS[plan.intervalType] ?? plan.intervalType}</td>
-                    <td>{plan.intervalValue ?? '—'}</td>
-                    <td>{showDate(plan.nextDueDate)}</td>
-                    <td>{plan.nextDueMeter ?? '—'}</td>
-                    <td>
-                      {!plan.active ? (
-                        <StatusBadge tone="muted" label="غیرفعال" />
-                      ) : overdue ? (
-                        <StatusBadge tone="danger" label="سررسید گذشته (معوق)" />
-                      ) : days !== null && days <= 30 ? (
-                        <StatusBadge
-                          tone={dueTone(days)}
-                          label={days === 0 ? 'سررسید امروز' : `${days} روز دیگر`}
-                        />
-                      ) : (
-                        <StatusBadge tone="success" label="در موعد" />
-                      )}
-                    </td>
-                    <td>{plan.active ? 'بله' : 'خیر'}</td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+                if (!plan.active) return <StatusBadge tone="muted" label="غیرفعال" />;
+                if (overdue) return <StatusBadge tone="danger" label="سررسید گذشته (معوق)" />;
+                if (days !== null && days <= 30)
+                  return <StatusBadge tone={dueTone(days)}
+                    label={days === 0 ? 'سررسید امروز' : `${days} روز دیگر`} />;
+                return <StatusBadge tone="success" label="در موعد" />;
+              } },
+            { key: 'active', title: 'فعال؟', sortValue: (plan) => (plan.active ? 1 : 0),
+              render: (plan) => (plan.active ? 'بله' : 'خیر') },
+          ]}
+        />
       )}
     </div>
   );
