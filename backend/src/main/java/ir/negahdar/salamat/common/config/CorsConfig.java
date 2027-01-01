@@ -4,13 +4,21 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.web.servlet.config.annotation.CorsRegistry;
 import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 
-/** فرانت‌اند (Vite روی 5173 و 3000) اجازه فراخوانی API را دارد. */
+/**
+ * فرانت‌اند اجازه فراخوانی API را دارد: روی همین کامپیوتر (localhost) و روی
+ * گوشی/تبلت با آی‌پی شبکه محلی بیمارستان یا خانه (192.168/10/172).
+ */
 @Configuration
 public class CorsConfig implements WebMvcConfigurer {
     @Override
     public void addCorsMappings(CorsRegistry registry) {
         registry.addMapping("/api/**")
-                .allowedOrigins("http://localhost:5173", "http://localhost:3000", "http://127.0.0.1:5173", "http://127.0.0.1:3000")
+                .allowedOriginPatterns(
+                        "http://localhost:*", "https://localhost:*",
+                        "http://127.0.0.1:*", "https://127.0.0.1:*",
+                        "http://192.168.*:*", "https://192.168.*:*",
+                        "http://10.*:*", "https://10.*:*",
+                        "http://172.*:*", "https://172.*:*")
                 .allowedMethods("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS")
                 .allowedHeaders("*");
     }

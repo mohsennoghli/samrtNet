@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import type { Equipment } from '@/features/equipment/types.ts';
 import Modal from '@/shared/components/Modal.tsx';
 import { EquipmentBarcode, EquipmentQr } from '@/features/equipment/components/EquipmentQr.tsx';
+import { isLocalOnlyUrl, useQrBaseUrl } from '@/shared/lib/qr.ts';
 
 // چاپ برچسب دستگاه‌ها (تکی یا دسته‌ای): نام، کد، محل استقرار، QR و بارکد.
 // پیش‌نمایش همان چیزی است که چاپ می‌شود؛ در چاپ فقط برگه برچسب‌ها می‌آید
@@ -21,6 +22,7 @@ interface LabelPrintModalProps {
 
 export default function LabelPrintModal({ equipment, onClose }: LabelPrintModalProps) {
   const [size, setSize] = useState<LabelSize>('medium');
+  const qrBaseUrl = useQrBaseUrl();
 
   // تا وقتی مودال برچسب باز است، چاپ (Ctrl+P یا دکمه چاپ) فقط برچسب‌ها را بیاورد.
   useEffect(() => {
@@ -49,6 +51,17 @@ export default function LabelPrintModal({ equipment, onClose }: LabelPrintModalP
           QR روی برچسب لینک پرونده دستگاه است؛ با دوربین موبایل یا صفحه «اسکن QR»
           اسکنش کنید تا پرونده همان دستگاه باز شود. خط‌چین دور برچسب جای برش است.
         </p>
+        {isLocalOnlyUrl(qrBaseUrl) ? (
+          <p className="form-error">
+            هشدار: QR این برچسب‌ها آدرس localhost دارد و روی گوشی باز نمی‌شود.
+            قبل از چاپ، برنامه را با آی‌پی شبکه محلی کامپیوتر باز کنید یا مدیر
+            سیستم «آدرس عمومی برنامه» را در صفحه یادآوری سررسید تنظیم کند.
+          </p>
+        ) : (
+          <p className="field-hint">
+            آدرس داخل QR: <span dir="ltr">{qrBaseUrl}</span>
+          </p>
+        )}
         <button type="button" className="btn" onClick={() => window.print()}>
           چاپ برچسب‌ها
         </button>

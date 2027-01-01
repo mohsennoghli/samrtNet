@@ -1,6 +1,7 @@
 // سرویس API این ماژول؛ فراخوانی‌ها از کلاینت مشترک (shared/api/client) می‌گذرند.
 
 import type {
+  AppSettings,
   BackupItem,
   BackupsView,
   CreateUserData,
@@ -152,5 +153,16 @@ export function restoreBackup(
   return request<RestoreResult>(`/api/pilot/backups/${name}/restore`, {
     method: 'POST',
     body: JSON.stringify({ confirm }),
+  });
+}
+
+export function getAppSettings(): Promise<AppSettings> {
+  return request<AppSettings>('/api/app-settings');
+}
+
+export function updateAppSettings(data: AppSettings): Promise<AppSettings> {
+  return request<AppSettings>('/api/app-settings', {
+    method: 'PUT',
+    body: JSON.stringify(data),
   });
 }

@@ -19,7 +19,7 @@ import { showJalaliDate, showJalaliDateTime } from '@/shared/lib/format.ts';
 import EquipmentForm from '@/features/equipment/components/EquipmentForm.tsx';
 import LabelPrintModal from '@/features/equipment/components/LabelPrintModal.tsx';
 import { EquipmentBarcode, EquipmentQr } from '@/features/equipment/components/EquipmentQr.tsx';
-import { equipmentQrPayload } from '@/shared/lib/qr.ts';
+import { equipmentQrPayload, isLocalOnlyUrl, useQrBaseUrl } from '@/shared/lib/qr.ts';
 import AttachmentPanel from '@/shared/components/AttachmentPanel.tsx';
 import PmChecklistHistory from '@/features/pm/components/PmChecklistHistory.tsx';
 import RiskPanel from '@/features/risk/components/RiskPanel.tsx';
@@ -85,6 +85,7 @@ export default function EquipmentDetailPage({ equipmentId, onBack, onOpenRecalls
   const [editing, setEditing] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const [labelOpen, setLabelOpen] = useState(false);
+  const qrBaseUrl = useQrBaseUrl();
 
   function load() {
     setLoading(true);
@@ -211,8 +212,16 @@ export default function EquipmentDetailPage({ equipmentId, onBack, onOpenRecalls
                 را باز می‌کند.
               </p>
               <p className="detail-qr-link" dir="ltr">
-                {equipmentQrPayload(equipment.code)}
+                {equipmentQrPayload(equipment.code, qrBaseUrl)}
               </p>
+              {isLocalOnlyUrl(qrBaseUrl) && (
+                <p className="form-error">
+                  این QR آدرس localhost دارد و روی گوشی باز نمی‌شود. برنامه را
+                  با آی‌پی شبکه محلی کامپیوتر باز کنید یا مدیر سیستم «آدرس
+                  عمومی برنامه» را در صفحه یادآوری سررسید تنظیم کند، بعد
+                  برچسب را دوباره چاپ کنید.
+                </p>
+              )}
               <button
                 type="button"
                 className="btn btn-outline"

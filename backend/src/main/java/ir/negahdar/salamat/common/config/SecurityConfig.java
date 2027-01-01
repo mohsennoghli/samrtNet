@@ -62,7 +62,14 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration configuration = new CorsConfiguration();
-        configuration.setAllowedOrigins(List.of("http://localhost:5173", "http://localhost:3000", "http://127.0.0.1:5173", "http://127.0.0.1:3000"));
+        // آدرس‌های محلی و شبکه داخلی بیمارستان/خانه تا گوشی با آی‌پی شبکه
+        // محلی (مثل http://192.168.1.10:5173) هم بتواند API را صدا بزند.
+        configuration.setAllowedOriginPatterns(List.of(
+                "http://localhost:*", "https://localhost:*",
+                "http://127.0.0.1:*", "https://127.0.0.1:*",
+                "http://192.168.*:*", "https://192.168.*:*",
+                "http://10.*:*", "https://10.*:*",
+                "http://172.*:*", "https://172.*:*"));
         configuration.setAllowedMethods(List.of("GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"));
         configuration.setAllowedHeaders(List.of("*"));
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
@@ -88,6 +95,8 @@ public class SecurityConfig {
                         // آماده‌سازی پایلوت: نقش‌ها، چک‌لیست و پشتیبان‌گیری فقط مدیر سیستم.
                         .requestMatchers("/api/pilot/**").hasAuthority(SecurityAuthorities.ADMIN)
                         .requestMatchers("/api/notifications/**").hasAuthority(SecurityAuthorities.ADMIN)
+                        // تغییر آدرس عمومی برنامه (QR) فقط مدیر سیستم؛ خواندنش برای کاربران واردشده است.
+                        .requestMatchers(HttpMethod.PUT, "/api/app-settings").hasAuthority(SecurityAuthorities.ADMIN)
                         .requestMatchers("/api/**").authenticated()
                         .anyRequest().permitAll())
                 .exceptionHandling(ex -> ex

@@ -1,11 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { FormEvent } from 'react';
 import {
+  getAppSettings,
   getEmailSettings,
   getReminderSettings,
   listNotificationLogs,
   runRemindersNow,
   sendReminderTest,
+  updateAppSettings,
   updateEmailSettings,
   updateReminderSettings,
 } from '@/features/admin/api.ts';
@@ -19,6 +21,7 @@ import type {
   ReminderSettings,
 } from '@/features/admin/types.ts';
 import StatusBadge from '@/shared/components/StatusBadge.tsx';
+import { setCachedPublicBaseUrl } from '@/shared/lib/qr.ts';
 import { notificationTone } from '@/shared/lib/status.ts';
 
 // یادآوری سررسید برنامه‌های نت برنامه‌ای با پیامک و ایمیل (فقط مدیر سیستم).
@@ -55,18 +58,23 @@ export default function ReminderPage() {
   const [emailSettings, setEmailSettings] = useState<EmailSettings | null>(null);
   const [emailPassword, setEmailPassword] = useState('');
   const [savingEmail, setSavingEmail] = useState(false);
+  const [publicBaseUrl, setPublicBaseUrl] = useState('');
+  const [savingPublicUrl, setSavingPublicUrl] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      const [loadedSettings, loadedLogs, loadedEmail] = await Promise.all([
-        getReminderSettings(),
-        listNotificationLogs(50),
-        getEmailSettings(),
-      ]);
+      const [loadedSettings, loadedLogs, loadedEmail, loadedApp] =
+        await Promise.all([
+          getReminderSettings(),
+          listNotificationLogs(50),
+          getEmailSettings(),
+          getAppSettings(),
+        ]);
       setSettings(loadedSettings);
       setEmailSettings(loadedEmail);
+      setPublicBaseUrl(loadedApp.publicBaseUrl);
       setEmailPassword('');
       setLogs(loadedLogs);
     } catch (err) {
@@ -196,6 +204,31 @@ export default function ReminderPage() {
       setFormError(err instanceof Error ? err.message : 'ذخیره تنظیم سرور ایمیل ناموفق بود');
     } finally {
       setSavingEmail(false);
+    }
+  }
+
+  async function handleSavePublicUrl(event: FormEvent) {
+    event.preventDefault();
+    setSavingPublicUrl(true);
+    setFormError(null);
+    setNote(null);
+    try {
+      const saved = await updateAppSettings({
+        publicBaseUrl: publicBaseUrl.trim(),
+      });
+      setPublicBaseUrl(saved.publicBaseUrl);
+      setCachedPublicBaseUrl(saved.publicBaseUrl);
+      setNote(
+        saved.publicBaseUrl
+          ? 'آدرس عمومی برنامه ذخیره شد؛ QR برچسب‌های تازه با همین آدرس ساخته می‌شود و روی گوشی باز می‌شود.'
+          : 'آدرس عمومی برنامه پاک شد؛ QR با آدرس فعلی مرورگر ساخته می‌شود.',
+      );
+    } catch (err) {
+      setFormError(
+        err instanceof Error ? err.message : 'ذخیره آدرس عمومی برنامه ناموفق بود',
+      );
+    } finally {
+      setSavingPublicUrl(false);
     }
   }
 
@@ -468,6 +501,36 @@ export default function ReminderPage() {
               </div>
             </form>
           )}
+
+          <form className="form" onSubmit={handleSavePublicUrl}>
+            <h2 className="page-title" style={{ marginTop: '2rem' }}>
+              آدرس عمومی برنامه (برای QR برچسب دستگاه)
+            </h2>
+            <p className="form-note">
+              لینک داخل QR برچسب دستگاه با این آدرس ساخته می‌شود تا اسکن با
+              گوشی پرونده دستگاه را باز کند. آی‌پی شبکه محلی سرور یا دامنه
+              داخلی بیمارستان را وارد کنید؛ مثلاً{' '}
+              <span dir="ltr">http://192.168.1.10:5173</span>. آدرس localhost
+              روی گوشی باز نمی‌شود و پذیرفته نیست. خالی گذاشتن یعنی QR با
+              آدرس فعلی مرورگر هنگام چاپ برچسب ساخته شود.
+            </p>
+            <div className="form-grid">
+              <label className="field">
+                <span>آدرس عمومی برنامه</span>
+                <input
+                  dir="ltr"
+                  value={publicBaseUrl}
+                  onChange={(e) => setPublicBaseUrl(e.target.value)}
+                  placeholder="http://192.168.1.10:5173"
+                />
+              </label>
+            </div>
+            <div className="chip-row">
+              <button type="submit" className="btn btn-gold" disabled={savingPublicUrl}>
+                {savingPublicUrl ? 'در حال ذخیره…' : 'ذخیره آدرس عمومی'}
+              </button>
+            </div>
+          </form>
 
           <h2 className="page-title" style={{ marginTop: '2rem' }}>
             آخرین ارسال‌ها

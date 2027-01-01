@@ -11,6 +11,8 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   server: {
+    // روی شبکه محلی هم گوش بدهد تا گوشی با آی‌پی کامپیوتر برنامه را باز کند.
+    host: true,
     port: 5173,
     proxy: {
       '/api': 'http://localhost:8080',

@@ -222,3 +222,8 @@ export interface RestoreResult {
   preRestoreBackup: string;
   message: string;
 }
+
+// آدرس عمومی برنامه برای لینک داخل QR برچسب دستگاه؛ خالی یعنی آدرس فعلی مرورگر.
+export interface AppSettings {
+  publicBaseUrl: string;
+}

@@ -1,8 +1,9 @@
 
 
 // لایه ارتباط با API بک‌اند
-// آدرس پایه از متغیر محیطی VITE_API_URL خوانده می‌شود؛
-// اگر تنظیم نشده باشد، پیش‌فرض http://localhost:8080 است.
+// آدرس پایه از متغیر محیطی VITE_API_URL خوانده می‌شود؛ اگر تنظیم نشده باشد،
+// از همان میزبانی که صفحه با آن باز شده ساخته می‌شود تا وقتی برنامه روی گوشی
+// با آی‌پی شبکه محلی باز می‌شود، API هم به همان کامپیوتر برسد، نه localhost گوشی.
 // داخل داکر، فرانت‌اند از مسیر /api (پراکسی nginx) استفاده می‌کند.
 
 /**
@@ -23,8 +24,17 @@ export function isNetworkError(err: unknown): boolean {
   return err instanceof TypeError;
 }
 
-export const API_BASE: string =
-  import.meta.env.VITE_API_URL ?? 'http://localhost:8080';
+function defaultApiBase(): string {
+  const { protocol, hostname, port } = window.location;
+  // حالت توسعه Vite (پورت 5173/3000): بک‌اند روی همان میزبان، پورت 8080 است.
+  if (port === '5173' || port === '3000') {
+    return `${protocol}//${hostname}:8080`;
+  }
+  // حالت داکر/نصب بیمارستان: nginx مسیر /api را به بک‌اند می‌فرستد.
+  return '';
+}
+
+export const API_BASE: string = import.meta.env.VITE_API_URL ?? defaultApiBase();
 
 // توکن JWT در sessionStorage نگه داشته می‌شود (جدا از AuthUser) و با بستن
 // تب/مرورگر پاک می‌شود. کلید کاربر ('negahdar-user') در App.tsx است.

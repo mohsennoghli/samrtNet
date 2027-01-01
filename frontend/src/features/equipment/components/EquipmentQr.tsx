@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import QRCode from 'qrcode';
 import JsBarcode from 'jsbarcode';
-import { equipmentQrPayload } from '@/shared/lib/qr.ts';
+import { equipmentQrPayload, useQrBaseUrl } from '@/shared/lib/qr.ts';
 
 // نمایش QR دستگاه به‌صورت SVG برداری (برای چاپ برچسب تمیز و بدون پیکسلی‌شدن).
 // محتوای QR لینک پرونده دستگاه است؛ با دوربین موبایل هم باز می‌شود.
@@ -12,9 +12,10 @@ export function EquipmentQr({
   code: string;
   size?: number;
 }) {
+  const qrBaseUrl = useQrBaseUrl();
   const path = useMemo(() => {
     try {
-      const qr = QRCode.create(equipmentQrPayload(code), {
+      const qr = QRCode.create(equipmentQrPayload(code, qrBaseUrl), {
         errorCorrectionLevel: 'M',
       });
       const { size: modules, data } = qr.modules;
@@ -31,7 +32,7 @@ export function EquipmentQr({
     } catch {
       return null;
     }
-  }, [code]);
+  }, [code, qrBaseUrl]);
 
   if (!path) return null;
   return (
