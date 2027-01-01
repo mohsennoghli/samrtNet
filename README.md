@@ -62,9 +62,11 @@ mvn spring-boot:run
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
+
+برای نصب وابستگی‌ها همیشه `npm ci` بزنید، نه `npm install`؛ `npm ci` دقیقاً همان نسخه‌های ثبت‌شده در `package-lock.json` را نصب می‌کند و آن فایل را تغییر نمی‌دهد، ولی `npm install` روی ویندوز فایل lock را بازنویسی می‌کند و باعث کانفلیکت هنگام `git pull` می‌شود. نسخه Node پروژه ۲۰ است (فایل `.nvmrc`) و npm نسخه ۱۰.
 
 فرانت‌اند روی پورت `5173` بالا می‌آید و درخواست‌های `/api` را به `http://localhost:8080` می‌فرستد. آدرس پایه API با متغیر محیطی `VITE_API_URL` قابل تغییر است (پیش‌فرض: `http://localhost:8080`).
 

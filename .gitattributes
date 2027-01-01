@@ -1,0 +1,5 @@
+# package-lock.json must always use LF line endings.
+# Windows git (autocrlf) rewriting it to CRLF was a cause of repeated
+# merge conflicts on git pull.
+frontend/package-lock.json text eol=lf
+frontend/package.json text eol=lf
