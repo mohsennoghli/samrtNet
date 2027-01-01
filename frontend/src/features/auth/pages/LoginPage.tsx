@@ -5,9 +5,10 @@ import type { AuthUser } from '@/features/admin/types.ts';
 
 interface LoginPageProps {
   onLogin: (user: AuthUser) => void;
+  onOpenFieldOffline?: () => void;
 }
 
-export default function LoginPage({ onLogin }: LoginPageProps) {
+export default function LoginPage({ onLogin, onOpenFieldOffline }: LoginPageProps) {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
@@ -70,6 +71,13 @@ export default function LoginPage({ onLogin }: LoginPageProps) {
             {loading ? 'در حال ورود…' : 'ورود'}
           </button>
         </form>
+        {onOpenFieldOffline && (
+          <p style={{ textAlign: 'center', marginTop: 16 }}>
+            <button type="button" className="btn btn-outline" onClick={onOpenFieldOffline}>
+              حالت میدانی آفلاین (بیمارستان صحرایی) ـ بدون شبکه
+            </button>
+          </p>
+        )}
 
         <div className="demo-hint">
           <strong>ورود نمایشی:</strong> نام کاربری{' '}

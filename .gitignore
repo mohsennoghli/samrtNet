@@ -11,3 +11,7 @@ frontend/node_modules/
 __pycache__/
 *.py[cod]
 .venv/
+
+# برنامه دسکتاپ میدانی: سورس در ریپو است، exe ساخته‌شده جدا تحویل می‌شود
+field-desktop/negahdar-field.exe
+field-desktop/negahdar-field-data.json

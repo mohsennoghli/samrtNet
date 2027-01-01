@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>نگهدار سلامت ـ حالت میدانی (بیمارستان صحرایی)</title>
+<style>
+@font-face{font-family:Vazirmatn;src:url('/Vazirmatn-Regular.ttf');font-weight:400}
+@font-face{font-family:Vazirmatn;src:url('/Vazirmatn-Bold.ttf');font-weight:700}
+*{box-sizing:border-box}
+body{font-family:Vazirmatn,Tahoma,sans-serif;background:#f4f6f8;color:#17212b;margin:0;padding:16px}
+.wrap{max-width:980px;margin:0 auto}
+h1{font-size:24px;margin:8px 0} h2{font-size:19px} h3{font-size:16px}
+.sub{color:#52606d;line-height:1.9}
+.card{background:#fff;border:1px solid #dbe2ea;border-radius:14px;padding:16px;margin:14px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+label{display:block;font-size:14px;color:#33424f}
+input,select,textarea{width:100%;margin-top:6px;padding:11px;border:1px solid #c3cedb;border-radius:10px;font:inherit;background:#fff}
+textarea{min-height:84px}
+button{font:inherit;border:0;border-radius:10px;padding:11px 18px;cursor:pointer;background:#e7edf4;color:#17212b}
+button.primary{background:#b8860b;color:#fff;font-weight:700}
+button.active{background:#14532d;color:#fff}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{border-bottom:1px solid #e3e9f0;padding:8px;text-align:right;vertical-align:top}
+.err{background:#fdecec;border:1px solid #f3b8b8;color:#8c1d1d;border-radius:10px;padding:12px;margin:10px 0}
+.ok{background:#e9f7ee;border:1px solid #a9dcbb;color:#14532d;border-radius:10px;padding:12px;margin:10px 0}
+.note{color:#52606d;line-height:1.9;font-size:14px}
+video{width:100%;max-width:480px;border-radius:12px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>حالت میدانی نگهدار سلامت (بیمارستان صحرایی)</h1>
+  <p class="sub">این برنامه بدون نصب و بدون شبکه کار می‌کند. بسته میدانی اکسل را که در برنامه اصلی
+  بیمارستان ساخته‌اید وارد کنید، فقط کارهای اجباری دستگاه را ثبت کنید و در پایان اکسل
+  «نتیجه عملیات میدانی» را بگیرید تا در برنامه اصلی وارد شود. داده‌ها در فایل
+  <b dir="ltr">negahdar-field-data.json</b> کنار همین برنامه نگه داشته می‌شوند.</p>
+  <div id="msg"></div>
+
+  <section class="card">
+    <h2>۱ ـ ورود بسته میدانی</h2>
+    <div class="grid">
+      <label>فایل بسته میدانی اکسل<input id="pkgFile" type="file" accept=".xlsx"></label>
+      <label>نام انجام‌دهنده میدانی<input id="operator" placeholder="نام تکنسین"></label>
+    </div>
+    <p class="note" id="pkgInfo">هنوز بسته‌ای وارد نشده است.</p>
+  </section>
+
+  <section class="card" id="workCard" hidden>
+    <h2>۲ ـ کار آفلاین روی دستگاه‌ها</h2>
+    <div class="grid">
+      <label>جست‌وجو یا کد دستگاه<input id="search" placeholder="کد یا نام دستگاه"></label>
+      <label>&nbsp;<span style="display:flex;gap:8px">
+        <button id="openCode" type="button">باز کردن با کد</button>
+        <button id="scanBtn" type="button">اسکن QR با دوربین</button>
+      </span></label>
+    </div>
+    <video id="video" hidden muted playsinline></video>
+    <div class="chips" id="deviceChips"></div>
+    <div id="deviceBox"></div>
+    <h3>ثبت کار میدانی</h3>
+    <div class="chips" id="typeChips"></div>
+    <div id="eventForm"></div>
+    <p><button class="primary" id="addEvent" type="button">ثبت روی همین کامپیوتر (آفلاین)</button></p>
+    <div id="deviceEvents"></div>
+  </section>
+
+  <section class="card" id="finishCard" hidden>
+    <h2>۳ ـ پایان کار و اکسل نتیجه</h2>
+    <p class="note">وقتی به بیمارستان رسیدید این فایل را در برنامه اصلی، صفحه حالت میدانی،
+    اول پیش‌نمایش و بعد ثبت نهایی کنید. فایل نتیجه کنار همین برنامه هم ذخیره می‌شود.
+    تا وقتی از ورود آن مطمئن نشده‌اید داده را پاک نکنید.</p>
+    <p style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="primary" id="exportBtn" type="button">ساخت اکسل نتیجه عملیات میدانی</button>
+      <button id="clearBtn" type="button">پاک‌کردن بسته و داده از این کامپیوتر</button>
+    </p>
+  </section>
+</div>
+
+<script src="/xlsx.full.min.js"></script>
+<script>
+const LABELS={FAILURE:'ثبت خرابی/درخواست تعمیر',WORK_ORDER_DONE:'اتمام دستور کار',PM_DONE:'سرویس دوره‌ای و چک‌لیست PM',CALIBRATION:'کالیبراسیون',TRANSFER:'جابه‌جایی/تحویل دستگاه',STATUS:'وضعیت نهایی دستگاه',NOTE:'یادداشت و عکس'};
+const STATUS={ACTIVE:'فعال',IN_REPAIR:'در حال تعمیر',STOPPED:'متوقف',RESERVED:'رزرو',MISSING:'پیدا نشد',UNABLE_TO_LOCATE:'UTL',SCRAPPED:'اسقاط'};
+let state=null, activeCode='', eventType='FAILURE', photo=null, stream=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function msg(text,ok){ $('msg').innerHTML=text?`<div class="${ok?'ok':'err'}">${esc(text)}</div>`:''; }
+function uid(){return 'EV-'+Date.now().toString(36).toUpperCase()+'-'+Math.random().toString(36).slice(2,8).toUpperCase();}
+
+async function save(){
+  if(!state) return;
+  state.savedAt=new Date().toISOString();
+  await fetch('/api/state',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(state)});
+}
+async function load(){
+  try{ const r=await fetch('/api/state'); const data=await r.json(); if(data&&data.pkg){state=data; activeCode=state.pkg.devices[0]?.code||'';} }catch(e){}
+  render();
+}
+
+function parsePackage(buffer){
+  const wb=XLSX.read(buffer,{type:'array'});
+  const sheet=wb.Sheets['_field_data'];
+  if(!sheet) throw new Error('این فایل داده میدانی ندارد؛ اکسل بسته میدانی صادرشده از برنامه اصلی را انتخاب کنید.');
+  const rows=XLSX.utils.sheet_to_json(sheet,{header:1});
+  const payload=JSON.parse(rows.map(r=>String(r[0]??'')).join(''));
+  if(payload.kind!=='FIELD_PACKAGE') throw new Error('این فایل «بسته میدانی» نیست.');
+  return payload;
+}
+
+$('pkgFile').addEventListener('change',async e=>{
+  const file=e.target.files[0]; if(!file) return;
+  try{
+    const pkg=parsePackage(await file.arrayBuffer());
+    if(state&&state.events.length&&!confirm('بسته قبلی و رویدادهایش روی این کامپیوتر پاک می‌شود؛ ادامه می‌دهید؟')) return;
+    state={pkg,operatorName:$('operator').value||state?.operatorName||'',events:[],savedAt:''};
+    activeCode=pkg.devices[0]?.code||'';
+    await save(); render();
+    msg(`بسته «${pkg.title}» با ${pkg.devices.length} دستگاه وارد شد؛ حالا بدون شبکه کار کنید.`,true);
+  }catch(err){ msg(err.message||'ورود بسته ناموفق بود'); }
+});
+$('operator').addEventListener('change',async()=>{ if(state){state.operatorName=$('operator').value; await save();} });
+$('search').addEventListener('input',renderDevices);
+$('openCode').addEventListener('click',()=>openByCode($('search').value));
+
+function openByCode(raw){
+  let code=String(raw||'').trim();
+  try{ const u=new URL(code); code=u.searchParams.get('equipment')||code; }catch(e){}
+  code=code.replace(/[۰-۹]/g,d=>String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d))).replace(/\s+/g,'');
+  const found=state?.pkg.devices.find(d=>d.code.toUpperCase()===code.toUpperCase());
+  if(found){activeCode=found.code; msg('',true); render();}
+  else msg(`دستگاه «${code}» در این بسته میدانی نیست.`);
+}
+
+$('scanBtn').addEventListener('click',async()=>{
+  if(stream){stopScan();return;}
+  if(!('BarcodeDetector' in window)){msg('اسکن دوربین در این مرورگر نیست؛ کد دستگاه را دستی وارد کنید.');return;}
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});
+    const video=$('video'); video.hidden=false; video.srcObject=stream; await video.play();
+    const detector=new BarcodeDetector({formats:['qr_code','code_128','code_39']});
+    const loop=async()=>{
+      if(!stream) return;
+      try{ const codes=await detector.detect(video); if(codes.length){stopScan(); openByCode(codes[0].rawValue); return;} }catch(e){}
+      requestAnimationFrame(loop);
+    };
+    loop();
+  }catch(e){ msg('دوربین در دسترس نیست یا اجازه داده نشد؛ کد دستگاه را دستی وارد کنید.'); }
+});
+function stopScan(){ stream?.getTracks().forEach(t=>t.stop()); stream=null; $('video').hidden=true; }
+
+function device(){ return state?.pkg.devices.find(d=>d.code===activeCode); }
+function render(){ renderDevices(); renderDevice(); }
+function renderDevices(){
+  const has=!!state;
+  $('workCard').hidden=!has; $('finishCard').hidden=!has;
+  if(!has){$('pkgInfo').textContent='هنوز بسته‌ای وارد نشده است.'; return;}
+  $('operator').value=state.operatorName||'';
+  $('pkgInfo').textContent=`بسته ${state.pkg.packageCode} ـ ${state.pkg.title} ـ مبدأ: ${state.pkg.originHospital||''} ـ ${state.pkg.devices.length} دستگاه ـ ${state.events.length} رویداد ثبت‌شده روی این کامپیوتر`;
+  const q=$('search').value.trim();
+  $('deviceChips').innerHTML=state.pkg.devices
+    .filter(d=>!q||`${d.code} ${d.name} ${d.model}`.includes(q))
+    .map(d=>`<button type="button" class="${d.code===activeCode?'active':''}" data-code="${esc(d.code)}">${esc(d.code)} ـ ${esc(d.name)}</button>`).join('');
+  document.querySelectorAll('#deviceChips button').forEach(b=>b.addEventListener('click',()=>{activeCode=b.dataset.code; render();}));
+  $('typeChips').innerHTML=Object.keys(LABELS).map(t=>`<button type="button" class="${t===eventType?'active':''}" data-type="${t}">${LABELS[t]}</button>`).join('');
+  document.querySelectorAll('#typeChips button').forEach(b=>b.addEventListener('click',()=>{eventType=b.dataset.type; photo=null; render();}));
+}
+
+function field(id,label,inner,span){return `<label ${span?'style="grid-column:1/-1"':''}>${label}${inner}</label>`;}
+function renderDevice(){
+  const d=device(); if(!d){$('deviceBox').innerHTML=''; $('eventForm').innerHTML=''; $('deviceEvents').innerHTML=''; return;}
+  const wos=state.pkg.openWorkOrders.filter(w=>w.equipmentCode===d.code);
+  const parts=state.pkg.parts.filter(p=>p.equipmentCodes.includes(d.code));
+  const checks=state.pkg.checklists.filter(c=>c.equipmentCode===d.code);
+  const hist=state.pkg.history.filter(h=>h.equipmentCode===d.code).slice(0,8);
+  $('deviceBox').innerHTML=`<h3>پرونده ${esc(d.code)} ـ ${esc(d.name)}</h3>
+  <table><tbody>
+  <tr><th>دسته/سازنده/مدل</th><td>${esc(d.category)} / ${esc(d.manufacturer)} / ${esc(d.model)}</td></tr>
+  <tr><th>سریال / UDI</th><td>${esc(d.serialNo)} / ${esc(d.udi)}</td></tr>
+  <tr><th>محل و مسئول</th><td>${esc(d.location)} ـ ${esc(d.responsible)}</td></tr>
+  <tr><th>وضعیت هنگام صدور</th><td>${esc(STATUS[d.status]||d.status)}</td></tr>
+  <tr><th>سررسید PM / کالیبراسیون</th><td>${esc(d.pmDue||'ندارد')} / ${esc(d.calibrationDue||'ندارد')}</td></tr>
+  <tr><th>دستور کار باز</th><td>${esc(wos.map(w=>w.woNo).join('، ')||'ندارد')}</td></tr>
+  <tr><th>قطعات مرتبط</th><td>${esc(parts.map(p=>`${p.code} ${p.name} (موجودی صدور ${p.stock})`).join('؛ ')||'ندارد')}</td></tr>
+  </tbody></table>
+  ${hist.length?`<p class="note">سابقه اخیر: ${esc(hist.map(h=>`${h.kind}: ${h.summary}`).join(' | '))}</p>`:''}`;
+
+  let form='';
+  if(eventType==='FAILURE'){
+    form=field('severity','شدت خرابی',`<select id="f_severity"><option value="FULL_STOP">توقف کامل دستگاه</option><option value="DEGRADED">کار می‌کند ولی ناقص</option><option value="TOLERABLE" selected>قابل تحمل</option></select>`)
+      +field('description','شرح خرابی','<textarea id="f_description"></textarea>',true);
+  }else if(eventType==='WORK_ORDER_DONE'){
+    form=field('woNo','دستور کار',`<select id="f_woNo"><option value="">دستور کار تازه میدانی</option>${wos.map(w=>`<option value="${esc(w.woNo)}">${esc(w.woNo)} ـ ${esc(w.type)}</option>`).join('')}</select>`)
+      +field('labor','زمان کار (ساعت)','<input id="f_laborHours" type="number" min="0" step="0.25">')
+      +field('down','خواب دستگاه (ساعت)','<input id="f_downtimeHours" type="number" min="0" step="0.25">')
+      +field('part','قطعه مصرفی',`<select id="f_partCode"><option value="">بدون قطعه</option>${parts.map(p=>`<option value="${esc(p.code)}">${esc(p.code)} ـ ${esc(p.name)}</option>`).join('')}</select>`)
+      +field('qty','تعداد قطعه','<input id="f_partQty" type="number" min="1" value="1">')
+      +field('notes','نتیجه تعمیر','<textarea id="f_resultNotes"></textarea>',true);
+  }else if(eventType==='PM_DONE'){
+    form=(checks.length?field('tpl','چک‌لیست PM',`<select id="f_templateId">${checks.map(c=>`<option value="${c.templateId}">${esc(c.templateName)}</option>`).join('')}</select>`)
+      :'<p class="note">برای این دستگاه چک‌لیست PM در بسته نیست؛ سرویس بدون چک‌لیست ثبت می‌شود.</p>')
+      +(checks[0]?.steps||[]).map(s=>`<label style="grid-column:1/-1">${s.order}. ${esc(s.title)}${s.unit?` (${esc(s.unit)})`:''}
+        <span style="display:flex;gap:8px"><select id="step_result_${s.stepId}"><option value="PASS">انجام شد</option><option value="FAIL">ناموفق</option></select>
+        <input id="step_value_${s.stepId}" placeholder="مقدار/توضیح مرحله"></span></label>`).join('')
+      +field('next','سررسید بعدی PM','<input id="f_nextPmDue" type="date">')
+      +field('notes','توضیح سرویس','<textarea id="f_resultNotes"></textarea>',true);
+  }else if(eventType==='CALIBRATION'){
+    form=field('res','نتیجه کالیبراسیون','<select id="f_calibrationResult"><option value="GREEN">سبز ـ قبول</option><option value="YELLOW">زرد ـ مشروط</option><option value="RED">قرمز ـ رد</option></select>')
+      +field('meas','مقدار اندازه‌گیری','<input id="f_measuredValue">')
+      +field('next','سررسید بعدی کالیبراسیون','<input id="f_nextCalibrationDue" type="date">');
+  }else if(eventType==='TRANSFER'){
+    form=field('to','محل تحویل/جابه‌جایی','<input id="f_toLocation" placeholder="مثلاً بخش اورژانس صحرایی">')
+      +field('recv','گیرنده','<input id="f_receiverName">')
+      +field('note','توضیح تحویل','<textarea id="f_note"></textarea>',true);
+  }else if(eventType==='STATUS'){
+    form=field('st','وضعیت نهایی دستگاه',`<select id="f_finalStatus">${Object.entries(STATUS).map(([v,l])=>`<option value="${v}">${l}</option>`).join('')}</select>`)
+      +field('note','توضیح وضعیت','<textarea id="f_note"></textarea>',true);
+  }else{
+    form=field('note','یادداشت','<textarea id="f_note"></textarea>',true)
+      +field('photo','عکس دستگاه','<input id="f_photo" type="file" accept="image/*" capture="environment">');
+  }
+  $('eventForm').innerHTML=`<div class="grid">${form}</div>`;
+  const photoInput=$('f_photo');
+  if(photoInput) photoInput.addEventListener('change',async()=>{
+    const file=photoInput.files[0]; if(!file) return;
+    try{ photo={name:file.name,dataUrl:await photoToDataUrl(file)}; msg(`عکس «${file.name}» آماده ثبت است.`,true); }
+    catch(e){ msg('خواندن عکس ممکن نشد.'); }
+  });
+
+  const events=state.events.filter(e=>e.equipmentCode===d.code);
+  $('deviceEvents').innerHTML=events.length?`<h3>رویدادهای این دستگاه روی این کامپیوتر</h3><ul>${
+    events.map(e=>`<li>${esc(e.at.slice(0,16).replace('T',' '))} ـ ${esc(LABELS[e.type])} ـ ${esc(e.summary)}</li>`).join('')}</ul>`:'';
+}
+
+async function photoToDataUrl(file){
+  const bitmap=await createImageBitmap(file);
+  const scale=Math.min(1,900/Math.max(bitmap.width,bitmap.height));
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.round(bitmap.width*scale); canvas.height=Math.round(bitmap.height*scale);
+  canvas.getContext('2d').drawImage(bitmap,0,0,canvas.width,canvas.height);
+  return canvas.toDataURL('image/jpeg',0.72);
+}
+const val=id=>document.getElementById(id)?.value?.trim()||'';
+
+$('addEvent').addEventListener('click',async()=>{
+  const d=device(); if(!d||!state) return;
+  const e={uid:uid(),type:eventType,equipmentCode:d.code,at:new Date().toISOString(),summary:''};
+  try{
+    if(eventType==='FAILURE'){
+      if(!val('f_description')) throw new Error('شرح خرابی را بنویسید.');
+      e.severity=val('f_severity'); e.description=val('f_description');
+      e.summary=`خرابی ${d.code}: ${e.description}`;
+    }else if(eventType==='WORK_ORDER_DONE'){
+      e.woNo=val('f_woNo')||('FIELD-'+uid());
+      e.laborHours=val('f_laborHours')?Number(val('f_laborHours')):undefined;
+      e.downtimeHours=val('f_downtimeHours')?Number(val('f_downtimeHours')):undefined;
+      e.resultNotes=val('f_resultNotes');
+      e.parts=val('f_partCode')?[{partCode:val('f_partCode'),qty:Math.max(1,Number(val('f_partQty'))||1)}]:[];
+      e.summary=`اتمام دستور کار ${e.woNo} دستگاه ${d.code}`;
+    }else if(eventType==='PM_DONE'){
+      const checks=state.pkg.checklists.filter(c=>c.equipmentCode===d.code);
+      const checklist=checks.find(c=>c.templateId===Number(val('f_templateId')))||checks[0];
+      e.templateId=checklist?.templateId;
+      e.checklistResults=(checklist?.steps||[]).map(s=>({stepId:s.stepId,title:s.title,
+        result:val('step_result_'+s.stepId)||'PASS',value:val('step_value_'+s.stepId)}));
+      e.resultNotes=val('f_resultNotes'); e.nextPmDue=val('f_nextPmDue')||undefined;
+      e.summary=`سرویس دوره‌ای ${d.code}${checklist?' ـ '+checklist.templateName:''}`;
+    }else if(eventType==='CALIBRATION'){
+      e.calibrationResult=val('f_calibrationResult'); e.measuredValue=val('f_measuredValue');
+      e.nextCalibrationDue=val('f_nextCalibrationDue')||undefined;
+      e.summary=`کالیبراسیون ${d.code}: ${e.calibrationResult}`;
+    }else if(eventType==='TRANSFER'){
+      if(!val('f_toLocation')) throw new Error('محل تحویل/جابه‌جایی را بنویسید.');
+      e.toLocation=val('f_toLocation'); e.receiverName=val('f_receiverName'); e.note=val('f_note');
+      e.summary=`تحویل ${d.code} به ${e.toLocation}`;
+    }else if(eventType==='STATUS'){
+      e.finalStatus=val('f_finalStatus'); e.note=val('f_note');
+      e.summary=`وضعیت نهایی ${d.code}: ${STATUS[e.finalStatus]||e.finalStatus}`;
+    }else{
+      e.note=val('f_note');
+      if(photo){e.photoName=photo.name; e.photoDataUrl=photo.dataUrl;}
+      if(!e.note&&!photo) throw new Error('یادداشت بنویسید یا عکس بگیرید.');
+      e.summary=`یادداشت ${d.code}${photo?' با عکس':''}`;
+    }
+  }catch(err){ msg(err.message); return; }
+  state.events.push(e); photo=null;
+  await save(); render();
+  msg('رویداد روی همین کامپیوتر ذخیره شد و بدون شبکه هم می‌ماند.',true);
+});
+
+function detail(e){
+  const p=[];
+  if(e.description)p.push(e.description);
+  if(e.woNo)p.push('دستور کار: '+e.woNo);
+  if(e.laborHours!=null)p.push(`زمان کار: ${e.laborHours} ساعت`);
+  if(e.downtimeHours!=null)p.push(`خواب دستگاه: ${e.downtimeHours} ساعت`);
+  if(e.parts?.length)p.push('قطعه مصرفی: '+e.parts.map(x=>`${x.partCode} × ${x.qty}`).join('، '));
+  if(e.resultNotes)p.push(e.resultNotes);
+  if(e.checklistResults?.length)p.push(e.checklistResults.map(r=>`${r.title}: ${r.result==='FAIL'?'ناموفق':'انجام شد'}${r.value?` (${r.value})`:''}`).join('؛ '));
+  if(e.nextPmDue)p.push('سررسید بعدی PM: '+e.nextPmDue);
+  if(e.calibrationResult)p.push('نتیجه کالیبراسیون: '+e.calibrationResult);
+  if(e.measuredValue)p.push('مقدار اندازه‌گیری: '+e.measuredValue);
+  if(e.nextCalibrationDue)p.push('سررسید بعدی کالیبراسیون: '+e.nextCalibrationDue);
+  if(e.toLocation)p.push(`تحویل به: ${e.toLocation}${e.receiverName?' ـ گیرنده: '+e.receiverName:''}`);
+  if(e.finalStatus)p.push('وضعیت نهایی: '+(STATUS[e.finalStatus]||e.finalStatus));
+  if(e.note)p.push(e.note);
+  if(e.photoName)p.push('عکس: '+e.photoName);
+  return p.join(' | ');
+}
+
+$('exportBtn').addEventListener('click',async()=>{
+  if(!state) return;
+  const pkg=state.pkg, exportedAt=new Date().toISOString();
+  const wb=XLSX.utils.book_new();
+  const sheet=(rows,widths)=>{const s=XLSX.utils.aoa_to_sheet(rows); s['!cols']=widths.map(w=>({wch:w})); s['!sheetViews']=[{rightToLeft:true}]; return s;};
+  XLSX.utils.book_append_sheet(wb,sheet([
+    ['شناسه بسته',pkg.packageCode],['عنوان اعزام',pkg.title],['بیمارستان مبدأ',pkg.originHospital],
+    ['تاریخ صدور بسته',pkg.createdAt],['تاریخ خروجی نتیجه',exportedAt],
+    ['انجام‌دهنده میدانی',state.operatorName||''],['نسخه قالب',pkg.version],
+    ['تعداد رویداد',state.events.length]],[28,60]),'مشخصات بسته');
+  XLSX.utils.book_append_sheet(wb,sheet([
+    ['ردیف','تاریخ و ساعت','نوع رویداد','کد دستگاه','شرح','جزئیات'],
+    ...state.events.map((e,i)=>[i+1,e.at,LABELS[e.type],e.equipmentCode,e.summary,detail(e)])],
+    [8,22,30,16,50,70]),'رویدادهای میدانی');
+  XLSX.utils.book_append_sheet(wb,sheet([
+    ['قدم ۳ ـ برگشت','این فایل را در برنامه اصلی بیمارستان، در صفحه حالت میدانی، اول پیش‌نمایش کنید و بعد از دیدن تعارض‌ها ثبت نهایی را بزنید.'],
+    ['هشدار','شیت _field_data را حذف یا ویرایش نکنید؛ داده دقیق رویدادها در آن است. ورود دوباره همین بسته در برنامه اصلی جلوگیری می‌شود.']],
+    [28,110]),'راهنما');
+  const json=JSON.stringify({kind:'FIELD_RESULT',version:pkg.version,packageCode:pkg.packageCode,
+    exportedAt,operatorName:state.operatorName||'',events:state.events});
+  const rows=[]; for(let i=0;i<json.length;i+=20000) rows.push([json.slice(i,i+20000)]);
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.aoa_to_sheet(rows),'_field_data');
+  const out=XLSX.write(wb,{bookType:'xlsx',type:'array'});
+  const fileName=`نتیجه-عملیات-میدانی-${pkg.packageCode}.xlsx`;
+  const blob=new Blob([out],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=fileName; a.click();
+  URL.revokeObjectURL(a.href);
+  // نسخه‌ای هم کنار خود برنامه exe ذخیره شود.
+  try{
+    const bytes=new Uint8Array(out); let binary='';
+    for(let i=0;i<bytes.length;i+=32768) binary+=String.fromCharCode(...bytes.subarray(i,i+32768));
+    const r=await fetch('/api/result-file',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({fileName,base64:btoa(binary)})});
+    const data=await r.json();
+    msg(`اکسل نتیجه ساخته شد و کنار برنامه هم ذخیره شد: ${data.path||fileName}`,true);
+  }catch(e){ msg('اکسل نتیجه دانلود شد.',true); }
+});
+
+$('clearBtn').addEventListener('click',async()=>{
+  if(!confirm('بسته و رویدادهای روی این کامپیوتر پاک شود؟')) return;
+  await fetch('/api/state',{method:'DELETE'});
+  state=null; activeCode=''; render();
+  msg('داده میدانی از این کامپیوتر پاک شد.',true);
+});
+
+load();
+</script>
+</body>
+</html>

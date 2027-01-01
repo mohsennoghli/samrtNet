@@ -34,6 +34,7 @@ import PredictionPage from '@/features/prediction/pages/PredictionPage.tsx';
 import AssistantPage from '@/features/assistant/pages/AssistantPage.tsx';
 import ReminderPage from '@/features/admin/pages/ReminderPage.tsx';
 import ScanPage from '@/features/equipment/pages/ScanPage.tsx';
+import FieldPage from '@/features/field/pages/FieldPage.tsx';
 import Icon, { type IconName } from '@/shared/components/icons.tsx';
 import AssistantChat from '@/features/assistant/components/AssistantChat.tsx';
 import MobileBottomNav from '@/shared/components/MobileBottomNav.tsx';
@@ -78,7 +79,8 @@ type Route =
   | { name: 'password' }
   | { name: 'bugreports' }
   | { name: 'contact' }
-  | { name: 'about' };
+  | { name: 'about' }
+  | { name: 'field' };
 
 // منوی درختی: گروه‌های بازشونده با آیکن مرتبط برای هر مورد.
 type MenuLeaf = { route: Route['name']; label: string; icon: IconName };
@@ -98,6 +100,7 @@ const MENU: MenuEntry[] = [
   { kind: 'leaf', route: 'list', label: 'تجهیزات', icon: 'monitor' },
   { kind: 'leaf', route: 'scan', label: 'اسکن QR دستگاه', icon: 'qr' },
   { kind: 'leaf', route: 'inventory', label: 'انبار قطعات', icon: 'box' },
+  { kind: 'leaf', route: 'field', label: 'حالت میدانی (بیمارستان صحرایی)', icon: 'swap' },
   {
     kind: 'group',
     key: 'planned',
@@ -183,6 +186,8 @@ export default function App() {
     },
   );
   const [qrLinkError, setQrLinkError] = useState<string | null>(null);
+  // حالت میدانی آفلاین بدون ورود و بدون شبکه (بیمارستان صحرایی روی تبلت/پی‌سی).
+  const [offlineField, setOfflineField] = useState(false);
 
   // برچسب ستون جدول‌ها برای کارت‌شدن در موبایل (ظاهر ۵).
   useTableCardLabels();
@@ -257,9 +262,19 @@ export default function App() {
     if (window.innerWidth <= 820) window.scrollTo({ top: 0 });
   }
 
-  // بدون ورود، فقط صفحه ورود دیده می‌شود.
+  // بدون ورود، صفحه ورود دیده می‌شود؛ حالت میدانی آفلاین بدون ورود و
+  // بدون شبکه هم از همان صفحه باز می‌شود تا در بیمارستان صحرایی کار کند.
   if (!user) {
-    return <LoginPage onLogin={handleLogin} />;
+    if (offlineField) {
+      return (
+        <div className="app-shell">
+          <main className="app-main">
+            <FieldPage offlineOnly onExitOffline={() => setOfflineField(false)} />
+          </main>
+        </div>
+      );
+    }
+    return <LoginPage onLogin={handleLogin} onOpenFieldOffline={() => setOfflineField(true)} />;
   }
 
   // رمز موقت (کاربر تازه یا بازنشانی مدیر): اول رمز باید عوض شود؛
@@ -641,6 +656,7 @@ export default function App() {
           )}
           {route.name === 'contact' && <ContactPage />}
           {route.name === 'about' && <AboutPage />}
+          {route.name === 'field' && <FieldPage />}
           {route.name === 'password' && (
             <ChangePasswordPage
               onDone={() => setRoute({ name: 'home' })}
