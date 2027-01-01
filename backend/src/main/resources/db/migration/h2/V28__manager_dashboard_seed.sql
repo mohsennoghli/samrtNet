@@ -10,218 +10,91 @@
 -- نمی‌شود و این مایگریشن فقط در پوشه h2 است.
 
 -- درخواست‌های تعمیر تبدیل‌شده تاریخی برای میانگین زمان پاسخ
-INSERT INTO repair_requests
-    (id, request_no, equipment_id, requester_id, supervisor_id, system_id,
-     mode_id, cause_id, severity, description, status, created_at)
-VALUES
-    (8, 'REQ-0008', 19, 4, 1, 2, 6, 22, 'DEGRADED',
-     'قطع‌ووصل سنسور SpO2 مانیتور ICU.', 'CONVERTED',
-     TIMESTAMPADD(DAY, -331, CURRENT_TIMESTAMP)),
-    (9, 'REQ-0009', 8, 7, 1, 1, 1, 2, 'DEGRADED',
-     'نویز تصویر سونوگرافی در عمق بالا.', 'CONVERTED',
-     TIMESTAMPADD(DAY, -286, CURRENT_TIMESTAMP)),
-    (10, 'REQ-0010', 7, 4, 1, 2, 5, 8, 'TOLERABLE',
-     'آلارم کاذب مکرر مانیتور CCU.', 'CONVERTED',
-     TIMESTAMPADD(DAY, -236, CURRENT_TIMESTAMP)),
-    (11, 'REQ-0011', 3, 7, 1, 1, 3, 21, 'FULL_STOP',
-     'خطای نرم‌افزاری و توقف بازسازی تصویر سی‌تی‌اسکن.', 'CONVERTED',
-     TIMESTAMPADD(DAY, -176, CURRENT_TIMESTAMP)),
-    (12, 'REQ-0012', 1, 4, 1, 3, 7, 10, 'DEGRADED',
-     'نشتی خفیف اتصالات مدار تنفسی ونتیلاتور.', 'CONVERTED',
-     TIMESTAMPADD(DAY, -141, CURRENT_TIMESTAMP)),
-    (13, 'REQ-0013', 9, 7, 1, 4, 10, 13, 'DEGRADED',
-     'خارج شدن کنترل کیفی آنالایزر از محدوده.', 'CONVERTED',
-     TIMESTAMPADD(DAY, -96, CURRENT_TIMESTAMP)),
-    (14, 'REQ-0014', 21, 4, 1, NULL, NULL, NULL, 'DEGRADED',
-     'خطای تزریق پمپ انفوزیون CCU.', 'CONVERTED',
-     TIMESTAMPADD(DAY, -39, CURRENT_TIMESTAMP)),
-    (15, 'REQ-0015', 20, 7, 1, 2, 6, 22, 'FULL_STOP',
-     'قطع نمایش علائم حیاتی مانیتور اورژانس.', 'CONVERTED',
-     TIMESTAMPADD(DAY, -17, CURRENT_TIMESTAMP));
+INSERT INTO repair_requests (id, request_no, equipment_id, requester_id, supervisor_id, system_id, mode_id, cause_id, severity, description, status, created_at)
+SELECT CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE id = 8) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM repair_requests), 15) + 1 ELSE 8 END, CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE request_no = 'REQ-0008') THEN 'REQ-0008-D' ELSE 'REQ-0008' END, (SELECT id FROM equipment WHERE code = CASE WHEN EXISTS (SELECT 1 FROM equipment WHERE code = 'MON-0019-D') THEN 'MON-0019-D' ELSE 'MON-0019' END), 4, 1, 2, 6, 22, 'DEGRADED', 'قطع‌ووصل سنسور SpO2 مانیتور ICU.', 'CONVERTED', TIMESTAMPADD(DAY, -331, CURRENT_TIMESTAMP) WHERE NOT EXISTS (SELECT 1 FROM repair_requests WHERE (id = 8 AND request_no = 'REQ-0008' AND description = 'قطع‌ووصل سنسور SpO2 مانیتور ICU.') OR request_no = 'REQ-0008-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE id = 9) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM repair_requests), 15) + 2 ELSE 9 END, CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE request_no = 'REQ-0009') THEN 'REQ-0009-D' ELSE 'REQ-0009' END, 8, 7, 1, 1, 1, 2, 'DEGRADED', 'نویز تصویر سونوگرافی در عمق بالا.', 'CONVERTED', TIMESTAMPADD(DAY, -286, CURRENT_TIMESTAMP) WHERE NOT EXISTS (SELECT 1 FROM repair_requests WHERE (id = 9 AND request_no = 'REQ-0009' AND description = 'نویز تصویر سونوگرافی در عمق بالا.') OR request_no = 'REQ-0009-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE id = 10) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM repair_requests), 15) + 3 ELSE 10 END, CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE request_no = 'REQ-0010') THEN 'REQ-0010-D' ELSE 'REQ-0010' END, 7, 4, 1, 2, 5, 8, 'TOLERABLE', 'آلارم کاذب مکرر مانیتور CCU.', 'CONVERTED', TIMESTAMPADD(DAY, -236, CURRENT_TIMESTAMP) WHERE NOT EXISTS (SELECT 1 FROM repair_requests WHERE (id = 10 AND request_no = 'REQ-0010' AND description = 'آلارم کاذب مکرر مانیتور CCU.') OR request_no = 'REQ-0010-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE id = 11) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM repair_requests), 15) + 4 ELSE 11 END, CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE request_no = 'REQ-0011') THEN 'REQ-0011-D' ELSE 'REQ-0011' END, 3, 7, 1, 1, 3, 21, 'FULL_STOP', 'خطای نرم‌افزاری و توقف بازسازی تصویر سی‌تی‌اسکن.', 'CONVERTED', TIMESTAMPADD(DAY, -176, CURRENT_TIMESTAMP) WHERE NOT EXISTS (SELECT 1 FROM repair_requests WHERE (id = 11 AND request_no = 'REQ-0011' AND description = 'خطای نرم‌افزاری و توقف بازسازی تصویر سی‌تی‌اسکن.') OR request_no = 'REQ-0011-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE id = 12) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM repair_requests), 15) + 5 ELSE 12 END, CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE request_no = 'REQ-0012') THEN 'REQ-0012-D' ELSE 'REQ-0012' END, 1, 4, 1, 3, 7, 10, 'DEGRADED', 'نشتی خفیف اتصالات مدار تنفسی ونتیلاتور.', 'CONVERTED', TIMESTAMPADD(DAY, -141, CURRENT_TIMESTAMP) WHERE NOT EXISTS (SELECT 1 FROM repair_requests WHERE (id = 12 AND request_no = 'REQ-0012' AND description = 'نشتی خفیف اتصالات مدار تنفسی ونتیلاتور.') OR request_no = 'REQ-0012-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE id = 13) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM repair_requests), 15) + 6 ELSE 13 END, CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE request_no = 'REQ-0013') THEN 'REQ-0013-D' ELSE 'REQ-0013' END, 9, 7, 1, 4, 10, 13, 'DEGRADED', 'خارج شدن کنترل کیفی آنالایزر از محدوده.', 'CONVERTED', TIMESTAMPADD(DAY, -96, CURRENT_TIMESTAMP) WHERE NOT EXISTS (SELECT 1 FROM repair_requests WHERE (id = 13 AND request_no = 'REQ-0013' AND description = 'خارج شدن کنترل کیفی آنالایزر از محدوده.') OR request_no = 'REQ-0013-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE id = 14) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM repair_requests), 15) + 7 ELSE 14 END, CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE request_no = 'REQ-0014') THEN 'REQ-0014-D' ELSE 'REQ-0014' END, (SELECT id FROM equipment WHERE code = CASE WHEN EXISTS (SELECT 1 FROM equipment WHERE code = 'INF-0021-D') THEN 'INF-0021-D' ELSE 'INF-0021' END), 4, 1, NULL, NULL, NULL, 'DEGRADED', 'خطای تزریق پمپ انفوزیون CCU.', 'CONVERTED', TIMESTAMPADD(DAY, -39, CURRENT_TIMESTAMP) WHERE NOT EXISTS (SELECT 1 FROM repair_requests WHERE (id = 14 AND request_no = 'REQ-0014' AND description = 'خطای تزریق پمپ انفوزیون CCU.') OR request_no = 'REQ-0014-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE id = 15) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM repair_requests), 15) + 8 ELSE 15 END, CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE request_no = 'REQ-0015') THEN 'REQ-0015-D' ELSE 'REQ-0015' END, (SELECT id FROM equipment WHERE code = CASE WHEN EXISTS (SELECT 1 FROM equipment WHERE code = 'MON-0020-D') THEN 'MON-0020-D' ELSE 'MON-0020' END), 7, 1, 2, 6, 22, 'FULL_STOP', 'قطع نمایش علائم حیاتی مانیتور اورژانس.', 'CONVERTED', TIMESTAMPADD(DAY, -17, CURRENT_TIMESTAMP) WHERE NOT EXISTS (SELECT 1 FROM repair_requests WHERE (id = 15 AND request_no = 'REQ-0015' AND description = 'قطع نمایش علائم حیاتی مانیتور اورژانس.') OR request_no = 'REQ-0015-D');
+
 
 -- سابقه تعمیر بسته‌شده ۱۲ ماه گذشته با زمان خواب و اجرت ثبت‌شده
-INSERT INTO work_orders
-    (id, wo_no, equipment_id, request_id, pm_plan_id, type, assigned_to,
-     supervisor_id, failure_mode_id, failure_cause_id, priority, status,
-     downtime_hours, labor_hours, labor_cost, opened_at, closed_at,
-     completed_at, completion_notes)
-VALUES
-    (29, 'WO-0029', 19, 8, NULL, 'REPAIR', 2, 1, 6, 22, 'MEDIUM',
-     'CLOSED', 6, 3, 12000000,
-     TIMESTAMPADD(DAY, -330, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -329, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -329, CURRENT_TIMESTAMP),
-     'کانکتور سنسور SpO2 تعویض و تست شد.'),
-    (30, 'WO-0030', 22, NULL, NULL, 'REPAIR', 3, 1, 7, 9, 'HIGH',
-     'CLOSED', 10, 4, 18000000,
-     TIMESTAMPADD(DAY, -305, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -304, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -304, CURRENT_TIMESTAMP),
-     'لوله مدار تنفسی تعویض و تست نشتی انجام شد.'),
-    (31, 'WO-0031', 8, 9, NULL, 'REPAIR', 6, 1, 1, 2, 'MEDIUM',
-     'CLOSED', 8, 4, 25000000,
-     TIMESTAMPADD(DAY, -285, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -284, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -284, CURRENT_TIMESTAMP),
-     'دتکتور و پروب تمیز و کالیبره شد.'),
-    (32, 'WO-0032', 9, NULL, NULL, 'REPAIR', 3, 1, 11, 24, 'HIGH',
-     'CLOSED', 14, 5, 20000000,
-     TIMESTAMPADD(DAY, -260, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -258, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -258, CURRENT_TIMESTAMP),
-     'مسیر نمونه شست‌وشو و گرفتگی رفع شد.'),
-    (33, 'WO-0033', 21, NULL, NULL, 'REPAIR', 2, 1, NULL, NULL, 'MEDIUM',
-     'CLOSED', 5, 2, 9000000,
-     TIMESTAMPADD(DAY, -245, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -244, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -244, CURRENT_TIMESTAMP),
-     'سنسور حباب پمپ انفوزیون تنظیم شد.'),
-    (34, 'WO-0034', 7, 10, NULL, 'REPAIR', 2, 1, 5, 8, 'LOW',
-     'CLOSED', 4, 2, 8000000,
-     TIMESTAMPADD(DAY, -235, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -234, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -234, CURRENT_TIMESTAMP),
-     'حدود آلارم بازتنظیم و نویز برق بررسی شد.'),
-    (35, 'WO-0035', 6, NULL, NULL, 'REPAIR', 3, 1, 8, 12, 'HIGH',
-     'CLOSED', 12, 5, 22000000,
-     TIMESTAMPADD(DAY, -215, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -213, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -213, CURRENT_TIMESTAMP),
-     'فیلتر تنفسی تعویض و فشار دمی کالیبره شد.'),
-    (36, 'WO-0036', 20, NULL, NULL, 'REPAIR', 6, 1, 4, 6, 'HIGH',
-     'CLOSED', 7, 3, 10000000,
-     TIMESTAMPADD(DAY, -195, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -194, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -194, CURRENT_TIMESTAMP),
-     'کابل بیمار مانیتور اورژانس تعویض شد.'),
-    (37, 'WO-0037', 3, 11, NULL, 'REPAIR', 6, 1, 3, 21, 'URGENT',
-     'CLOSED', 20, 8, 60000000,
-     TIMESTAMPADD(DAY, -175, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -173, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -173, CURRENT_TIMESTAMP),
-     'هارددیسک بازسازی تصویر تعویض و نرم‌افزار بازیابی شد.'),
-    (38, 'WO-0038', 14, NULL, NULL, 'REPAIR', 2, 1, NULL, NULL, 'MEDIUM',
-     'CLOSED', 5, 2, 9000000,
-     TIMESTAMPADD(DAY, -155, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -154, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -154, CURRENT_TIMESTAMP),
-     'موتور تزریق پمپ ICU سرویس شد.'),
-    (39, 'WO-0039', 1, 12, NULL, 'REPAIR', 3, 1, 7, 10, 'MEDIUM',
-     'CLOSED', 6, 3, 15000000,
-     TIMESTAMPADD(DAY, -140, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -139, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -139, CURRENT_TIMESTAMP),
-     'اتصالات مدار تنفسی سفت و واشرها تعویض شد.'),
-    (40, 'WO-0040', 7, NULL, NULL, 'REPAIR', 2, 1, 6, 22, 'MEDIUM',
-     'CLOSED', 5, 2, 11000000,
-     TIMESTAMPADD(DAY, -125, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -124, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -124, CURRENT_TIMESTAMP),
-     'کانکتور سنسور مانیتور CCU تعویض شد.'),
-    (41, 'WO-0041', 8, NULL, NULL, 'REPAIR', 6, 1, 2, 3, 'URGENT',
-     'CLOSED', 16, 6, 45000000,
-     TIMESTAMPADD(DAY, -110, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -108, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -108, CURRENT_TIMESTAMP),
-     'منبع تغذیه سونوگرافی تعویض و تست بار انجام شد.'),
-    (42, 'WO-0042', 9, 13, NULL, 'REPAIR', 3, 1, 10, 13, 'MEDIUM',
-     'CLOSED', 9, 4, 16000000,
-     TIMESTAMPADD(DAY, -95, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -94, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -94, CURRENT_TIMESTAMP),
-     'محلول کالیبراسیون تعویض و کنترل کیفی قبول شد.'),
-    (43, 'WO-0043', 19, NULL, NULL, 'REPAIR', 2, 1, 5, 7, 'LOW',
-     'CLOSED', 3, 1.5, 7000000,
-     TIMESTAMPADD(DAY, -80, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -79, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -79, CURRENT_TIMESTAMP),
-     'حدود آلارم مانیتور ICU با بخش بازتنظیم شد.'),
-    (44, 'WO-0044', 22, NULL, NULL, 'REPAIR', 3, 1, 9, 23, 'URGENT',
-     'CLOSED', 18, 7, 35000000,
-     TIMESTAMPADD(DAY, -65, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -63, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -63, CURRENT_TIMESTAMP),
-     'موتور کمپرسور ونتیلاتور تعویض و تست فشار انجام شد.'),
-    (45, 'WO-0045', 4, NULL, NULL, 'REPAIR', 6, 1, NULL, NULL, 'HIGH',
-     'CLOSED', 24, 8, 40000000,
-     TIMESTAMPADD(DAY, -50, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -48, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -48, CURRENT_TIMESTAMP),
-     'پمپ گردش چیلر مرکزی سرویس و راه‌اندازی شد.'),
-    (46, 'WO-0046', 21, 14, NULL, 'REPAIR', 2, 1, NULL, NULL, 'MEDIUM',
-     'CLOSED', 4, 2, 8000000,
-     TIMESTAMPADD(DAY, -38, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -37, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -37, CURRENT_TIMESTAMP),
-     'خطای تزریق پمپ CCU رفع و تست دقت انجام شد.'),
-    (47, 'WO-0047', 6, NULL, NULL, 'REPAIR', 3, 1, 7, 9, 'HIGH',
-     'CLOSED', 8, 4, 17000000,
-     TIMESTAMPADD(DAY, -25, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -24, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -24, CURRENT_TIMESTAMP),
-     'لوله مدار تنفسی ونتیلاتور دوم تعویض شد.'),
-    (48, 'WO-0048', 20, 15, NULL, 'REPAIR', 6, 1, 6, 22, 'HIGH',
-     'CLOSED', 6, 3, 12000000,
-     TIMESTAMPADD(DAY, -16, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -15, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -15, CURRENT_TIMESTAMP),
-     'کانکتور سنسور مانیتور اورژانس تعویض شد.');
+INSERT INTO work_orders (id, wo_no, equipment_id, request_id, pm_plan_id, type, assigned_to, supervisor_id, failure_mode_id, failure_cause_id, priority, status, downtime_hours, labor_hours, labor_cost, opened_at, closed_at, completed_at, completion_notes)
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 29) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 48) + 1 ELSE 29 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0029') THEN 'WO-0029-D' ELSE 'WO-0029' END, (SELECT id FROM equipment WHERE code = CASE WHEN EXISTS (SELECT 1 FROM equipment WHERE code = 'MON-0019-D') THEN 'MON-0019-D' ELSE 'MON-0019' END), (SELECT id FROM repair_requests WHERE request_no = CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE request_no = 'REQ-0008-D') THEN 'REQ-0008-D' ELSE 'REQ-0008' END), NULL, 'REPAIR', 2, 1, 6, 22, 'MEDIUM', 'CLOSED', 6, 3, 12000000, TIMESTAMPADD(DAY, -330, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -329, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -329, CURRENT_TIMESTAMP), 'کانکتور سنسور SpO2 تعویض و تست شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 29 AND wo_no = 'WO-0029' AND completion_notes = 'کانکتور سنسور SpO2 تعویض و تست شد.') OR wo_no = 'WO-0029-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 30) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 48) + 2 ELSE 30 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0030') THEN 'WO-0030-D' ELSE 'WO-0030' END, (SELECT id FROM equipment WHERE code = CASE WHEN EXISTS (SELECT 1 FROM equipment WHERE code = 'RES-0022-D') THEN 'RES-0022-D' ELSE 'RES-0022' END), NULL, NULL, 'REPAIR', 3, 1, 7, 9, 'HIGH', 'CLOSED', 10, 4, 18000000, TIMESTAMPADD(DAY, -305, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -304, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -304, CURRENT_TIMESTAMP), 'لوله مدار تنفسی تعویض و تست نشتی انجام شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 30 AND wo_no = 'WO-0030' AND completion_notes = 'لوله مدار تنفسی تعویض و تست نشتی انجام شد.') OR wo_no = 'WO-0030-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 31) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 48) + 3 ELSE 31 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0031') THEN 'WO-0031-D' ELSE 'WO-0031' END, 8, (SELECT id FROM repair_requests WHERE request_no = CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE request_no = 'REQ-0009-D') THEN 'REQ-0009-D' ELSE 'REQ-0009' END), NULL, 'REPAIR', 6, 1, 1, 2, 'MEDIUM', 'CLOSED', 8, 4, 25000000, TIMESTAMPADD(DAY, -285, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -284, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -284, CURRENT_TIMESTAMP), 'دتکتور و پروب تمیز و کالیبره شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 31 AND wo_no = 'WO-0031' AND completion_notes = 'دتکتور و پروب تمیز و کالیبره شد.') OR wo_no = 'WO-0031-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 32) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 48) + 4 ELSE 32 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0032') THEN 'WO-0032-D' ELSE 'WO-0032' END, 9, NULL, NULL, 'REPAIR', 3, 1, 11, 24, 'HIGH', 'CLOSED', 14, 5, 20000000, TIMESTAMPADD(DAY, -260, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -258, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -258, CURRENT_TIMESTAMP), 'مسیر نمونه شست‌وشو و گرفتگی رفع شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 32 AND wo_no = 'WO-0032' AND completion_notes = 'مسیر نمونه شست‌وشو و گرفتگی رفع شد.') OR wo_no = 'WO-0032-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 33) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 48) + 5 ELSE 33 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0033') THEN 'WO-0033-D' ELSE 'WO-0033' END, (SELECT id FROM equipment WHERE code = CASE WHEN EXISTS (SELECT 1 FROM equipment WHERE code = 'INF-0021-D') THEN 'INF-0021-D' ELSE 'INF-0021' END), NULL, NULL, 'REPAIR', 2, 1, NULL, NULL, 'MEDIUM', 'CLOSED', 5, 2, 9000000, TIMESTAMPADD(DAY, -245, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -244, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -244, CURRENT_TIMESTAMP), 'سنسور حباب پمپ انفوزیون تنظیم شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 33 AND wo_no = 'WO-0033' AND completion_notes = 'سنسور حباب پمپ انفوزیون تنظیم شد.') OR wo_no = 'WO-0033-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 34) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 48) + 6 ELSE 34 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0034') THEN 'WO-0034-D' ELSE 'WO-0034' END, 7, (SELECT id FROM repair_requests WHERE request_no = CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE request_no = 'REQ-0010-D') THEN 'REQ-0010-D' ELSE 'REQ-0010' END), NULL, 'REPAIR', 2, 1, 5, 8, 'LOW', 'CLOSED', 4, 2, 8000000, TIMESTAMPADD(DAY, -235, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -234, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -234, CURRENT_TIMESTAMP), 'حدود آلارم بازتنظیم و نویز برق بررسی شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 34 AND wo_no = 'WO-0034' AND completion_notes = 'حدود آلارم بازتنظیم و نویز برق بررسی شد.') OR wo_no = 'WO-0034-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 35) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 48) + 7 ELSE 35 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0035') THEN 'WO-0035-D' ELSE 'WO-0035' END, 6, NULL, NULL, 'REPAIR', 3, 1, 8, 12, 'HIGH', 'CLOSED', 12, 5, 22000000, TIMESTAMPADD(DAY, -215, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -213, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -213, CURRENT_TIMESTAMP), 'فیلتر تنفسی تعویض و فشار دمی کالیبره شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 35 AND wo_no = 'WO-0035' AND completion_notes = 'فیلتر تنفسی تعویض و فشار دمی کالیبره شد.') OR wo_no = 'WO-0035-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 36) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 48) + 8 ELSE 36 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0036') THEN 'WO-0036-D' ELSE 'WO-0036' END, (SELECT id FROM equipment WHERE code = CASE WHEN EXISTS (SELECT 1 FROM equipment WHERE code = 'MON-0020-D') THEN 'MON-0020-D' ELSE 'MON-0020' END), NULL, NULL, 'REPAIR', 6, 1, 4, 6, 'HIGH', 'CLOSED', 7, 3, 10000000, TIMESTAMPADD(DAY, -195, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -194, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -194, CURRENT_TIMESTAMP), 'کابل بیمار مانیتور اورژانس تعویض شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 36 AND wo_no = 'WO-0036' AND completion_notes = 'کابل بیمار مانیتور اورژانس تعویض شد.') OR wo_no = 'WO-0036-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 37) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 48) + 9 ELSE 37 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0037') THEN 'WO-0037-D' ELSE 'WO-0037' END, 3, (SELECT id FROM repair_requests WHERE request_no = CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE request_no = 'REQ-0011-D') THEN 'REQ-0011-D' ELSE 'REQ-0011' END), NULL, 'REPAIR', 6, 1, 3, 21, 'URGENT', 'CLOSED', 20, 8, 60000000, TIMESTAMPADD(DAY, -175, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -173, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -173, CURRENT_TIMESTAMP), 'هارددیسک بازسازی تصویر تعویض و نرم‌افزار بازیابی شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 37 AND wo_no = 'WO-0037' AND completion_notes = 'هارددیسک بازسازی تصویر تعویض و نرم‌افزار بازیابی شد.') OR wo_no = 'WO-0037-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 38) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 48) + 10 ELSE 38 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0038') THEN 'WO-0038-D' ELSE 'WO-0038' END, (SELECT id FROM equipment WHERE code = CASE WHEN EXISTS (SELECT 1 FROM equipment WHERE code = 'INF-0014-D') THEN 'INF-0014-D' ELSE 'INF-0014' END), NULL, NULL, 'REPAIR', 2, 1, NULL, NULL, 'MEDIUM', 'CLOSED', 5, 2, 9000000, TIMESTAMPADD(DAY, -155, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -154, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -154, CURRENT_TIMESTAMP), 'موتور تزریق پمپ ICU سرویس شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 38 AND wo_no = 'WO-0038' AND completion_notes = 'موتور تزریق پمپ ICU سرویس شد.') OR wo_no = 'WO-0038-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 39) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 48) + 11 ELSE 39 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0039') THEN 'WO-0039-D' ELSE 'WO-0039' END, 1, (SELECT id FROM repair_requests WHERE request_no = CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE request_no = 'REQ-0012-D') THEN 'REQ-0012-D' ELSE 'REQ-0012' END), NULL, 'REPAIR', 3, 1, 7, 10, 'MEDIUM', 'CLOSED', 6, 3, 15000000, TIMESTAMPADD(DAY, -140, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -139, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -139, CURRENT_TIMESTAMP), 'اتصالات مدار تنفسی سفت و واشرها تعویض شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 39 AND wo_no = 'WO-0039' AND completion_notes = 'اتصالات مدار تنفسی سفت و واشرها تعویض شد.') OR wo_no = 'WO-0039-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 40) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 48) + 12 ELSE 40 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0040') THEN 'WO-0040-D' ELSE 'WO-0040' END, 7, NULL, NULL, 'REPAIR', 2, 1, 6, 22, 'MEDIUM', 'CLOSED', 5, 2, 11000000, TIMESTAMPADD(DAY, -125, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -124, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -124, CURRENT_TIMESTAMP), 'کانکتور سنسور مانیتور CCU تعویض شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 40 AND wo_no = 'WO-0040' AND completion_notes = 'کانکتور سنسور مانیتور CCU تعویض شد.') OR wo_no = 'WO-0040-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 41) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 48) + 13 ELSE 41 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0041') THEN 'WO-0041-D' ELSE 'WO-0041' END, 8, NULL, NULL, 'REPAIR', 6, 1, 2, 3, 'URGENT', 'CLOSED', 16, 6, 45000000, TIMESTAMPADD(DAY, -110, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -108, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -108, CURRENT_TIMESTAMP), 'منبع تغذیه سونوگرافی تعویض و تست بار انجام شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 41 AND wo_no = 'WO-0041' AND completion_notes = 'منبع تغذیه سونوگرافی تعویض و تست بار انجام شد.') OR wo_no = 'WO-0041-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 42) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 48) + 14 ELSE 42 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0042') THEN 'WO-0042-D' ELSE 'WO-0042' END, 9, (SELECT id FROM repair_requests WHERE request_no = CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE request_no = 'REQ-0013-D') THEN 'REQ-0013-D' ELSE 'REQ-0013' END), NULL, 'REPAIR', 3, 1, 10, 13, 'MEDIUM', 'CLOSED', 9, 4, 16000000, TIMESTAMPADD(DAY, -95, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -94, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -94, CURRENT_TIMESTAMP), 'محلول کالیبراسیون تعویض و کنترل کیفی قبول شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 42 AND wo_no = 'WO-0042' AND completion_notes = 'محلول کالیبراسیون تعویض و کنترل کیفی قبول شد.') OR wo_no = 'WO-0042-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 43) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 48) + 15 ELSE 43 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0043') THEN 'WO-0043-D' ELSE 'WO-0043' END, (SELECT id FROM equipment WHERE code = CASE WHEN EXISTS (SELECT 1 FROM equipment WHERE code = 'MON-0019-D') THEN 'MON-0019-D' ELSE 'MON-0019' END), NULL, NULL, 'REPAIR', 2, 1, 5, 7, 'LOW', 'CLOSED', 3, 1.5, 7000000, TIMESTAMPADD(DAY, -80, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -79, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -79, CURRENT_TIMESTAMP), 'حدود آلارم مانیتور ICU با بخش بازتنظیم شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 43 AND wo_no = 'WO-0043' AND completion_notes = 'حدود آلارم مانیتور ICU با بخش بازتنظیم شد.') OR wo_no = 'WO-0043-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 44) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 48) + 16 ELSE 44 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0044') THEN 'WO-0044-D' ELSE 'WO-0044' END, (SELECT id FROM equipment WHERE code = CASE WHEN EXISTS (SELECT 1 FROM equipment WHERE code = 'RES-0022-D') THEN 'RES-0022-D' ELSE 'RES-0022' END), NULL, NULL, 'REPAIR', 3, 1, 9, 23, 'URGENT', 'CLOSED', 18, 7, 35000000, TIMESTAMPADD(DAY, -65, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -63, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -63, CURRENT_TIMESTAMP), 'موتور کمپرسور ونتیلاتور تعویض و تست فشار انجام شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 44 AND wo_no = 'WO-0044' AND completion_notes = 'موتور کمپرسور ونتیلاتور تعویض و تست فشار انجام شد.') OR wo_no = 'WO-0044-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 45) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 48) + 17 ELSE 45 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0045') THEN 'WO-0045-D' ELSE 'WO-0045' END, 4, NULL, NULL, 'REPAIR', 6, 1, NULL, NULL, 'HIGH', 'CLOSED', 24, 8, 40000000, TIMESTAMPADD(DAY, -50, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -48, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -48, CURRENT_TIMESTAMP), 'پمپ گردش چیلر مرکزی سرویس و راه‌اندازی شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 45 AND wo_no = 'WO-0045' AND completion_notes = 'پمپ گردش چیلر مرکزی سرویس و راه‌اندازی شد.') OR wo_no = 'WO-0045-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 46) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 48) + 18 ELSE 46 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0046') THEN 'WO-0046-D' ELSE 'WO-0046' END, (SELECT id FROM equipment WHERE code = CASE WHEN EXISTS (SELECT 1 FROM equipment WHERE code = 'INF-0021-D') THEN 'INF-0021-D' ELSE 'INF-0021' END), (SELECT id FROM repair_requests WHERE request_no = CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE request_no = 'REQ-0014-D') THEN 'REQ-0014-D' ELSE 'REQ-0014' END), NULL, 'REPAIR', 2, 1, NULL, NULL, 'MEDIUM', 'CLOSED', 4, 2, 8000000, TIMESTAMPADD(DAY, -38, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -37, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -37, CURRENT_TIMESTAMP), 'خطای تزریق پمپ CCU رفع و تست دقت انجام شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 46 AND wo_no = 'WO-0046' AND completion_notes = 'خطای تزریق پمپ CCU رفع و تست دقت انجام شد.') OR wo_no = 'WO-0046-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 47) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 48) + 19 ELSE 47 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0047') THEN 'WO-0047-D' ELSE 'WO-0047' END, 6, NULL, NULL, 'REPAIR', 3, 1, 7, 9, 'HIGH', 'CLOSED', 8, 4, 17000000, TIMESTAMPADD(DAY, -25, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -24, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -24, CURRENT_TIMESTAMP), 'لوله مدار تنفسی ونتیلاتور دوم تعویض شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 47 AND wo_no = 'WO-0047' AND completion_notes = 'لوله مدار تنفسی ونتیلاتور دوم تعویض شد.') OR wo_no = 'WO-0047-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 48) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 48) + 20 ELSE 48 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0048') THEN 'WO-0048-D' ELSE 'WO-0048' END, (SELECT id FROM equipment WHERE code = CASE WHEN EXISTS (SELECT 1 FROM equipment WHERE code = 'MON-0020-D') THEN 'MON-0020-D' ELSE 'MON-0020' END), (SELECT id FROM repair_requests WHERE request_no = CASE WHEN EXISTS (SELECT 1 FROM repair_requests WHERE request_no = 'REQ-0015-D') THEN 'REQ-0015-D' ELSE 'REQ-0015' END), NULL, 'REPAIR', 6, 1, 6, 22, 'HIGH', 'CLOSED', 6, 3, 12000000, TIMESTAMPADD(DAY, -16, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -15, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -15, CURRENT_TIMESTAMP), 'کانکتور سنسور مانیتور اورژانس تعویض شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 48 AND wo_no = 'WO-0048' AND completion_notes = 'کانکتور سنسور مانیتور اورژانس تعویض شد.') OR wo_no = 'WO-0048-D');
+
 
 -- PMهای انجام‌شده تاریخی (یکی با تأخیر بیش از ۷ روز تا درصد
 -- به‌موقع واقعی دیده شود)
-INSERT INTO work_orders
-    (id, wo_no, equipment_id, request_id, pm_plan_id, type, assigned_to,
-     supervisor_id, failure_mode_id, failure_cause_id, priority, status,
-     downtime_hours, labor_hours, labor_cost, opened_at, closed_at,
-     completed_at, completion_notes)
-VALUES
-    (49, 'WO-0049', 1, NULL, 1, 'PM', 3, 1, NULL, NULL, 'MEDIUM',
-     'CLOSED', 0, 2, 5000000,
-     TIMESTAMPADD(DAY, -320, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -318, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -318, CURRENT_TIMESTAMP),
-     'سرویس دوره‌ای ونتیلاتور کامل انجام شد.'),
-    (50, 'WO-0050', 2, NULL, 2, 'PM', 2, 1, NULL, NULL, 'MEDIUM',
-     'CLOSED', 0, 1.5, 4000000,
-     TIMESTAMPADD(DAY, -240, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -239, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -239, CURRENT_TIMESTAMP),
-     'سرویس دوره‌ای مانیتور انجام شد.'),
-    (51, 'WO-0051', 8, NULL, NULL, 'PM', 6, 1, NULL, NULL, 'MEDIUM',
-     'CLOSED', 0, 3, 8000000,
-     TIMESTAMPADD(DAY, -160, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -158, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -158, CURRENT_TIMESTAMP),
-     'سرویس دوره‌ای سونوگرافی انجام شد.'),
-    (52, 'WO-0052', 9, NULL, 5, 'PM', 3, 1, NULL, NULL, 'MEDIUM',
-     'CLOSED', 0, 2, 6000000,
-     TIMESTAMPADD(DAY, -90, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -82, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -82, CURRENT_TIMESTAMP),
-     'سرویس دوره‌ای آنالایزر با تأخیر قطعه انجام شد.'),
-    (53, 'WO-0053', 19, NULL, NULL, 'PM', 2, 1, NULL, NULL, 'MEDIUM',
-     'CLOSED', 0, 1.5, 4000000,
-     TIMESTAMPADD(DAY, -45, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -44, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -44, CURRENT_TIMESTAMP),
-     'سرویس دوره‌ای مانیتور ICU انجام شد.'),
-    (54, 'WO-0054', 14, NULL, 7, 'PM', 2, 1, NULL, NULL, 'MEDIUM',
-     'CLOSED', 0, 1, 3000000,
-     TIMESTAMPADD(DAY, -20, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -19, CURRENT_TIMESTAMP),
-     TIMESTAMPADD(DAY, -19, CURRENT_TIMESTAMP),
-     'سرویس دوره‌ای پمپ انفوزیون ICU انجام شد.');
+INSERT INTO work_orders (id, wo_no, equipment_id, request_id, pm_plan_id, type, assigned_to, supervisor_id, failure_mode_id, failure_cause_id, priority, status, downtime_hours, labor_hours, labor_cost, opened_at, closed_at, completed_at, completion_notes)
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 49) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 54) + 1 ELSE 49 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0049') THEN 'WO-0049-D' ELSE 'WO-0049' END, 1, NULL, 1, 'PM', 3, 1, NULL, NULL, 'MEDIUM', 'CLOSED', 0, 2, 5000000, TIMESTAMPADD(DAY, -320, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -318, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -318, CURRENT_TIMESTAMP), 'سرویس دوره‌ای ونتیلاتور کامل انجام شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 49 AND wo_no = 'WO-0049' AND completion_notes = 'سرویس دوره‌ای ونتیلاتور کامل انجام شد.') OR wo_no = 'WO-0049-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 50) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 54) + 2 ELSE 50 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0050') THEN 'WO-0050-D' ELSE 'WO-0050' END, 2, NULL, 2, 'PM', 2, 1, NULL, NULL, 'MEDIUM', 'CLOSED', 0, 1.5, 4000000, TIMESTAMPADD(DAY, -240, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -239, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -239, CURRENT_TIMESTAMP), 'سرویس دوره‌ای مانیتور انجام شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 50 AND wo_no = 'WO-0050' AND completion_notes = 'سرویس دوره‌ای مانیتور انجام شد.') OR wo_no = 'WO-0050-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 51) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 54) + 3 ELSE 51 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0051') THEN 'WO-0051-D' ELSE 'WO-0051' END, 8, NULL, NULL, 'PM', 6, 1, NULL, NULL, 'MEDIUM', 'CLOSED', 0, 3, 8000000, TIMESTAMPADD(DAY, -160, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -158, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -158, CURRENT_TIMESTAMP), 'سرویس دوره‌ای سونوگرافی انجام شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 51 AND wo_no = 'WO-0051' AND completion_notes = 'سرویس دوره‌ای سونوگرافی انجام شد.') OR wo_no = 'WO-0051-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 52) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 54) + 4 ELSE 52 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0052') THEN 'WO-0052-D' ELSE 'WO-0052' END, 9, NULL, 5, 'PM', 3, 1, NULL, NULL, 'MEDIUM', 'CLOSED', 0, 2, 6000000, TIMESTAMPADD(DAY, -90, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -82, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -82, CURRENT_TIMESTAMP), 'سرویس دوره‌ای آنالایزر با تأخیر قطعه انجام شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 52 AND wo_no = 'WO-0052' AND completion_notes = 'سرویس دوره‌ای آنالایزر با تأخیر قطعه انجام شد.') OR wo_no = 'WO-0052-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 53) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 54) + 5 ELSE 53 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0053') THEN 'WO-0053-D' ELSE 'WO-0053' END, (SELECT id FROM equipment WHERE code = CASE WHEN EXISTS (SELECT 1 FROM equipment WHERE code = 'MON-0019-D') THEN 'MON-0019-D' ELSE 'MON-0019' END), NULL, NULL, 'PM', 2, 1, NULL, NULL, 'MEDIUM', 'CLOSED', 0, 1.5, 4000000, TIMESTAMPADD(DAY, -45, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -44, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -44, CURRENT_TIMESTAMP), 'سرویس دوره‌ای مانیتور ICU انجام شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 53 AND wo_no = 'WO-0053' AND completion_notes = 'سرویس دوره‌ای مانیتور ICU انجام شد.') OR wo_no = 'WO-0053-D')
+UNION ALL
+SELECT CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE id = 54) THEN GREATEST((SELECT COALESCE(MAX(id), 0) FROM work_orders), 54) + 6 ELSE 54 END, CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0054') THEN 'WO-0054-D' ELSE 'WO-0054' END, (SELECT id FROM equipment WHERE code = CASE WHEN EXISTS (SELECT 1 FROM equipment WHERE code = 'INF-0014-D') THEN 'INF-0014-D' ELSE 'INF-0014' END), NULL, (SELECT id FROM pm_plans WHERE equipment_id = (SELECT id FROM equipment WHERE code = CASE WHEN EXISTS (SELECT 1 FROM equipment WHERE code = 'INF-0014-D') THEN 'INF-0014-D' ELSE 'INF-0014' END) AND interval_value = 180 AND interval_type = 'TIME'), 'PM', 2, 1, NULL, NULL, 'MEDIUM', 'CLOSED', 0, 1, 3000000, TIMESTAMPADD(DAY, -20, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -19, CURRENT_TIMESTAMP), TIMESTAMPADD(DAY, -19, CURRENT_TIMESTAMP), 'سرویس دوره‌ای پمپ انفوزیون ICU انجام شد.' WHERE NOT EXISTS (SELECT 1 FROM work_orders WHERE (id = 54 AND wo_no = 'WO-0054' AND completion_notes = 'سرویس دوره‌ای پمپ انفوزیون ICU انجام شد.') OR wo_no = 'WO-0054-D');
+
 
 -- علت ساخت‌یافته دستور کارهای تاریخی نمونه‌ای که حالت خرابی داشتند
 -- ولی علت نداشتند تا پارتو علت کامل باشد (اصلاحی PM مانیتور و
 -- خرابی فشار دمی بیهوشی)؛ پمپ و چیلر در کاتالوگ شش‌سیستمی علت
 -- ندارند و در پارتو «علت ثبت‌نشده» می‌مانند.
 UPDATE work_orders SET failure_mode_id = 6, failure_cause_id = 22
-WHERE id = 10 AND failure_cause_id IS NULL;
+WHERE id = (SELECT id FROM work_orders WHERE wo_no = CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0010-D') THEN 'WO-0010-D' ELSE 'WO-0010' END) AND failure_cause_id IS NULL;
 UPDATE work_orders SET failure_cause_id = 12
-WHERE id IN (22, 24) AND failure_cause_id IS NULL;
-
-ALTER TABLE work_orders ALTER COLUMN id RESTART WITH 55;
-ALTER SEQUENCE work_order_seq RESTART WITH 55;
-ALTER TABLE repair_requests ALTER COLUMN id RESTART WITH 16;
-ALTER SEQUENCE repair_request_seq RESTART WITH 16;
+WHERE id IN ((SELECT id FROM work_orders WHERE wo_no = CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0022-D') THEN 'WO-0022-D' ELSE 'WO-0022' END), (SELECT id FROM work_orders WHERE wo_no = CASE WHEN EXISTS (SELECT 1 FROM work_orders WHERE wo_no = 'WO-0024-D') THEN 'WO-0024-D' ELSE 'WO-0024' END)) AND failure_cause_id IS NULL;ALTER TABLE work_orders ALTER COLUMN id RESTART WITH (SELECT COALESCE(MAX(id), 0) + 1 FROM work_orders);
+ALTER SEQUENCE work_order_seq RESTART WITH (SELECT GREATEST(COALESCE(MAX(id), 0) + 1, 55) FROM work_orders);
+ALTER TABLE repair_requests ALTER COLUMN id RESTART WITH (SELECT COALESCE(MAX(id), 0) + 1 FROM repair_requests);
+ALTER SEQUENCE repair_request_seq RESTART WITH (SELECT GREATEST(COALESCE(MAX(id), 0) + 1, 16) FROM repair_requests);
